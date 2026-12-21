@@ -83,7 +83,7 @@ Inside the database, `anon` holds no privileges in `public`, every public table 
 | `CRON_SECRET` | Lets a caller trigger `/api/cron/*` **and** `/api/internal/*`. The internal routes run on the service-role client as the owner: `/api/internal/plan` reads the planning context (profile, equipment, recent sets, recovery, meals, habits) and writes `workout_plans`; `/api/internal/resolve-recipe-macros` rewrites recipe macros. On the public share host these paths return 404. |
 | `GOOGLE_CLIENT_SECRET` | OAuth client impersonation. Covers both the `google` and `google_health` consents — same client. |
 | `OURA_CLIENT_SECRET` | Oura OAuth client impersonation; the Oura sync cannot refresh its token without it. |
-| `NTFY_TOPIC` | Anyone who knows the topic can read (and send) notifications. It is the only secret ntfy has. |
+| `NTFY_TOPIC`, `NTFY_TOKEN` | On public ntfy.sh the topic is the only secret: anyone who knows it can read and send notifications. On a self-hosted server with access control, `NTFY_TOKEN` is the credential and the topic is not secret. |
 | `FDC_API_KEY`, `POLYGON_API_KEY`, `TMDB_API_KEY`, `IGDB_CLIENT_SECRET`, `GOOGLE_BOOKS_API_KEY`, `PLEX_TOKEN` | Low to moderate: third-party data keys. `PLEX_TOKEN` grants access to the Plex server, so treat it as the most sensitive of these. |
 | `SMTP_PASS` (Supabase stack) | Sends mail as the configured mailbox; used for password-reset mail. |
 | Android release keystore | Signs the APK. If lost, an update cannot be installed over the existing app without wiping its data; if leaked, someone else can sign an update. |
@@ -114,8 +114,10 @@ Rotate highest blast radius first. After each rotation, verify the listed signal
    read, and `~/.mrb-secrets/cron.env` that the crontab sources. Verify:
    `curl -H "Authorization: Bearer $NEW_SECRET" http://127.0.0.1:3000/api/cron/sync` on
    the server returns 200.
-5. **`NTFY_TOPIC`** — pick a new topic, update it in the app's env file, the clone's root
-   `.env` and the GitHub Actions secret, then resubscribe each device. Verify:
+5. **`NTFY_TOPIC` / `NTFY_TOKEN`** — on ntfy.sh, pick a new topic, update it in the app's env
+   file, the clone's root `.env` and the GitHub Actions secret, then resubscribe each device.
+   On a self-hosted server, issue a new token (`ntfy token add`), update both env files, then
+   `ntfy token remove` the old one. Verify:
    `bash scripts/notify.sh --message "test"`.
 6. Third-party data keys — rotate in the respective consoles.
 

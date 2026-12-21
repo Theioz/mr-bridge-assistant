@@ -1,7 +1,7 @@
 # Mr. Bridge — Notifications Setup
 
-Push notifications are delivered via [ntfy.sh](https://ntfy.sh) — a free, open-source pub/sub
-notification service. You pick a unique topic string; any device subscribed to that topic receives
+Push notifications are delivered via [ntfy](https://ntfy.sh) — a free, open-source pub/sub
+notification service, either the public `ntfy.sh` or a self-hosted server (below). You pick a unique topic string; any device subscribed to that topic receives
 the notification. ntfy is the **only** delivery path: there are no macOS banners from the scripts
 (the `osascript` branch was removed — the jobs run on compute-core, which is Linux).
 
@@ -10,19 +10,41 @@ the notification. ntfy is the **only** delivery path: there are no macOS banners
 One path sends every scheduled notification: `scripts/_push.py` (`scripts/notify.sh` is a thin
 wrapper around it). Each call does two things:
 
-1. POSTs to `https://ntfy.sh/$NTFY_TOPIC` — a failure here exits non-zero, so cron sees it.
+1. POSTs to `$NTFY_URL/$NTFY_TOPIC` (`NTFY_URL` defaults to `https://ntfy.sh`). A network error,
+   429 or 5xx is retried twice, 2 s then 5 s apart; any other failure, or the last retry, exits
+   non-zero, so cron sees it.
 2. Inserts a row into the `notifications` table, so the push also shows on the in-app
    **Notifications** page (last 30 days). A failed insert is reported on stderr but does not undo
    the push.
 
-Every send is appended to `~/.mr-bridge/notify.log` (title, type, click URL, HTTP status — never
-the topic).
+Every send is appended to `~/.mr-bridge/notify.log` (title, type, click URL, HTTP status, and one
+line per failed attempt — never the topic or token).
 
 The jobs that call it, and their schedule, are listed in [OPERATIONS.md](OPERATIONS.md#schedule);
 the schedule itself lives in the host crontab, not in this repo. Each job writes a heartbeat to `sync_log`, shown under **Settings → Status**.
 
-Two senders sit outside that path: `/api/cron/audit-recipes` (in the app) posts to ntfy and writes
-its own `notifications` row, and the GitHub Actions weekly review nudge (below) posts to ntfy only.
+Two senders sit outside that path: `/api/cron/audit-recipes` (in the app) posts to ntfy with the
+same `NTFY_URL`, token and retry rule and writes its own `notifications` row, and the GitHub
+Actions weekly review nudge (below) posts to public `ntfy.sh` only. It runs on GitHub's runners,
+which cannot reach a private server, and its text carries no health figures.
+
+## Self-hosted server
+
+Pushes carry health figures (weight, alcohol, recovery), and on public `ntfy.sh` the topic name
+is the only thing protecting them. To send them to your own ntfy instead, set in **both** the
+scripts' env file and the app's:
+
+| Variable | Value |
+|---|---|
+| `NTFY_URL` | `https://ntfy.<your-domain>` |
+| `NTFY_TOPIC` | a topic the token may write to |
+| `NTFY_TOKEN` | a write-only token for that topic (`ntfy token add <user>`) |
+
+If the server's name does not resolve to an address the app's host can route to (for example,
+it resolves to a VPN address only), pin it to a reachable one: `NTFY_RESOLVE=<host>:<ip>` for
+the host Python jobs, and an `extra_hosts` entry for the app container. TLS still verifies the
+certificate for `<host>`. Subscribe the phone to the topic on that server; it must be able to
+reach the server to receive.
 
 ## Your topic
 

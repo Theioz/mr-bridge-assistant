@@ -9,6 +9,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
+- **Pushes can go to a self-hosted ntfy, and a dropped connection is retried.** Pushes carry
+  weight, alcohol and recovery figures, and were hard-coded to public `ntfy.sh`, where the
+  topic name is the only protection. `scripts/_push.py` and `/api/cron/audit-recipes` now read
+  `NTFY_URL` (default `https://ntfy.sh`, so nothing changes until it is set) and an optional
+  `NTFY_TOKEN` bearer token. `NTFY_RESOLVE=host:ip` pins the server's name to a routable
+  address for the host jobs while TLS still verifies the real name. Both senders retry a
+  network error, 429 or 5xx twice (2 s, then 5 s) and fail a 4xx at once. Before this, every
+  `ECONNRESET` from ntfy.sh lost that push: the morning summary failed four times in ten days.
+  The GitHub Actions weekly nudge stays on ntfy.sh (GitHub's runners cannot reach a private
+  server; it carries no figures). See
+  [`docs/notifications-setup.md`](docs/notifications-setup.md#self-hosted-server).
+
 - **The public share host is scoped inside the app as well as at the reverse proxy.** On the
   share host the app now serves `GET`/`HEAD /share/*` and nothing else
   ([`lib/share-host.ts`](web/src/lib/share-host.ts), checked first in
