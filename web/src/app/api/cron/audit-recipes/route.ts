@@ -139,14 +139,21 @@ export async function GET(request: NextRequest) {
 
     const topic = process.env.NTFY_TOPIC;
     if (topic) {
-      try {
-        await fetch(`https://ntfy.sh/${topic}`, {
-          method: "POST",
-          headers: { Title: title, "Content-Type": "text/plain" },
-          body,
-        });
-      } catch {
-        // Push is best-effort; the JSON response and the in-app row are the durable record.
+      // Same server, token and retry rule as scripts/_push.py: NTFY_URL (default ntfy.sh),
+      // NTFY_TOKEN as a bearer token, retry a network error, 429 or 5xx (#1059).
+      const base = (process.env.NTFY_URL?.trim() || "https://ntfy.sh").replace(/\/+$/, "");
+      const headers: Record<string, string> = { Title: title, "Content-Type": "text/plain" };
+      const token = process.env.NTFY_TOKEN?.trim();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      for (const delayMs of [0, 2000, 5000]) {
+        if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+        try {
+          const res = await fetch(`${base}/${topic}`, { method: "POST", headers, body });
+          if (res.ok || !(res.status === 429 || res.status >= 500)) break;
+        } catch {
+          // Network error: try again. Push is best-effort; the JSON response and the in-app
+          // row are the durable record.
+        }
       }
     }
   }

@@ -17,22 +17,36 @@ reported on stderr but does not raise: the user still got the push, which is the
 matters.
 
 The delivery log (~/.mr-bridge/notify.log) records title, type, click URL and HTTP status. It
-deliberately does NOT record the ntfy topic: the topic is the only secret ntfy has, and the old
-log line printed it on every send.
+deliberately does NOT record the ntfy topic or token: on public ntfy.sh the topic is the only
+secret, and the old log line printed it on every send.
+
+WHERE IT SENDS. `NTFY_URL` (default https://ntfy.sh) names the server, so a self-hosted ntfy keeps
+health figures off the public service. `NTFY_TOKEN`, if set, is sent as a bearer token for
+servers with access control. `NTFY_RESOLVE=host:ip` pins the server's hostname to one address,
+like curl's --resolve: the connection goes to `ip`, while TLS still verifies the certificate for
+`host`. Use it when the name only resolves somewhere this host cannot route to.
+
+RETRIES. A connection reset or timeout, a 429 or a 5xx is retried after RETRY_DELAYS seconds;
+any other status fails at once, because a bad topic or token will not fix itself. Public
+ntfy.sh dropped about one send in five days with ECONNRESET, and every drop was a lost push.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
+import socket
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 LOG_FILE = Path.home() / ".mr-bridge" / "notify.log"
-NTFY_BASE = "https://ntfy.sh"
+DEFAULT_NTFY_URL = "https://ntfy.sh"
 TIMEOUT_SECS = 15
+RETRY_DELAYS = (2, 5)  # seconds before the 2nd and 3rd attempt
 
 
 class PushError(RuntimeError):
@@ -48,29 +62,75 @@ def _log(line: str) -> None:
         print(f"[push] could not write {LOG_FILE}: {e}", file=sys.stderr)
 
 
+@contextlib.contextmanager
+def _resolve_pin(spec: str):
+    """Within the block, resolve the host in `spec` ("host:ip") to ip. No-op when spec is empty."""
+    host, sep, ip = spec.strip().partition(":")
+    if not (sep and host and ip):
+        if spec.strip():
+            raise PushError("NTFY_RESOLVE must look like host:ip")
+        yield
+        return
+    real = socket.getaddrinfo
+
+    def pinned(h, *args, **kwargs):
+        return real(ip if h == host else h, *args, **kwargs)
+
+    socket.getaddrinfo = pinned
+    try:
+        yield
+    finally:
+        socket.getaddrinfo = real
+
+
+def _post_once(req: urllib.request.Request) -> int:
+    """One POST. Returns the HTTP status; raises URLError/TimeoutError/OSError on network failure."""
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SECS) as resp:
+            return resp.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def _retryable(status: int) -> bool:
+    return status == 429 or status >= 500
+
+
 def send_ntfy(title: str, message: str, click_url: str | None = None) -> int:
-    """POST to ntfy. Returns the HTTP status; raises PushError when not delivered."""
+    """POST to ntfy, with retries. Returns the HTTP status; raises PushError when not delivered."""
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     if not topic:
         raise PushError("NTFY_TOPIC is not set — nothing can be delivered")
+    base = (os.environ.get("NTFY_URL", "").strip() or DEFAULT_NTFY_URL).rstrip("/")
     headers = {"Title": title.encode("utf-8").decode("latin-1", "ignore")}
     if click_url:
         headers["Click"] = click_url
-    req = urllib.request.Request(
-        f"{NTFY_BASE}/{topic}", data=message.encode("utf-8"), headers=headers, method="POST"
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_SECS) as resp:
-            status = resp.status
-    except urllib.error.HTTPError as e:
-        status = e.code
-    except (urllib.error.URLError, TimeoutError) as e:
-        _log(f'title="{title}" status=network-error')
-        raise PushError(f"ntfy unreachable: {e}") from e
-    if not 200 <= status < 300:
-        _log(f'title="{title}" status={status}')
-        raise PushError(f"ntfy returned HTTP {status}")
-    return status
+    token = os.environ.get("NTFY_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    attempts = len(RETRY_DELAYS) + 1
+    last = ""
+    with _resolve_pin(os.environ.get("NTFY_RESOLVE", "")):
+        for attempt in range(1, attempts + 1):
+            req = urllib.request.Request(
+                f"{base}/{topic}", data=message.encode("utf-8"), headers=headers, method="POST"
+            )
+            try:
+                status = _post_once(req)
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                last = f"ntfy unreachable: {e}"
+                _log(f'title="{title}" status=network-error attempt={attempt}/{attempts}')
+            else:
+                if 200 <= status < 300:
+                    return status
+                last = f"ntfy returned HTTP {status}"
+                _log(f'title="{title}" status={status} attempt={attempt}/{attempts}')
+                if not _retryable(status):
+                    break
+            if attempt < attempts:
+                time.sleep(RETRY_DELAYS[attempt - 1])
+    raise PushError(last)
 
 
 def push(

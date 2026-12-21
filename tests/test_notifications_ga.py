@@ -112,13 +112,14 @@ class Push(unittest.TestCase):
     def test_http_error_raises_and_the_log_never_contains_the_topic(self):
         logged = []
         err = urllib.error.HTTPError("u", 500, "boom", {}, io.BytesIO())
-        with mock.patch.dict(os.environ, {"NTFY_TOPIC": "secret-topic-123"}), \
+        with mock.patch.dict(os.environ, {"NTFY_TOPIC": "secret-topic-123", "NTFY_TOKEN": "tk_secret"}), \
+                mock.patch.object(_push, "RETRY_DELAYS", (0, 0)), \
                 mock.patch.object(_push.urllib.request, "urlopen", side_effect=err), \
                 mock.patch.object(_push, "_log", side_effect=logged.append):
             with self.assertRaises(_push.PushError):
                 _push.send_ntfy("Title", "msg")
         self.assertTrue(logged)
-        self.assertFalse(any("secret-topic-123" in line for line in logged))
+        self.assertFalse(any("secret-topic-123" in line or "tk_secret" in line for line in logged))
 
     def test_history_failure_does_not_undo_a_delivered_push(self):
         class Boom:
@@ -126,6 +127,92 @@ class Push(unittest.TestCase):
                 raise RuntimeError("db down")
         with mock.patch.object(_push, "send_ntfy", return_value=200), mock.patch.object(_push, "_log"):
             _push.push("t", "m", client=Boom(), user_id="u")  # must not raise
+
+
+def _ok_response(status=200):
+    resp = mock.MagicMock()
+    resp.__enter__.return_value.status = status
+    return resp
+
+
+class PushDelivery(unittest.TestCase):
+    """Where send_ntfy sends, with what credentials, and when it retries (#1059)."""
+
+    def setUp(self):
+        patches = [
+            mock.patch.object(_push, "RETRY_DELAYS", (0, 0)),
+            mock.patch.object(_push, "_log"),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _send(self, env, side_effect):
+        base = {"NTFY_TOPIC": "topic", "NTFY_URL": "", "NTFY_TOKEN": "", "NTFY_RESOLVE": ""}
+        base.update(env)
+        with mock.patch.dict(os.environ, base), \
+                mock.patch.object(_push.urllib.request, "urlopen", side_effect=side_effect) as m:
+            try:
+                return _push.send_ntfy("T", "m"), m
+            except _push.PushError as e:
+                return e, m
+
+    def test_defaults_to_public_ntfy_with_no_auth(self):
+        _, m = self._send({}, [_ok_response()])
+        req = m.call_args.args[0]
+        self.assertEqual(req.full_url, "https://ntfy.sh/topic")
+        self.assertIsNone(req.get_header("Authorization"))
+
+    def test_ntfy_url_and_token_are_used(self):
+        _, m = self._send({"NTFY_URL": "https://ntfy.example.test/", "NTFY_TOKEN": "tk_x"}, [_ok_response()])
+        req = m.call_args.args[0]
+        self.assertEqual(req.full_url, "https://ntfy.example.test/topic")
+        self.assertEqual(req.get_header("Authorization"), "Bearer tk_x")
+
+    def test_connection_reset_is_retried_until_delivered(self):
+        reset = urllib.error.URLError(ConnectionResetError(104, "Connection reset by peer"))
+        status, m = self._send({}, [reset, reset, _ok_response()])
+        self.assertEqual(status, 200)
+        self.assertEqual(m.call_count, 3)
+
+    def test_gives_up_after_the_last_retry(self):
+        reset = urllib.error.URLError(ConnectionResetError(104, "Connection reset by peer"))
+        err, m = self._send({}, [reset, reset, reset])
+        self.assertIsInstance(err, _push.PushError)
+        self.assertEqual(m.call_count, 3)
+
+    def test_server_error_is_retried(self):
+        e503 = urllib.error.HTTPError("u", 503, "busy", {}, io.BytesIO())
+        status, m = self._send({}, [e503, _ok_response()])
+        self.assertEqual((status, m.call_count), (200, 2))
+
+    def test_auth_failure_is_not_retried(self):
+        e403 = urllib.error.HTTPError("u", 403, "forbidden", {}, io.BytesIO())
+        err, m = self._send({}, [e403, _ok_response()])
+        self.assertIsInstance(err, _push.PushError)
+        self.assertIn("403", str(err))
+        self.assertEqual(m.call_count, 1)
+
+    def test_resolve_pins_only_the_named_host_and_is_undone(self):
+        seen = []
+        real = _push.socket.getaddrinfo
+
+        def record(h, *a, **k):
+            seen.append(h)
+            return []
+
+        with mock.patch.object(_push.socket, "getaddrinfo", record):
+            with _push._resolve_pin("ntfy.example.test:192.0.2.7"):
+                _push.socket.getaddrinfo("ntfy.example.test", 443)
+                _push.socket.getaddrinfo("other.test", 443)
+            self.assertIs(_push.socket.getaddrinfo, record)
+        self.assertEqual(seen, ["192.0.2.7", "other.test"])
+        self.assertIs(_push.socket.getaddrinfo, real)
+
+    def test_malformed_resolve_is_refused(self):
+        err, m = self._send({"NTFY_RESOLVE": "no-ip-here"}, [_ok_response()])
+        self.assertIsInstance(err, _push.PushError)
+        self.assertEqual(m.call_count, 0)
 
 
 if __name__ == "__main__":
