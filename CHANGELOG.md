@@ -117,6 +117,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **A saved edit always shows without a reload (#822).** Next.js 16.2.4 sometimes fetched the new
+  value after a save and did not draw it, so a successful save looked like a failed one (10 of 30
+  automated edits on `/meals`). Upgraded `next`, `eslint-config-next` and `@next/bundle-analyzer`
+  to 16.5.3, where it did not happen in 70. The upgrade also takes in the security fixes released
+  since 16.2.4, several of them for proxy bypasses.
+
 - **A failed save says so, everywhere, and keeps what you typed (#792).** Meal edits, quick-log,
   recipe and suggestion logging, meal delete, calendar delete, and the library's save, share,
   session, import, rating and delete actions closed the form or went quiet when the write failed.
