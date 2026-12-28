@@ -249,7 +249,6 @@ export default async function FitnessPage() {
         days={days}
         weekCount={weekCount}
         exercisePRs={exercisePRs}
-        prCount={exercisePRs.length}
         restTimerEnabled={restTimerEnabled}
         exerciseNames={exerciseNames}
       />

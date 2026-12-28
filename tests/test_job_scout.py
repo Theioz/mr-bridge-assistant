@@ -202,37 +202,5 @@ class InboxTracker(unittest.TestCase):
         self.assertEqual({i["source"] for i in p["inserts"]}, {"job_scout"})
 
 
-import import_notion_tracker as imp  # noqa: E402
-
-
-class NotionImport(unittest.TestCase):
-    BASE = {"url": "https://app.notion.com/abc", "Role": "TPM, Compute", "Company": "Anthropic", "Status": "Applied",
-            "Fit": "High", "Level": "Senior TPM", "Link": "https://jobs/1/", "Location": "SF", "Base Range": "$1",
-            "Total Comp Est": None, "Req ID": "None", "Notes": "hand note",
-            "date:Date Applied:start": "2026-07-20", "date:Date Rejected:start": "None"}
-
-    def test_maps_fields_and_blanks(self):
-        r = imp.map_row(self.BASE)
-        self.assertEqual((r["status"], r["fit"], r["url"], r["date_applied"], r["date_rejected"], r["req_id"]),
-                         ("applied", "high", "https://jobs/1", "2026-07-20", None, None))
-        self.assertEqual((r["source"], r["notion_page_url"]), ("notion_import", "https://app.notion.com/abc"))
-        self.assertNotIn("stage", r)
-
-    def test_job_scout_row_recovers_company_and_score(self):
-        r = imp.map_row({**self.BASE, "Company": "Other", "Status": "To Apply",
-                         "Notes": "Cerebras. Job Scout 2026-10-26: score 8/10 - rolling capacity model"})
-        self.assertEqual((r["company"], r["status"], r["stage"], r["score"], r["first_seen"]),
-                         ("Cerebras", "to_apply", "recommended", 8, "2026-10-26"))
-
-    def test_named_company_scout_row_keeps_company(self):
-        r = imp.map_row({**self.BASE, "Notes": "Job Scout 2026-10-26: score 9/10 - compute"})
-        self.assertEqual((r["company"], r["score"]), ("Anthropic", 9))
-
-    def test_watching_and_unknown_status(self):
-        self.assertEqual(imp.map_row({**self.BASE, "Status": "Watching"})["status"], "watching")
-        with self.assertRaises(ValueError):
-            imp.map_row({**self.BASE, "Status": "Ghosted"})
-
-
 if __name__ == "__main__":
     unittest.main()

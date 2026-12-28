@@ -123,17 +123,3 @@ export async function upsertExercisePRs(
     }
   }
 }
-
-export async function backfillAllPRs(supabase: SupabaseClient, userId: string): Promise<number> {
-  const { data: sessions } = await supabase
-    .from("strength_sessions")
-    .select("id")
-    .eq("user_id", userId)
-    .order("performed_on", { ascending: true });
-
-  for (const session of sessions ?? []) {
-    await upsertExercisePRs(supabase, userId, session.id);
-  }
-
-  return sessions?.length ?? 0;
-}

@@ -27,8 +27,7 @@ android/
   **Chrome**; the tokens are server-side, so the app uses them as soon as they exist. Oura's
   OAuth hasn't been tried in the WebView; doing it in Chrome too is the safe default. App login
   (email + password) works in the app.
-- **The service worker still runs** (stale-while-revalidate, #646). After a deploy, the first
-  launch can show the previous build; the next launch or reload picks up the new one.
+- **A deploy shows on the next launch.** The app has no service worker any more (#811).
 
 ## New build machine, start to finish
 

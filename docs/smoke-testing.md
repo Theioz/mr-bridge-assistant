@@ -15,7 +15,7 @@ smoke) and the multi-hour #323 pre-release verification.
   `/journal`, `/tasks`, `/habits`, `/meals`, `/meals/groceries`, `/fitness`, `/weekly`,
   `/notifications`, `/settings`, `/login`).
 - Plus targeted specs: `calendar-smoke`, `dashboard-hydration`, `export`,
-  `login-signup-smoke`, `security-headers`, `tasks-mutation-errors`,
+  `login-smoke`, `security-headers`, `tasks-mutation-errors`,
   `mutation-errors` (meals, calendar, library, habits).
 - `smoke/perf/lighthouse.mts` — Lighthouse Core Web Vitals sweep across
   10 routes (`/dashboard`, `/fitness`, `/habits`, `/tasks`, `/weekly`,

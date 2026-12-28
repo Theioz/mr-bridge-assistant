@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// Smoke test for the three-mode login form (sign-in / sign-up / forgot-password)
+// Smoke test for the login form (sign-in / forgot-password)
 // and the /reset-password page. Does not attempt real Supabase auth — tests
 // UI state, form validation, and mode toggling.
 
@@ -12,7 +12,8 @@ test.describe("Login page — mode switching", () => {
   test("default state shows sign-in form", async ({ page }) => {
     await expect(page.getByText("Personal assistant")).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-    await expect(page.getByText("New here?")).toBeVisible();
+    // Sign-up is disabled on the auth server.
+    await expect(page.getByRole("button", { name: "Create an account" })).toHaveCount(0);
     await expect(page.getByText("Forgot password?")).toBeVisible();
     // The demo account is gone (#718) — sign-in mode is where its button used
     // to render, so this is the assertion that catches it coming back.
@@ -21,40 +22,6 @@ test.describe("Login page — mode switching", () => {
     await expect(page.locator("#password")).toBeVisible();
     // confirm-password field NOT present
     await expect(page.locator("#confirm-password")).not.toBeVisible();
-  });
-
-  test("switches to sign-up mode", async ({ page }) => {
-    await page.getByRole("button", { name: "Create an account" }).click();
-    await expect(page.getByText("Create your account")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
-    await expect(page.locator("#confirm-password")).toBeVisible();
-    // Back link present
-    await expect(page.getByText("Already have an account?")).toBeVisible();
-  });
-
-  test("sign-up: password mismatch disables submit and shows error on submit attempt", async ({
-    page,
-  }) => {
-    await page.getByRole("button", { name: "Create an account" }).click();
-
-    await page.locator("#email").fill("user@example.com");
-    await page.locator("#password").fill("password123");
-    await page.locator("#confirm-password").fill("different456");
-
-    // Submit button should be disabled (passwords don't match → confirmInvalid)
-    const btn = page.getByRole("button", { name: "Create account" });
-    await expect(btn).toBeDisabled();
-  });
-
-  test("sign-up: matching passwords enables submit", async ({ page }) => {
-    await page.getByRole("button", { name: "Create an account" }).click();
-
-    await page.locator("#email").fill("user@example.com");
-    await page.locator("#password").fill("password123");
-    await page.locator("#confirm-password").fill("password123");
-
-    const btn = page.getByRole("button", { name: "Create account" });
-    await expect(btn).toBeEnabled();
   });
 
   test("switches to forgot-password mode", async ({ page }) => {
@@ -84,24 +51,6 @@ test.describe("Login page — mode switching", () => {
     await page.getByRole("button", { name: "Back to sign in" }).click();
     await expect(page.getByText("Personal assistant")).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-  });
-
-  test("back to sign-in from sign-up mode", async ({ page }) => {
-    await page.getByRole("button", { name: "Create an account" }).click();
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByText("Personal assistant")).toBeVisible();
-  });
-
-  test("switching modes clears error state", async ({ page }) => {
-    // Go to signup, mismatch passwords, try to submit (fires error client-side)
-    await page.getByRole("button", { name: "Create an account" }).click();
-    await page.locator("#email").fill("user@example.com");
-    await page.locator("#password").fill("abc");
-    await page.locator("#confirm-password").fill("xyz");
-    // Force a submit by temporarily matching, then evaluating form submit
-    // Instead just switch mode and confirm error is cleared
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.locator("#login-error")).not.toBeVisible();
   });
 
   test("all interactive elements are at least 44px tall", async ({ page }) => {

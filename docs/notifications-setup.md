@@ -23,10 +23,8 @@ line per failed attempt — never the topic or token).
 The jobs that call it, and their schedule, are listed in [OPERATIONS.md](OPERATIONS.md#schedule);
 the schedule itself lives in the host crontab, not in this repo. Each job writes a heartbeat to `sync_log`, shown under **Settings → Status**.
 
-Two senders sit outside that path: `/api/cron/audit-recipes` (in the app) posts to ntfy with the
-same `NTFY_URL`, token and retry rule and writes its own `notifications` row, and the GitHub
-Actions weekly review nudge (below) posts to public `ntfy.sh` only. It runs on GitHub's runners,
-which cannot reach a private server, and its text carries no health figures.
+One sender sits outside that path: `/api/cron/audit-recipes` (in the app) posts to ntfy with the
+same `NTFY_URL`, token and retry rule, and writes its own `notifications` row.
 
 ## Self-hosted server
 
@@ -100,19 +98,3 @@ curl -X POST "https://ntfy.sh/YOUR_TOPIC" \
   -H "Title: Mr. Bridge" \
   -d "Test notification"
 ```
-
----
-
-## GitHub Actions secret (weekly review nudge)
-
-`.github/workflows/weekly-review-nudge.yml` runs on GitHub's runners every Monday 04:00 UTC (Sunday
-evening Pacific) and posts a "time for your weekly review" push straight to ntfy. It does not go
-through `_push.py`, so it does **not** appear on the in-app Notifications page.
-
-It needs your topic as a repository secret:
-
-1. Repo on GitHub → **Settings → Secrets and variables → Actions**
-2. **New repository secret** → Name `NTFY_TOPIC`, value your topic
-3. Optionally add `APP_URL` so tapping the notification opens `/weekly`
-
-This keeps the topic out of the repo.

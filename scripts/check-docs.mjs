@@ -189,7 +189,6 @@ const ENV_NOT_DOCUMENTED = {
   PERF_ROUTES: "smoke perf run only; documented in docs/smoke-testing.md",
   PERF_TARGET: "smoke perf run only; documented in docs/smoke-testing.md",
   HEARTBEAT_MSG_FILE: "set by the host's cron heartbeat wrapper, not by an env file",
-  GOOGLE_REFRESH_TOKEN: "read only by the one-shot scripts/seed-owner-google-integration.ts",
 };
 // Documented in an example file but read through a path this scan cannot see.
 const ENV_NOT_READ = {};

@@ -4,7 +4,6 @@ import { getGoogleAuthClient } from "@/lib/google-auth";
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
 import { todayString, addDays, startOfDayRFC3339, endOfDayRFC3339, USER_TZ } from "@/lib/timezone";
 import { ok, err } from "./_contract";
-import { STRICT_TOOLS } from "./_strict";
 import type { ToolContext } from "./_context";
 
 export function buildCalendarTools({ supabase, userId }: ToolContext) {
@@ -128,7 +127,6 @@ export function buildCalendarTools({ supabase, userId }: ToolContext) {
           },
         },
       }),
-      strict: STRICT_TOOLS.create_calendar_event,
       execute: async ({
         title,
         date,
@@ -288,7 +286,6 @@ export function buildCalendarTools({ supabase, userId }: ToolContext) {
           description: { type: "string", description: "New description/notes." },
         },
       }),
-      strict: STRICT_TOOLS.update_calendar_event,
       execute: async ({ eventId, summary, start, end, location, description }) => {
         try {
           const auth = await getGoogleAuthClient({ db: supabase, userId });

@@ -96,7 +96,6 @@ All times are UTC and fixed, so local times shift by an hour with daylight savin
 | Mon 16:00 | Warn about recurring series about to run out | `scripts/check_series_expiring.py` |
 | Mon to Fri 10:30; hourly 12:30 to 17:30 | Job Scout: collect postings, then ingest the ranking agent's decisions | `scripts/job_scout.py collect` / `ingest` |
 | 03:30 daily | Database dump | the Supabase stack's backup script (deployment repo) |
-| Mon 04:00 | Weekly review nudge | GitHub Actions, `.github/workflows/weekly-review-nudge.yml` |
 
 Rules:
 
@@ -110,7 +109,6 @@ Rules:
 |---|---|---|
 | `scripts/_push.py` (all Python jobs; `scripts/notify.sh` wraps it) | yes | yes |
 | `/api/cron/audit-recipes` | yes | yes, written by the route itself |
-| GitHub Actions weekly review nudge | yes | no |
 
 Every `_push.py` send appends a line to `~/.mr-bridge/notify.log` on the machine that sent it: title, type, click URL and HTTP status, never the topic. Device setup is in [notifications-setup.md](notifications-setup.md).
 

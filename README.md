@@ -34,7 +34,7 @@ The app is a Next.js standalone build in one Docker container on a home server, 
 Also:
 
 - **Claude Code (MCP).** `web/mcp/server.ts` exposes 51 tools to Claude Code or Claude Desktop: tasks and recurring series, habits, fitness and workouts, meals, cooks, the meal plan and grocery list, calendar, library, profile, equipment, stocks, sports, drink and body-measurement logging. It is a local stdio server, so it works on a laptop or desktop only; the web app is the phone client.
-- **Push notifications** through [ntfy.sh](https://ntfy.sh): a morning summary, task due-date reminders, a journal reminder, birthdays, coach nudges, a warning when a recurring series is about to run out, recipe-audit findings, and a weekly review nudge. Schedule: [docs/OPERATIONS.md](docs/OPERATIONS.md#schedule).
+- **Push notifications** through [ntfy.sh](https://ntfy.sh): a morning summary, task due-date reminders, a journal reminder, birthdays, coach nudges, a warning when a recurring series is about to run out, and recipe-audit findings. Schedule: [docs/OPERATIONS.md](docs/OPERATIONS.md#schedule).
 - **Grocery flow.** `get_grocery_list` turns planned recipes into whole packs to buy, minus what is on hand; the `amazon-cart` skill fills an Amazon Fresh cart from that list and never checks out.
 - **Android shell.** `android/` is a Capacitor wrapper that opens the live app full screen; see [android/README.md](android/README.md).
 - **Real-user web vitals** are recorded per route and summarised by `scripts/web_vitals_report.py`.
