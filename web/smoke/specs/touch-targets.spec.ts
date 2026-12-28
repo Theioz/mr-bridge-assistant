@@ -40,7 +40,9 @@ test("controls are big enough to tap", async ({ signedInPage: page }, testInfo) 
   for (const { path, tab } of VIEWS) {
     const view = tab ? `${path} › ${tab}` : path;
     await page.goto(path);
-    await expect(page.locator("#main-content button, #main-content h1").first()).toBeVisible();
+    await expect(
+      page.locator("#main-content").locator("button, h1").filter({ visible: true }).first(),
+    ).toBeVisible();
     if (tab) await page.getByRole("button", { name: tab, exact: true }).click();
     await page.waitForTimeout(700); // Charts and lists load after the page.
     await page.screenshot({
