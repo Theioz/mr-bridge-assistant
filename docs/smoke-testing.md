@@ -29,7 +29,7 @@ smoke) and the multi-hour #323 pre-release verification.
   and can't be measured in a lab run — TBT is the published surrogate —
   see https://web.dev/articles/inp). Writes per-route HTML reports +
   `summary.json` under `web/smoke/perf-report/` (gitignored); exits
-  non-zero on any breach. Expensive (~7 min for 60 Lighthouse runs
+  non-zero on any breach. Expensive (~6 min for 60 Lighthouse runs
   against a prod build), so it is run by hand, not per PR.
 
 ## What's still manual
@@ -106,10 +106,10 @@ UI; `web/smoke/perf-report/summary.json` is the structured breakdown.
 
 Per-route baselines live in
 [web/smoke/perf/baselines.json](../web/smoke/perf/baselines.json) —
-the gate is `value <= max(threshold, baseline)`, so current known-bad
-routes don't block the pipeline but regressions past the current
-floor still fail. Ratchet baselines down as perf improves; delete the
-file once every route passes the hard thresholds.
+the gate is `value <= max(threshold, baseline)`. Only `/dashboard` on a phone has one: its largest
+element is the weather line, which waits for a request the test stack cannot answer. The rest pass the
+hard thresholds. The numbers come from a small seed on GitHub's runner; compare them with earlier
+sweeps, not with the live app.
 
 On failure, Playwright writes a trace + screenshot to
 `web/smoke/test-results/` and an HTML report to
@@ -168,9 +168,11 @@ the database from `supabase/migrations/`, it also proves that those files still 
 [`supabase/invariants.sql`](../supabase/invariants.sql) then checks the result against the schema's
 security rules.
 
-The Lighthouse sweep runs only when the workflow is started by hand with `perf` ticked.
+The Lighthouse sweep runs only when the workflow is started by hand with `perf` ticked
+(`gh workflow run smoke.yml -f perf=true`). The table is on the run's summary page, and the full reports
+are in its `lighthouse` artifact.
 
-On failure the job uploads `smoke/test-results/`, `smoke/playwright-report/` and `smoke/perf-report/`
+On failure the job uploads `smoke/test-results/` and `smoke/playwright-report/`
 as an artifact per half, kept for 14 days.
 
 ## Troubleshooting

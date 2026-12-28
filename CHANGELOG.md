@@ -198,6 +198,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **The Fitness page no longer jumps while it loads, and the Lighthouse sweep works again (#844).** The
+  charts are now drawn on the server instead of replacing a shorter placeholder. The sweep's first run in
+  the Smoke workflow found it. Eight of ten routes load in about a second on a simulated phone, so their
+  old allowances are gone. The results table now shows the numbers and is on the run's summary page.
+
 - **The /weekly page and the Sunday push could show different numbers (#817).** The two copies of the
   scorecard rounded an exact half differently, so 2.25 drinks read 2.3 on the page and 2.2 in the push. The
   same went for calories. Every rule that exists in Python and TypeScript now has one set of cases in

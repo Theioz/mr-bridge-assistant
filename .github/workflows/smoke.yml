@@ -123,13 +123,19 @@ jobs:
           npm run smoke:perf
 
       - uses: actions/upload-artifact@v7
+        if: always() && inputs.perf && matrix.shard == 1
+        with:
+          name: lighthouse
+          path: web/smoke/perf-report/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: smoke-artifacts-${{ matrix.shard }}
           path: |
             web/smoke/test-results/
             web/smoke/playwright-report/
-            web/smoke/perf-report/
           retention-days: 14
 
   # The one required check. `always()`, because a job skipped when its needs fail counts as passed.
