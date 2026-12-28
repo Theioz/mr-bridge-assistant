@@ -8,6 +8,9 @@ const EXPECTED_HEADERS: Record<string, string | RegExp> = {
   "x-content-type-options": "nosniff",
 };
 
+// The browser calls Supabase directly, so its origin must be allowed (src/proxy.ts derives it).
+const SUPABASE_ORIGIN = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin;
+
 const REQUIRED_CSP_DIRECTIVES = [
   "default-src 'self'",
   "frame-ancestors 'none'",
@@ -15,8 +18,7 @@ const REQUIRED_CSP_DIRECTIVES = [
   "base-uri 'self'",
   "form-action 'self'",
   "https://a.espncdn.com",
-  "https://*.supabase.co",
-  "wss://*.supabase.co",
+  `connect-src 'self' ${SUPABASE_ORIGIN}`,
   "upgrade-insecure-requests",
 ];
 

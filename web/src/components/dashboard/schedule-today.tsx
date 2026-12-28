@@ -91,14 +91,14 @@ export default function ScheduleToday() {
                   }}
                 >
                   {event.isBirthday ? (
-                    <Gift size={14} style={{ color: "var(--accent)" }} aria-label="Birthday" />
+                    <Gift size={14} style={{ color: "var(--accent-text)" }} aria-label="Birthday" />
                   ) : (
                     event.time
                   )}
                 </span>
                 <span
                   style={{
-                    color: event.isBirthday ? "var(--accent)" : "var(--color-text)",
+                    color: event.isBirthday ? "var(--accent-text)" : "var(--color-text)",
                     minWidth: 0,
                     overflow: "hidden",
                     textOverflow: "ellipsis",

@@ -613,7 +613,7 @@ export default function HealthBreakdown({
                 style={{
                   fontSize: "var(--t-micro)",
                   color: readinessFlagged(recovery.readiness)
-                    ? "var(--accent)"
+                    ? "var(--accent-text)"
                     : "var(--color-text-muted)",
                   margin: 0,
                 }}

@@ -165,7 +165,7 @@ export default function ListTabs({
               type="button"
               onClick={submitCreate}
               className="p-1 transition-opacity hover:opacity-70"
-              style={{ color: "var(--accent)" }}
+              style={{ color: "var(--accent-text)" }}
               title="Create list"
             >
               <Check size={14} />

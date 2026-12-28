@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
-// Load .env.local then .env from the package root so `npm run smoke:chat`
+// Load .env files from the package root so `npm run smoke`
 // works without the user having to `source` or use `node --env-file`. Shell
 // env always wins (we only set keys that aren't already defined). Next.js's
 // webServer gets env the same way it would under `next dev`.
@@ -25,23 +25,22 @@ function loadEnvFile(filename: string): void {
     process.env[key] = value;
   }
 }
+
+// `smoke/stack.sh up` writes .env.smoke: a throwaway database and a made-up user. When it exists the
+// database and account it uses are always those, whatever .env.local says.
+const throwaway = fs.existsSync(path.resolve(process.cwd(), ".env.smoke"));
+if (throwaway) loadEnvFile(".env.smoke");
 loadEnvFile(".env.local");
 loadEnvFile(".env");
 
-// Smoke suite lives under ./smoke. Run with `npm run smoke` or `npm run smoke:chat`.
-// Required env:
-//   SMOKE_TEST_EMAIL, SMOKE_TEST_PASSWORD — dedicated test-account creds.
-//   SMOKE_SUPABASE_SERVICE_KEY            — service-role key used only to
-//                                            verify chat_messages landed.
-//   NEXT_PUBLIC_SUPABASE_URL              — same URL the app uses.
-// See docs/smoke-testing.md for the full run-locally guide.
+// Smoke suite lives under ./smoke. Run with `npm run smoke`.
+// Required env: SMOKE_TEST_EMAIL, SMOKE_TEST_PASSWORD, NEXT_PUBLIC_SUPABASE_URL. The throwaway stack
+// supplies all three. See docs/smoke-testing.md.
 export default defineConfig({
   testDir: "./smoke/specs",
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  // Chat tests mutate a single shared test account; serial execution avoids
-  // chat_sessions / chat_messages collisions. Revisit once specs are scoped
-  // per-session or per-user.
+  // The specs share one account: they save its theme, and signing out ends every session it has.
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -56,9 +55,10 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    command: throwaway ? "bash smoke/serve.sh" : "npm run dev",
+    url: "http://localhost:3000/login",
+    // Never reuse a server with the throwaway stack: it could be one pointed at real data.
+    reuseExistingServer: !process.env.CI && !throwaway,
+    timeout: 300_000,
   },
 });

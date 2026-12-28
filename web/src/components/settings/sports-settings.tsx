@@ -167,7 +167,11 @@ export function SportsSettings({ favorites, saveAction }: Props) {
                   transition: "background var(--motion-fast) var(--ease-out-quart)",
                 }}
               >
-                <Plus size={14} style={{ color: "var(--accent)", flexShrink: 0 }} aria-hidden />
+                <Plus
+                  size={14}
+                  style={{ color: "var(--accent-text)", flexShrink: 0 }}
+                  aria-hidden
+                />
                 {t.badge ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

@@ -147,7 +147,7 @@ function ExerciseRow({
             style={{
               fontSize: 10,
               fontWeight: 600,
-              color: "var(--color-amber)",
+              color: "var(--accent-text)",
               lineHeight: 1,
             }}
           >

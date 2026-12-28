@@ -17,7 +17,7 @@ with `<placeholder>` values. Names only below; which process reads which file is
 | `~/.mrb-secrets/cron.env` on the server | `CRON_SECRET`, for the cron lines that call the app |
 | `~/docker/supabase/.env` on the server | `POSTGRES_PASSWORD`, `JWT_SECRET`, `SMTP_PASS` and the other `SMTP_*` values |
 | `~/.mrb-secrets/env` on each laptop that runs the MCP server, mode 0600 | The service-role key and the other variables the tools need. **Deliberately outside the repo tree**: a service-role key inside a repo that gets `git add -A` is one typo from publication |
-| GitHub Actions secrets | `NTFY_TOPIC` and `APP_URL` (weekly review nudge); the smoke-test account and Supabase values if the smoke workflow is enabled |
+| GitHub Actions secrets | `NTFY_TOPIC` and `APP_URL` (weekly review nudge). The browser tests in CI need none: they use a throwaway database |
 | `~/.mrb-android/` on each build machine | The Android release keystore and `keystore.properties` ([android/README.md](../android/README.md#the-signing-key)) |
 
 Not secret:

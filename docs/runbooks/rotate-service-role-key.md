@@ -59,7 +59,6 @@ docker compose up -d --force-recreate
 | Root `.env` of the repo checkout on compute-core (Python scripts, cron jobs) | `SUPABASE_SERVICE_ROLE_KEY` |
 | `~/.mrb-secrets/env` on every machine that runs the MCP server | `SUPABASE_SERVICE_ROLE_KEY` |
 | `web/.env.local` on any dev machine | `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-| GitHub Actions secrets, if set (`SMOKE_SUPABASE_SERVICE_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | used by the dispatch-only smoke workflow |
 
 ---
 

@@ -124,12 +124,13 @@ export default function LibraryFilterBar({
         {/* Status filter */}
         <div style={{ position: "relative" }}>
           <select
+            aria-label="Filter by status"
             value={filterStatus ?? ""}
             onChange={(e) => setFilterStatus(e.target.value || null)}
             style={{
               ...selectStyle,
               borderColor: filterStatus ? "var(--color-primary)" : "var(--rule-soft)",
-              color: filterStatus ? "var(--color-primary)" : "var(--color-text-muted)",
+              color: filterStatus ? "var(--accent-text)" : "var(--color-text-muted)",
             }}
           >
             <option value="">All statuses</option>
@@ -145,12 +146,13 @@ export default function LibraryFilterBar({
         {availableGenres.length > 0 && (
           <div style={{ position: "relative" }}>
             <select
+              aria-label="Filter by genre"
               value={filterGenre ?? ""}
               onChange={(e) => setFilterGenre(e.target.value || null)}
               style={{
                 ...selectStyle,
                 borderColor: filterGenre ? "var(--color-primary)" : "var(--rule-soft)",
-                color: filterGenre ? "var(--color-primary)" : "var(--color-text-muted)",
+                color: filterGenre ? "var(--accent-text)" : "var(--color-text-muted)",
               }}
             >
               <option value="">All genres</option>
@@ -167,12 +169,13 @@ export default function LibraryFilterBar({
         {availableYears.length > 0 && (
           <div style={{ position: "relative" }}>
             <select
+              aria-label="Filter by year"
               value={filterYear ?? ""}
               onChange={(e) => setFilterYear(e.target.value || null)}
               style={{
                 ...selectStyle,
                 borderColor: filterYear ? "var(--color-primary)" : "var(--rule-soft)",
-                color: filterYear ? "var(--color-primary)" : "var(--color-text-muted)",
+                color: filterYear ? "var(--accent-text)" : "var(--color-text-muted)",
               }}
             >
               <option value="">All years</option>
@@ -188,6 +191,7 @@ export default function LibraryFilterBar({
         {/* Sort */}
         <div style={{ marginLeft: "auto", position: "relative" }}>
           <select
+            aria-label="Sort by"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
             style={{ ...selectStyle }}
@@ -224,7 +228,7 @@ export default function LibraryFilterBar({
                 borderRadius: 999,
                 padding: "3px 10px",
                 fontSize: 12,
-                color: "var(--color-primary)",
+                color: "var(--accent-text)",
                 cursor: "pointer",
               }}
             >

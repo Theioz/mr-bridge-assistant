@@ -328,7 +328,7 @@ export default function LibraryClient({
               background: "none",
               border: "none",
               fontSize: 13,
-              color: "var(--color-primary)",
+              color: "var(--accent-text)",
               cursor: "pointer",
               textDecoration: "underline",
             }}

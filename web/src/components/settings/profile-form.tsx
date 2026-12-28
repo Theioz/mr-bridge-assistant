@@ -413,7 +413,7 @@ function SuggestedNutritionCallout({
           style={{
             fontSize: "var(--t-micro)",
             fontWeight: 500,
-            color: "var(--color-primary)",
+            color: "var(--accent-text)",
             flexShrink: 0,
           }}
         >
@@ -433,7 +433,7 @@ function SuggestedNutritionCallout({
           style={{
             fontSize: "var(--t-micro)",
             fontWeight: 500,
-            color: "var(--color-primary)",
+            color: "var(--accent-text)",
             flexShrink: 0,
             marginLeft: "var(--space-2)",
           }}
@@ -833,7 +833,7 @@ function RecalculateLink({ deleteAction }: { deleteAction: (key: string) => Prom
         className="cursor-pointer disabled:opacity-40"
         style={{
           fontSize: "var(--t-micro)",
-          color: "var(--color-primary)",
+          color: "var(--accent-text)",
           background: "transparent",
           border: "none",
           padding: 0,

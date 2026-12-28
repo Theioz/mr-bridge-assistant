@@ -474,6 +474,7 @@ export function FitnessSettings({
                   </span>
                   <input
                     type="time"
+                    aria-label={`Preferred workout time, ${day}`}
                     value={workoutTimes[day] ?? ""}
                     onChange={(e) => handleWorkoutTimeChange(day, e.target.value)}
                     className="focus:outline-none input-focus-ring"

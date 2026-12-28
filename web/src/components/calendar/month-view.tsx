@@ -21,7 +21,7 @@ const DOW_SHORT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const IS_WEEKEND = [true, false, false, false, false, false, true]; // Sun=0, Sat=6
 
 const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-  primary: { bg: "var(--accent-soft)", text: "var(--accent)" },
+  primary: { bg: "var(--accent-soft)", text: "var(--accent-text)" },
   birthday: { bg: "oklch(30% 0.06 320 / 0.3)", text: "oklch(80% 0.12 320)" },
   holiday: { bg: "oklch(30% 0.06 150 / 0.3)", text: "oklch(75% 0.12 150)" },
   other: { bg: "oklch(30% 0.04 var(--hue) / 0.3)", text: "var(--color-text-muted)" },

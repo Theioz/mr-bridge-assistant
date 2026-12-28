@@ -1,123 +1,44 @@
-# smoke — PARKED 2026-07-13 (#476).
+# Browser tests on every PR that touches the app or the schema (#813).
 #
-# These tests cannot run on a GitHub-hosted runner any more, and no amount of
-# editing the specs fixes that: the app and Supabase are now **tailnet-only**
-# (mr-bridge.jl-infra-lab.com / supabase.jl-infra-lab.com). A cloud runner has no
-# route to either, so every spec would fail at login.
+# The live app and database are tailnet-only, so nothing here talks to them. The job starts a
+# throwaway Supabase from this repo's migrations with one made-up user (web/smoke/stack.sh), builds
+# the app against it, and runs the whole Playwright suite. It needs no secrets.
 #
-# Re-enabling means one of:
-#   - a self-hosted runner on the tailnet, or
-#   - standing up a throwaway Supabase + app in the job itself
-#
-# Parked rather than deleted: the specs are still valuable and the auth/export/a11y
-# ones are not chat-dependent. The chat specs ARE gone (the chat was deleted) —
-# chat.spec.ts, chat-multi-turn-smoke.spec.ts, tool-status-feedback.spec.ts.
-#
-# Triggers (#761):
-#   - workflow_dispatch — pick `a11y` (axe sweep only) or `release` (a11y + prod build
-#     + Lighthouse perf). Run it once a reachable runner + the smoke secrets exist.
-#   - schedule (weekly) — runs the a11y job ONLY when the repo variable
-#     SMOKE_SCHEDULE_ENABLED is 'true'. Off by default, so the weekly cron is a no-op
-#     (skipped, not failed) until a runner that can reach the app is wired up.
-# Nothing runs on pull_request: a PR job would fail on every PR until then. The old
-# `smoke-pr-a11y` job was gated on pull_request while the workflow had no such
-# trigger, so it could never run at all.
+# The Lighthouse sweep is slow and its numbers vary with the runner, so it runs by hand only.
 
 name: Smoke
 
 on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'supabase/**'
+      - '.github/workflows/smoke.yml'
   workflow_dispatch:
     inputs:
-      suite:
-        description: 'a11y = axe sweep only; release = a11y + next build/start + perf'
-        type: choice
-        options: [a11y, release]
-        default: a11y
-  schedule:
-    # Mondays 09:00 UTC. Gated by vars.SMOKE_SCHEDULE_ENABLED (see header).
-    - cron: '0 9 * * 1'
+      perf:
+        description: 'Also run the Lighthouse sweep'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
-  group: smoke-${{ github.workflow }}-${{ github.ref }}
+  group: smoke-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # smoke-pr-chat: REMOVED — the in-app chat was deleted (#476). Conversation now
-  # happens through the MCP server (web/mcp/), which is not a browser surface and
-  # is not smoke-testable with Playwright.
-  smoke-a11y:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.suite == 'a11y') ||
-      (github.event_name == 'schedule' && vars.SMOKE_SCHEDULE_ENABLED == 'true')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: web
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-      # Smoke-only vars (fixture + supabase-verify admin client)
-      SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
-      SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
-      SMOKE_SUPABASE_SERVICE_KEY: ${{ secrets.SMOKE_SUPABASE_SERVICE_KEY }}
-      # Next app runtime (middleware, server components, API routes).
-      # SUPABASE_SERVICE_ROLE_KEY aliases SMOKE_SUPABASE_SERVICE_KEY per
-      # docs/smoke-testing.md §2 — one secret covers both names.
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SMOKE_SUPABASE_SERVICE_KEY }}
-      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: web/package-lock.json
-
-      - run: npm ci
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
-
-      - name: Install Playwright Chromium (cache miss only)
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - run: npm run smoke:a11y
-
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: smoke-a11y-artifacts
-          path: |
-            web/smoke/test-results/
-            web/smoke/playwright-report/
-          retention-days: 14
-
-  smoke-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'release'
-    runs-on: ubuntu-latest
+  smoke:
+    # Not ubuntu-latest: Playwright 1.59 has no Chromium for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
         working-directory: web
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-      SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
-      SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
-      SMOKE_SUPABASE_SERVICE_KEY: ${{ secrets.SMOKE_SUPABASE_SERVICE_KEY }}
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SMOKE_SUPABASE_SERVICE_KEY }}
-      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v7
 
@@ -140,46 +61,31 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: a11y smokes (against next dev)
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.95.4
+
+      - name: Start the throwaway Supabase and apply every migration
+        run: npm run smoke:up
+
+      # Playwright builds and serves the app itself (smoke/serve.sh).
+      - name: Browser tests
+        run: npm run smoke
+
+      - name: Lighthouse sweep
+        if: inputs.perf
         run: |
-          npm run smoke:a11y
-
-      - name: Stop any leftover dev server
-        run: pkill -f 'next dev' || true
-
-      - name: Build prod bundle
-        run: npm run build
-
-      - name: Start next start
-        run: |
-          npm run start > /tmp/next-start.log 2>&1 &
-          echo $! > /tmp/next-start.pid
-          for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 http://localhost:3000/login || true)
-            if [ "$code" = "200" ]; then
-              echo "next start ready after ${i}s"
-              exit 0
-            fi
+          bash smoke/serve.sh > /tmp/serve.log 2>&1 &
+          for _ in $(seq 180); do
+            curl -sf -o /dev/null http://localhost:3000/login && break
             sleep 1
           done
-          echo "next start never became ready" >&2
-          cat /tmp/next-start.log >&2
-          exit 1
-
-      - name: Perf smoke (against next start)
-        run: npm run smoke:perf
-
-      - name: Stop next start
-        if: always()
-        run: |
-          if [ -f /tmp/next-start.pid ]; then
-            kill "$(cat /tmp/next-start.pid)" 2>/dev/null || true
-          fi
+          npm run smoke:perf
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: smoke-release-artifacts
+          name: smoke-artifacts
           path: |
             web/smoke/test-results/
             web/smoke/playwright-report/

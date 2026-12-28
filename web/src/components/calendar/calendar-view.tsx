@@ -244,7 +244,7 @@ export default function CalendarView() {
                 background: view === v ? "var(--accent-soft)" : "transparent",
                 border: "none",
                 borderLeft: v === "day" ? "none" : "1px solid var(--color-border)",
-                color: view === v ? "var(--accent)" : "var(--color-text-muted)",
+                color: view === v ? "var(--accent-text)" : "var(--color-text-muted)",
                 cursor: "pointer",
                 fontSize: "var(--t-meta)",
                 fontWeight: view === v ? 600 : 400,
@@ -290,7 +290,7 @@ export default function CalendarView() {
           }}
         >
           Google Calendar is not connected. Connect it in{" "}
-          <a href="/settings" style={{ color: "var(--accent)", textDecoration: "underline" }}>
+          <a href="/settings" style={{ color: "var(--accent-text)", textDecoration: "underline" }}>
             Settings
           </a>
           .

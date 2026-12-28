@@ -149,8 +149,8 @@
   --color-positive-light: oklch(65% 0.13 155);
   --color-positive-lighter: oklch(72% 0.12 155);
   --color-positive-lightest: oklch(82% 0.11 155);
-  --color-danger: oklch(58% 0.16 28);
-  --color-danger-subtle: oklch(58% 0.16 28 / 0.1);
+  --color-danger: oklch(50% 0.17 28);
+  --color-danger-subtle: oklch(50% 0.17 28 / 0.1);
   --color-info: oklch(52% 0.14 230);
 
   --rule: var(--color-border);
@@ -1062,6 +1062,10 @@ body {
   text-overflow: ellipsis;
   color: color-mix(in oklch, var(--pill) 75%, var(--color-text));
   background: color-mix(in oklch, var(--pill) 20%, transparent);
+}
+/* On a pale tint the tones need far more ink; mixed in oklab so yellow does not drift to green. */
+:root[data-theme="light"] .jobs-pill {
+  color: color-mix(in oklab, var(--pill) 40%, var(--color-text));
 }
 .jobs-pill[data-tone="gray"] {
   --pill: oklch(68% 0.01 260);

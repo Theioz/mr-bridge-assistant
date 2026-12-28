@@ -7,12 +7,9 @@ smoke) and the multi-hour #323 pre-release verification.
 
 ## What's covered today
 
-- `smoke/specs/a11y.spec.ts` — runs axe-core across 14 routes
-  (`/dashboard`, `/fitness`, `/habits`, `/tasks`, `/weekly`, `/journal`,
-  `/meals`, `/inventory`, `/jobs`, `/library`, `/calendar`, `/notifications`,
-  `/settings`, `/login`). Fails on any Critical or Serious violation;
-  Moderate / Minor findings surface as Playwright annotations in the HTML
-  report without blocking. No axe rules are disabled.
+- `smoke/specs/a11y.spec.ts`: runs axe-core on every main page and Settings tab, in light and dark.
+  Fails on any Critical or Serious violation; Moderate / Minor findings surface as Playwright
+  annotations in the HTML report without blocking. No axe rules are disabled.
 - `smoke/specs/gate-b.spec.ts` — responsive overflow, theme persistence,
   touch targets, print styles and nav smoke across 10 routes (`/dashboard`,
   `/journal`, `/tasks`, `/habits`, `/meals`, `/fitness`, `/weekly`,
@@ -42,62 +39,37 @@ smoke) and the multi-hour #323 pre-release verification.
 
 ## Prerequisites
 
-### 1. Test account
-
-**Never point smoke at your real account.** Several specs mutate data (tasks,
-theme, sign-out). Running smoke against the owner account would pollute real
-data.
-
-One-time setup on the self-hosted Supabase (there is no Studio dashboard; create
-the user through GoTrue's admin API or `auth.users` as postgres):
-
-1. Create a user.
-2. Email: `smoke+test@mr-bridge.test` (or any dedicated address).
-3. Password: generate a strong one; store it in your password manager
-   (Vaultwarden is canonical for this deployment's secrets).
-4. Mark it email-confirmed (`email_confirm: true`) so no verification step blocks sign-in.
-5. Start the dev server, sign in once as the test account, and fill in the
-   basics in Settings (name, location) — this creates the account's rows in
-   the key/value `profile` table.
-
-**Do NOT connect OAuth integrations** (Calendar, Google Health, Oura) on
-this account.
-
-### 2. Environment variables
-
-Add to `web/.env.local`. The Playwright config auto-loads `.env.local` then
-`.env` from the package root — no `source` or `node --env-file` dance needed.
-Shell-exported values always win.
-
-```
-SMOKE_TEST_EMAIL=smoke+test@mr-bridge.test
-SMOKE_TEST_PASSWORD=<from-your-password-manager>
-NEXT_PUBLIC_SUPABASE_URL=https://supabase.<your-domain>
-```
-
-`SMOKE_SUPABASE_SERVICE_KEY` is not needed locally. Its only reader is
-`web/smoke/utils/supabase-verify.ts`, which no spec imports.
-
-### 3. Install Playwright browsers
-
-One-time per machine:
+Docker, the [Supabase CLI](https://supabase.com/docs/guides/cli), and Playwright's browser (once per
+machine, ~150 MB):
 
 ```
 cd web
 npm run smoke:install
 ```
 
-Downloads Chromium + dependencies (~150 MB).
-
 ## Running locally
 
-The Playwright config auto-starts `npm run dev` on port 3000 (and reuses it if
-you already have one running). From `web/`:
+From `web/`:
 
 ```
-npm run smoke:a11y     # axe sweep across the 14 routes
-npm run smoke           # the full suite
+npm run smoke:up        # start the throwaway database (~1 min; needs Docker running)
+npm run smoke           # the full suite (~2 min; builds and serves the app itself on port 3000)
+npm run smoke:a11y      # only the axe sweep
+npm run smoke:down      # stop the database and delete its data
 ```
+
+`smoke:up` ([`smoke/stack.sh`](../web/smoke/stack.sh)) starts a real Postgres, GoTrue and PostgREST,
+applies every file in `supabase/migrations/`, and creates one made-up user with the made-up data in
+[`smoke/seed.sql`](../web/smoke/seed.sql). It writes the connection settings to `web/.env.smoke`
+(gitignored). While that file exists the suite uses that database, builds the app in production mode,
+and refuses to reuse a server that is already on port 3000, because that one could be using real data.
+
+A page can only fail a check on something it renders. When a feature adds a new kind of row or badge,
+add an example to `seed.sql`. Never copy real data into it: this repository is public.
+
+**Never point smoke at your real account.** Several specs change data (tasks, theme, sign-out). Without
+`.env.smoke` the suite falls back to `npm run dev` and the `SMOKE_TEST_EMAIL` / `SMOKE_TEST_PASSWORD`
+in `web/.env.local`; use that only with a dedicated test account.
 
 `smoke:perf` is the exception — Lighthouse runs expect a Next server on
 `localhost:3000` that they drive via CDP, and mobile preset throttling
@@ -106,8 +78,7 @@ unminified, source-mapped bundles = guaranteed 6–10s LCP regardless of
 real perf). Always run against a production build:
 
 ```
-npm run build
-npm run start          # in one terminal
+bash smoke/serve.sh    # in one terminal, after smoke:up
 npm run smoke:perf     # in another
 ```
 
@@ -117,12 +88,6 @@ Useful variants (#445):
 PERF_ROUTES=/login npm run smoke:perf                              # public route only, no test account needed
 PERF_TARGET=https://mr-bridge.<your-domain> npm run smoke:perf       # measure the live deployment instead
 ```
-
-**Local only since the July 2026 self-host cutover.** The database is tailnet-only, so a
-GitHub-hosted runner cannot sign in; the workflow (see [CI](#ci)) only runs on manual dispatch, or
-on its weekly schedule when explicitly enabled, and needs a runner that can reach the tailnet. Put
-`SMOKE_TEST_EMAIL` / `SMOKE_TEST_PASSWORD` for a test account on the self-hosted instance in
-`web/.env.local`.
 
 The script fronts the app with a local proxy that drops one response header,
 `Referrer-Policy`: Lighthouse 13.1 on Chromium 147 crashes the page on it (`TARGET_CRASHED` →
@@ -161,8 +126,8 @@ MCP servers. Approve `playwright`. Subsequent sessions reuse the approval.
 The MCP and the committed `smoke/` suite are independent:
 
 - **MCP** — interactive authoring. Claude drives Chrome during a session.
-- **Committed specs** — durable regression checks, run by hand (nothing
-  runs them automatically; see [CI](#ci)). Survive across sessions.
+- **Committed specs** — durable regression checks, run on every PR that touches the app or the
+  schema (see [CI](#ci)). Survive across sessions.
 
 ## Authoring a new smoke
 
@@ -190,56 +155,21 @@ The MCP and the committed `smoke/` suite are independent:
 
 ## CI
 
-[`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) runs two
-jobs. Neither runs on pull requests: the app and Supabase are tailnet-only, so a
-GitHub-hosted runner cannot reach them (see the workflow header).
+[`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) runs the whole suite on every PR that
+touches `web/**` or `supabase/**`, with the same `smoke:up` and `smoke` commands as above. The live app
+and database are tailnet-only and are never contacted, and the job needs no secrets. Because it builds
+the database from `supabase/migrations/`, it also proves that those files still work from empty.
 
-Neither job is useful until a runner that can reach the tailnet exists and
-the secrets below point at the self-hosted instance.
+The Lighthouse sweep runs only when the workflow is started by hand with `perf` ticked.
 
-- **`smoke-a11y`** — `smoke:a11y` (axe sweep, critical + serious violations
-  fail) against Playwright-managed `next dev`. Runs on `workflow_dispatch`
-  with suite `a11y`, and weekly (Mondays 09:00 UTC) **only** when the repo
-  variable `SMOKE_SCHEDULE_ENABLED` is `true` — off by default, so the
-  schedule is skipped rather than failing until a reachable runner exists.
-- **`smoke-release`** — `workflow_dispatch` with suite `release`. Runs a11y
-  against dev, stops it, then `next build` + `next start` and runs
-  `smoke:perf` against the prod bundle. Target < 20 min.
-
-A plain `next build` (no app, no secrets) runs on every PR touching `web/**`
-via [`build.yml`](../.github/workflows/build.yml).
-
-Playwright browsers are cached with key
-`playwright-<runner>-<hash(package-lock.json)>`; the `--with-deps
-chromium` install only runs on cache miss. On failure both jobs
-upload `smoke/test-results/`, `smoke/playwright-report/`, and (for
-release) `smoke/perf-report/` as GitHub artifacts with 14-day
-retention.
-
-### Secrets
-
-Add these under repo Settings → Secrets and variables → Actions:
-
-- `SMOKE_TEST_EMAIL`
-- `SMOKE_TEST_PASSWORD`
-- `SMOKE_SUPABASE_SERVICE_KEY` — service-role key; the workflow passes
-  it to the dev server as `SUPABASE_SERVICE_ROLE_KEY`. No spec reads it
-  under its own name.
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — the Next middleware + auth flow
-  use this on every request; without it the dev server crashes before
-  Playwright ever signs in.
-
-**Never scope these to the owner account.** Always use the smoke test account.
+On failure the job uploads `smoke/test-results/`, `smoke/playwright-report/` and `smoke/perf-report/`
+as an artifact, kept for 14 days.
 
 ## Troubleshooting
 
-- **`SMOKE_TEST_EMAIL is required for smoke tests`** — the env var isn't
-  reaching Playwright. Confirm it's in `web/.env.local` (which the config
-  auto-loads) or exported in your shell. `grep ^SMOKE_ web/.env.local` is a
-  quick sanity check.
-- **Sign-in fails** — confirm the test account is email-confirmed and the
-  password you stored matches. Temporarily run with `--headed` to watch the
-  browser: `npm run smoke:a11y -- --headed`.
-- **Dev server port conflict** — stop any existing `next dev` on port 3000 or
-  set `reuseExistingServer: true` (already the default outside CI).
+- **`SMOKE_TEST_EMAIL is required for smoke tests`**: run `npm run smoke:up` first.
+- **`migration failed: <file>`**: the message above it is Postgres's own. Migrations run as `postgres`,
+  or as `supabase_admin` when the file's header gives that command.
+- **Tests land on `/login` for no reason**: look for errors in
+  `docker logs supabase_auth_mr-bridge-smoke`. The app treats any auth-server error as signed out.
+- **`http://localhost:3000/login is already used`**: stop whatever is on port 3000.

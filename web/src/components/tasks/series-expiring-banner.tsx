@@ -82,7 +82,7 @@ export default function SeriesExpiringBanner({
             <div className="flex items-start" style={{ gap: "var(--space-2)" }}>
               <CalendarX
                 size={14}
-                style={{ color: "var(--accent)", flexShrink: 0, marginTop: 2 }}
+                style={{ color: "var(--accent-text)", flexShrink: 0, marginTop: 2 }}
                 aria-hidden
               />
               <div style={{ minWidth: 0 }}>

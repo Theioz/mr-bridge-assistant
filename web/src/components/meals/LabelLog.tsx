@@ -224,4 +224,4 @@ const noteStyle: React.CSSProperties = {
   margin: 0,
 };
 
-const warnStyle: React.CSSProperties = { ...noteStyle, color: "var(--color-amber)" };
+const warnStyle: React.CSSProperties = { ...noteStyle, color: "var(--accent-text)" };

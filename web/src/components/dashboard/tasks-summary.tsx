@@ -25,6 +25,7 @@ export default function TasksSummary({ tasks }: Props) {
       {topTasks.length > 0 ? (
         <ul
           className="scroll-fade-mask"
+          tabIndex={0}
           style={{
             listStyle: "none",
             margin: 0,
