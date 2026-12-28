@@ -54,7 +54,7 @@ const SKIP_DIRS = new Set([
   "playwright-report",
   "test-results",
 ]);
-const SKIP_PREFIXES = [".claude/references/", ".claude/skills/ui-ux-pro-max/", ".claude/worktrees/"];
+const SKIP_PREFIXES = [".claude/skills/ui-ux-pro-max/", ".claude/worktrees/"];
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

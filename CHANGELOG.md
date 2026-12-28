@@ -224,6 +224,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Documentation
 
+- **The vendored Claude Code best-practice reference is gone (#810).** `.claude/references/best-practice/`
+  was 380 files and 44 MB of a third-party repo, about a third of the tracked files, and nothing in the
+  app used it. Its update script and the steps in `.claude/rules/features.md` that pointed at it go too.
+  Upstream is `shanraisshan/claude-code-best-practice`.
+
 - **Documentation reset against the code and the running deployment.** `README.md` is now a short
   description of a single-user deployment (what it is, the routes that exist, how it runs, a docs
   index, the developer quick-start); the setup guide, file tree and duplicated self-hosting
