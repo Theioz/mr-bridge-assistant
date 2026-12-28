@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 };
 import { WindowSelector } from "@/components/ui/window-selector";
 import { FitnessClient } from "@/components/fitness/FitnessClient";
+import type { WaistReading } from "@/components/fitness/waist-log";
 import type {
   FitnessLog,
   WorkoutSession,
@@ -58,6 +59,7 @@ export default async function FitnessPage() {
     weeklyPlansRes,
     strengthSessionsRes,
     exercisePRsRes,
+    waistRes,
   ] = await Promise.all([
     supabase
       .from("fitness_log")
@@ -103,6 +105,12 @@ export default async function FitnessPage() {
       .select(
         "exercise_name,weight_pr_kg,rep_pr_reps,rep_pr_weight_kg,volume_pr_kg,weight_pr_achieved_at,rep_pr_achieved_at,volume_pr_achieved_at",
       ),
+    supabase
+      .from("body_measurements")
+      .select("date,waist_in")
+      .not("waist_in", "is", null)
+      .order("date", { ascending: false })
+      .limit(1),
   ]);
 
   const fitnessData = (fitnessRes.data ?? []) as FitnessLog[];
@@ -156,6 +164,7 @@ export default async function FitnessPage() {
   const recentSessions = strengthSessions.slice(0, 10);
   const topExercises = rankExercisesByVolume(strengthSessions, 3);
 
+  const latestWaist = (waistRes.data?.[0] ?? null) as WaistReading | null;
   const exercisePRs = (exercisePRsRes.data ?? []) as ExercisePR[];
 
   return (
@@ -206,6 +215,7 @@ export default async function FitnessPage() {
         cancelAction={cancelWorkoutPlan}
         recentSessions={recentSessions}
         fitnessData={fitnessData}
+        latestWaist={latestWaist}
         allWorkouts={allWorkouts}
         recoveryAll={recoveryAll}
         activeCalWindow={activeCalWindow}

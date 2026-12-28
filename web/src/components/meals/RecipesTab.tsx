@@ -7,11 +7,28 @@ import { mutate } from "@/lib/mutate";
 import { InlineError } from "@/components/ui/inline-error";
 import { IngredientList } from "./IngredientList";
 import { PortionScaler, batchOf } from "./PortionScaler";
-import { MEAL_TYPES, ctaStyle, inputStyle, type MealType, type RecipeRow } from "./meals-shared";
+import { PlanRecipeForm } from "./PlanRecipeForm";
+import {
+  MEAL_TYPES,
+  ctaStyle,
+  ghostStyle,
+  inputStyle,
+  type MealType,
+  type PlanSlot,
+  type RecipeRow,
+} from "./meals-shared";
 
 // ─── Recipes Tab ──────────────────────────────────────────────────────────────
 
-export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
+export function RecipesTab({
+  recipes,
+  planDays,
+  planSlots,
+}: {
+  recipes: RecipeRow[];
+  planDays: string[];
+  planSlots: PlanSlot[];
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -19,6 +36,8 @@ export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
   const [makes, setMakes] = useState<number | null>(null);
   const [useRecipeId, setUseRecipeId] = useState<string | null>(null);
   const [useRecipeMealType, setUseRecipeMealType] = useState<MealType>("lunch");
+  const [planningId, setPlanningId] = useState<string | null>(null);
+  const [planned, setPlanned] = useState<{ id: string; message: string } | null>(null);
   const [logging, setLogging] = useState(false);
   const [logError, setLogError] = useState<string | null>(null);
 
@@ -90,6 +109,8 @@ export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
                   onClick={() => {
                     setExpandedId(isExpanded ? null : r.id);
                     setMakes(null);
+                    setPlanningId(null);
+                    setPlanned(null);
                   }}
                   className="w-full text-left flex items-start justify-between"
                   style={{
@@ -261,17 +282,53 @@ export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
                         </button>
                         <InlineError message={logError} style={{ flexBasis: "100%" }} />
                       </div>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setUseRecipeId(r.id);
-                          setLogError(null);
+                    ) : planningId === r.id ? (
+                      <PlanRecipeForm
+                        recipeId={r.id}
+                        days={planDays}
+                        slots={planSlots}
+                        onPlanned={(message) => {
+                          setPlanningId(null);
+                          setPlanned({ id: r.id, message });
                         }}
-                        className="transition-opacity active:opacity-70"
-                        style={ctaStyle}
+                        onCancel={() => setPlanningId(null)}
+                      />
+                    ) : (
+                      <div
+                        className="flex items-center flex-wrap"
+                        style={{ gap: "var(--space-2)" }}
                       >
-                        Use this recipe
-                      </button>
+                        <button
+                          onClick={() => {
+                            setUseRecipeId(r.id);
+                            setLogError(null);
+                          }}
+                          className="transition-opacity active:opacity-70"
+                          style={{ ...ctaStyle, minHeight: 44 }}
+                        >
+                          Use this recipe
+                        </button>
+                        <button
+                          onClick={() => {
+                            setPlanningId(r.id);
+                            setPlanned(null);
+                          }}
+                          style={{ ...ghostStyle, minHeight: 44 }}
+                        >
+                          Plan it
+                        </button>
+                        {planned?.id === r.id && (
+                          <span
+                            role="status"
+                            style={{
+                              fontSize: "var(--t-micro)",
+                              color: "var(--color-text-muted)",
+                            }}
+                          >
+                            {planned.message}
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}

@@ -11,6 +11,7 @@ import {
   ghostStyle,
   type DailyMacroTotals,
   type MealRow,
+  type PlanSlot,
   type RecipeRow,
 } from "./meals-shared";
 import { QUICK_LOG_ID, TodayTab } from "./TodayTab";
@@ -41,6 +42,9 @@ interface Props {
   pastMeals: MealRow[];
   pastDays: string[];
   recipes: RecipeRow[];
+  /** The days a recipe can be planned for, today first, and what they already hold. */
+  planDays: string[];
+  planSlots: PlanSlot[];
   macroGoals: MacroGoals;
   macroTotals: MacroTotals;
   macroTrends: DailyMacroTotals[];
@@ -74,6 +78,8 @@ function MealsClientInner({
   pastMeals,
   pastDays,
   recipes,
+  planDays,
+  planSlots,
   macroGoals,
   macroTotals,
   macroTrends,
@@ -333,7 +339,9 @@ function MealsClientInner({
           onDelete={handleDelete}
         />
       )}
-      {tab === "recipes" && <RecipesTab recipes={recipes} />}
+      {tab === "recipes" && (
+        <RecipesTab recipes={recipes} planDays={planDays} planSlots={planSlots} />
+      )}
       {tab === "scanner" && (
         <FoodPhotoAnalyzer onUnsavedItems={(count) => setUnsavedScanCount(count)} />
       )}

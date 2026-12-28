@@ -35,6 +35,15 @@ export interface RecipeRow {
   typical_portions: number | null;
 }
 
+/** A day and meal that already has something planned, and what. */
+export interface PlanSlot {
+  id: string;
+  date: string;
+  meal_type: string;
+  status: string;
+  name: string;
+}
+
 export interface DailyMacroTotals {
   date: string;
   calories: number;
