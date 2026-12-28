@@ -7,6 +7,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- **Log a meal to a past day from the phone (#801).** Quick-log has a day picker covering today and the six
+  days before it, and the label form follows it. Each past day has "+ Add", and past meals can be logged
+  again. The day goes back to today after each save. `/api/meals/log` and `/api/meals/log-label` now
+  refuse a future or impossible date.
+
 ### Security
 
 - **Seven dependency updates, six of them major.** `ai` 7, `googleapis` 191, `lucide-react` 1, `eslint` 10,

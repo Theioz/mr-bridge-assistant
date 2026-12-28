@@ -2,7 +2,13 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { daysAgoString, daysAheadString, getNextNDays, todayString } from "@/lib/timezone";
+import {
+  daysAgoString,
+  daysAheadString,
+  getLastNDays,
+  getNextNDays,
+  todayString,
+} from "@/lib/timezone";
 import {
   KitchenPanel,
   type KitchenCook,
@@ -193,6 +199,7 @@ export default async function MealsPage() {
         }
         todayMeals={todayMeals}
         pastMeals={pastMeals}
+        pastDays={getLastNDays(7).slice(0, -1).reverse()}
         recipes={recipes}
         macroGoals={macroGoals}
         macroTotals={macroTotals}

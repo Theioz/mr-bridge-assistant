@@ -13,7 +13,7 @@ import {
   type MealRow,
   type RecipeRow,
 } from "./meals-shared";
-import { TodayTab } from "./TodayTab";
+import { QUICK_LOG_ID, TodayTab } from "./TodayTab";
 import { RecipesTab } from "./RecipesTab";
 import { PlanTab } from "./PlanTab";
 import { TrendsTab } from "./TrendsTab";
@@ -39,6 +39,7 @@ interface Props {
   todayLead?: React.ReactNode;
   todayMeals: MealRow[];
   pastMeals: MealRow[];
+  pastDays: string[];
   recipes: RecipeRow[];
   macroGoals: MacroGoals;
   macroTotals: MacroTotals;
@@ -71,6 +72,7 @@ function MealsClientInner({
   todayLead,
   todayMeals,
   pastMeals,
+  pastDays,
   recipes,
   macroGoals,
   macroTotals,
@@ -81,6 +83,8 @@ function MealsClientInner({
   const [tab, setTab] = useState<Tab>("today");
   const [unsavedScanCount, setUnsavedScanCount] = useState(0);
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
+  const [logDate, setLogDate] = useState<string | null>(null);
+  const [relog, setRelog] = useState<{ meal: MealRow; key: number } | null>(null);
 
   // IDs of meals the user has tapped delete on but whose DELETE has not yet
   // been committed to the server (still inside the 5s undo window). Filtered
@@ -185,7 +189,36 @@ function MealsClientInner({
       setPendingTab(id);
       return;
     }
+    // The Today tab unmounts here; without this its old "log again" values would come back with it.
+    if (id !== "today") setRelog(null);
     setTab(id);
+  }
+
+  /** Bring quick-log into view, unless leaving the scanner needs confirming first. */
+  function openQuickLog() {
+    handleTabClick("today");
+    setTimeout(() => {
+      const form = document.getElementById(QUICK_LOG_ID);
+      form?.scrollIntoView({ behavior: "smooth", block: "center" });
+      form?.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
+    }, 50);
+  }
+
+  function handleAddToDay(date: string) {
+    setLogDate(date);
+    openQuickLog();
+  }
+
+  /** Back to today, so the next meal does not land on the old day unnoticed. */
+  function handleLogged() {
+    setLogDate(null);
+    setRelog(null);
+  }
+
+  function handleRelog(meal: MealRow) {
+    setLogDate(null);
+    setRelog((prev) => ({ meal, key: (prev?.key ?? 0) + 1 }));
+    openQuickLog();
   }
 
   function confirmLeave() {
@@ -287,6 +320,13 @@ function MealsClientInner({
       {tab === "today" && todayLead && <div>{todayLead}</div>}
       {tab === "today" && (
         <TodayTab
+          key={relog?.key ?? 0}
+          relog={relog?.meal ?? null}
+          onRelog={handleRelog}
+          pastDays={pastDays}
+          logDate={logDate}
+          onLogDateChange={setLogDate}
+          onLogged={handleLogged}
           todayMeals={visibleTodayMeals}
           macroGoals={macroGoals}
           macroTotals={displayedMacroTotals}
@@ -302,7 +342,12 @@ function MealsClientInner({
 
       {/* Past meals — always visible below the tabs */}
       {visiblePastMeals.length > 0 && (
-        <PastMeals pastMeals={visiblePastMeals} onDelete={handleDelete} />
+        <PastMeals
+          pastMeals={visiblePastMeals}
+          onDelete={handleDelete}
+          onRelog={handleRelog}
+          onAddToDay={handleAddToDay}
+        />
       )}
     </div>
   );

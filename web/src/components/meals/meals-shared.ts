@@ -91,3 +91,12 @@ export const ghostStyle = {
   padding: "var(--space-2) var(--space-4)",
   cursor: "pointer",
 } as const;
+
+/** "Sun, Dec 27". */
+export function fmtMealDate(d: string): string {
+  return new Date(d + "T00:00:00").toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}

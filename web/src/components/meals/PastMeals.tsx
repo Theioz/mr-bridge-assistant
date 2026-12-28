@@ -2,24 +2,20 @@
 
 import { MealRowDisplay, MealRowEdit } from "./MealRows";
 import { useMealEdit } from "./useMealEdit";
-import { MEAL_ORDER, type MealRow } from "./meals-shared";
+import { MEAL_ORDER, fmtMealDate, type MealRow } from "./meals-shared";
 
 // ─── Past Meals (below tabs, always visible) ──────────────────────────────────
-
-function fmtDate(d: string) {
-  return new Date(d + "T00:00:00").toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-}
 
 export function PastMeals({
   pastMeals,
   onDelete,
+  onRelog,
+  onAddToDay,
 }: {
   pastMeals: MealRow[];
   onDelete: (id: string) => void;
+  onRelog: (meal: MealRow) => void;
+  onAddToDay: (date: string) => void;
 }) {
   const edit = useMealEdit();
   const byDate = new Map<string, MealRow[]>();
@@ -39,17 +35,35 @@ export function PastMeals({
           );
           return (
             <div key={date}>
-              <p
-                className="tnum"
-                style={{
-                  fontSize: "var(--t-micro)",
-                  color: "var(--color-text-muted)",
-                  letterSpacing: "0.04em",
-                  marginBottom: "var(--space-2)",
-                }}
-              >
-                {fmtDate(date)}
-              </p>
+              <div className="flex items-center justify-between">
+                <p
+                  className="tnum"
+                  style={{
+                    fontSize: "var(--t-micro)",
+                    color: "var(--color-text-muted)",
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  {fmtMealDate(date)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onAddToDay(date)}
+                  aria-label={`Add a meal to ${fmtMealDate(date)}`}
+                  className="transition-opacity active:opacity-70"
+                  style={{
+                    minHeight: 44,
+                    padding: "0 var(--space-2)",
+                    fontSize: "var(--t-micro)",
+                    color: "var(--accent-text)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  + Add
+                </button>
+              </div>
               <div>
                 {dayMeals.map((m, i) => (
                   <div key={m.id} style={i > 0 ? { borderTop: "1px solid var(--rule-soft)" } : {}}>
@@ -66,6 +80,7 @@ export function PastMeals({
                       <MealRowDisplay
                         meal={m}
                         onClick={() => edit.start(m)}
+                        onRelog={() => onRelog(m)}
                         onDelete={() => onDelete(m.id)}
                       />
                     )}
