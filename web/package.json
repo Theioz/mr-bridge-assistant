@@ -8,7 +8,7 @@
     "dev:raw": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -64,7 +64,6 @@
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.21.0",
-    "typescript": "^6.0.3",
-    "typescript-7": "npm:typescript@^7.1.2"
+    "typescript": "^6.0.3"
   }
 }

@@ -9,9 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
-- **Type checking uses TypeScript 7.** `npm run typecheck` takes about 1.5 seconds instead of 11. The lint
-  tools and `next build` still need TypeScript 6's API, so version 6 is installed as `typescript` and
-  version 7 beside it as `typescript-7`.
+- **TypeScript 5.9 to 6.0.** TypeScript 7 waits until `typescript-eslint` and `eslint-config-next` support it;
+  Dependabot skips it until then.
 
 - **Seven dependency updates, six of them major.** `ai` 7, `googleapis` 191, `lucide-react` 1, `eslint` 10,
   `lint-staged` 17, `@types/node` 26, and the weekly development group. `ai` 7 passes tools a second
