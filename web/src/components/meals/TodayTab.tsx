@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, RefreshCw, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import {
   MEAL_ORDER,
   MEAL_TYPES,
   ctaStyle,
+  fmtMealDate,
   inputStyle,
   type MealRow,
   type MealType,
@@ -28,27 +29,53 @@ interface MacroEstimate {
   meal_type_guess?: string | null;
 }
 
+/** So the page can scroll here when a past day asks for a meal. */
+export const QUICK_LOG_ID = "quick-log";
+
 // ─── Today Tab ────────────────────────────────────────────────────────────────
 
 export function TodayTab({
   todayMeals,
   macroGoals,
   macroTotals,
+  pastDays,
+  logDate,
+  onLogDateChange,
+  onLogged,
+  relog,
+  onRelog,
   onDelete,
 }: {
   todayMeals: MealRow[];
   macroGoals: MacroGoals;
   macroTotals: MacroTotals;
+  /** Days before today that can be logged to, newest first. */
+  pastDays: string[];
+  /** The day quick-log writes to; null is today. */
+  logDate: string | null;
+  onLogDateChange: (date: string | null) => void;
+  onLogged: () => void;
+  /** A meal to start the form from. The parent remounts this component to apply a new one. */
+  relog: MealRow | null;
+  onRelog: (meal: MealRow) => void;
   onDelete: (id: string) => void;
 }) {
   const router = useRouter();
-  const [logMealType, setLogMealType] = useState<MealType>("breakfast");
-  const [logDesc, setLogDesc] = useState("");
-  const [macrosOpen, setMacrosOpen] = useState(false);
-  const [logCal, setLogCal] = useState("");
-  const [logProtein, setLogProtein] = useState("");
-  const [logCarbs, setLogCarbs] = useState("");
-  const [logFat, setLogFat] = useState("");
+  const [logMealType, setLogMealType] = useState<MealType>(
+    (MEAL_TYPES as readonly string[]).includes(relog?.meal_type ?? "")
+      ? (relog!.meal_type as MealType)
+      : "breakfast",
+  );
+  const [logDesc, setLogDesc] = useState(
+    relog?.cooks?.name ?? relog?.recipes?.name ?? relog?.notes ?? "",
+  );
+  const [macrosOpen, setMacrosOpen] = useState(
+    [relog?.calories, relog?.protein_g, relog?.carbs_g, relog?.fat_g].some((v) => v != null),
+  );
+  const [logCal, setLogCal] = useState(String(relog?.calories ?? ""));
+  const [logProtein, setLogProtein] = useState(String(relog?.protein_g ?? ""));
+  const [logCarbs, setLogCarbs] = useState(String(relog?.carbs_g ?? ""));
+  const [logFat, setLogFat] = useState(String(relog?.fat_g ?? ""));
   const [logging, setLogging] = useState(false);
   const [reanalyzing, setReanalyzing] = useState(false);
   const [logError, setLogError] = useState<string | null>(null);
@@ -56,27 +83,6 @@ export function TodayTab({
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);
   const [logIngredients, setLogIngredients] = useState("");
-  const logSaveRef = useRef<HTMLButtonElement>(null);
-  const quickLogRef = useRef<HTMLDivElement>(null);
-
-  function prefillLog(m: MealRow) {
-    const name = m.cooks?.name ?? m.recipes?.name ?? m.notes ?? "";
-    setLogDesc(name);
-    setLogMealType(
-      (MEAL_TYPES as readonly string[]).includes(m.meal_type)
-        ? (m.meal_type as MealType)
-        : "breakfast",
-    );
-    setLogCal(m.calories != null ? String(m.calories) : "");
-    setLogProtein(m.protein_g != null ? String(m.protein_g) : "");
-    setLogCarbs(m.carbs_g != null ? String(m.carbs_g) : "");
-    setLogFat(m.fat_g != null ? String(m.fat_g) : "");
-    if (m.calories != null || m.protein_g != null || m.carbs_g != null || m.fat_g != null) {
-      setMacrosOpen(true);
-    }
-    quickLogRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => logSaveRef.current?.focus(), 250);
-  }
 
   async function handleReanalyze() {
     if (!logIngredients.trim() && !logDesc.trim()) return;
@@ -126,6 +132,7 @@ export function TodayTab({
       meal_type: logMealType,
       notes: logDesc.trim(),
     };
+    if (logDate) body.date = logDate;
     if (logCal && !isNaN(parseInt(logCal, 10))) body.calories = parseInt(logCal, 10);
     if (logProtein && !isNaN(parseFloat(logProtein))) body.protein_g = parseFloat(logProtein);
     if (logCarbs && !isNaN(parseFloat(logCarbs))) body.carbs_g = parseFloat(logCarbs);
@@ -149,6 +156,7 @@ export function TodayTab({
     setLogIngredients("");
     setIngredientsOpen(false);
     setMacrosOpen(false);
+    onLogged();
     router.refresh();
   }
 
@@ -204,7 +212,7 @@ export function TodayTab({
                   <MealRowDisplay
                     meal={m}
                     onClick={() => edit.start(m)}
-                    onRelog={() => prefillLog(m)}
+                    onRelog={() => onRelog(m)}
                     onDelete={() => onDelete(m.id)}
                   />
                 )}
@@ -215,9 +223,22 @@ export function TodayTab({
       </section>
 
       {/* Quick log form */}
-      <section ref={quickLogRef}>
+      <section id={QUICK_LOG_ID}>
         <h2 className="db-section-label">Quick log</h2>
         <div className="flex" style={{ gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+          <select
+            aria-label="Day"
+            value={logDate ?? ""}
+            onChange={(e) => onLogDateChange(e.target.value || null)}
+            style={{ ...inputStyle, flex: 1, minWidth: 0 }}
+          >
+            <option value="">Today</option>
+            {pastDays.map((d, i) => (
+              <option key={d} value={d}>
+                {i === 0 ? `Yesterday, ${fmtMealDate(d)}` : fmtMealDate(d)}
+              </option>
+            ))}
+          </select>
           <select
             aria-label="Meal type"
             value={logMealType}
@@ -230,6 +251,8 @@ export function TodayTab({
               </option>
             ))}
           </select>
+        </div>
+        <div className="flex" style={{ gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
           <input
             type="text"
             value={logDesc}
@@ -238,10 +261,9 @@ export function TodayTab({
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) handleLog();
             }}
-            style={{ ...inputStyle, flex: 1 }}
+            style={{ ...inputStyle, flex: 1, minWidth: 0 }}
           />
           <button
-            ref={logSaveRef}
             onClick={handleLog}
             disabled={logging || !logDesc.trim()}
             className="flex items-center justify-center transition-opacity active:opacity-70 disabled:opacity-40"
@@ -334,7 +356,7 @@ export function TodayTab({
               borderTop: "1px solid var(--rule-soft)",
             }}
           >
-            <LabelLog mealType={logMealType} />
+            <LabelLog mealType={logMealType} date={logDate} onLogged={onLogged} />
           </div>
         )}
 

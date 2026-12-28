@@ -22,7 +22,16 @@ import {
  * not "as sold" (dry pasta) asks for confirmation that the amount is in that state, since a
  * plated weight priced off a dry panel is ~3x high.
  */
-export function LabelLog({ mealType }: { mealType: string }) {
+export function LabelLog({
+  mealType,
+  date,
+  onLogged,
+}: {
+  mealType: string;
+  /** The day to log to; null is today. */
+  date: string | null;
+  onLogged: () => void;
+}) {
   const router = useRouter();
   const [catalog, setCatalog] = useState<PackagedFoodRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -86,6 +95,7 @@ export function LabelLog({ mealType }: { mealType: string }) {
           qty: amount,
           unit,
           meal_type: mealType,
+          ...(date ? { date } : {}),
           confirmed_state: confirmed ? row.prep_state : null,
         }),
       });
@@ -94,6 +104,7 @@ export function LabelLog({ mealType }: { mealType: string }) {
       setLogged(`Logged ${json.notes ?? row.product}.`);
       setQty("");
       setConfirmed(false);
+      onLogged();
       router.refresh();
     } catch (e) {
       setError((e as Error).message);

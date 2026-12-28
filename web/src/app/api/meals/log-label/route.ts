@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { findPackagedFoodsByIds, priceLabelServing } from "@/lib/nutrition/packaged-foods";
+import { parseLogDate } from "@/lib/log-date";
 import { todayString } from "@/lib/timezone";
 
 /**
@@ -43,10 +44,8 @@ export async function POST(req: Request) {
     return Response.json({ error: "qty must be a number > 0" }, { status: 400 });
   }
   const unit = typeof body.unit === "string" && body.unit.trim() ? body.unit.trim() : "g";
-  const date =
-    typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date)
-      ? body.date
-      : todayString();
+  const logDate = parseLogDate(body.date, todayString());
+  if (!logDate.ok) return Response.json({ error: logDate.error }, { status: 400 });
 
   const supabase = await createClient();
   const {
@@ -79,7 +78,7 @@ export async function POST(req: Request) {
     .insert({
       user_id: user.id,
       meal_type: body.meal_type,
-      date,
+      date: logDate.date,
       notes: `${row.brand} ${row.product} — ${qty} ${unit} (${grams} g)`,
       ...macros,
       source: "label",

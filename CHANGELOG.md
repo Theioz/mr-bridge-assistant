@@ -54,6 +54,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Log a meal to a past day from the phone (#801).** Quick-log has a day picker covering today and the six
+  days before it, and the label form follows it. Each past day has "+ Add", and past meals can be logged
+  again. The day goes back to today after each save. `/api/meals/log` and `/api/meals/log-label` now
+  refuse a future or impossible date.
+
 - **The browser tests run on every PR (#813).** They had not run since July: the live app is
   tailnet-only, so GitHub's runners could not reach it. The job now starts a throwaway Supabase from
   this repo's migrations with a made-up user and made-up data (`web/smoke/stack.sh`, `seed.sql`), builds

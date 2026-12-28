@@ -1,6 +1,7 @@
 import { recordPick } from "@/lib/nutrition/pick-cache";
 import { createClient } from "@/lib/supabase/server";
 import { todayString } from "@/lib/timezone";
+import { parseLogDate } from "@/lib/log-date";
 import { parseOrigin } from "@/lib/nutrition/origin";
 
 interface MealLogBody {
@@ -75,6 +76,9 @@ export async function POST(req: Request) {
   const origin = parseOrigin(body.origin);
   if (!origin.ok) return Response.json({ error: origin.error }, { status: 400 });
 
+  const logDate = parseLogDate(body.date, todayString());
+  if (!logDate.ok) return Response.json({ error: logDate.error }, { status: 400 });
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -88,7 +92,7 @@ export async function POST(req: Request) {
     meal_type: body.meal_type,
     notes: body.notes ?? null,
     user_context: body.user_context?.trim() || null,
-    date: body.date ?? todayString(),
+    date: logDate.date,
     calories: body.calories ?? null,
     protein_g: body.protein_g ?? null,
     carbs_g: body.carbs_g ?? null,
