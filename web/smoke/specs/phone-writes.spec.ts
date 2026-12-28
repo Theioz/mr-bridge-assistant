@@ -108,11 +108,14 @@ async function logOneSet(page: Page, open: string, exercise: string) {
     .click();
   const response = await saved;
   expect(response.status()).toBe(201);
+  // Read before the reload, which discards it.
+  const { session_id, set } = await response.json();
+  const { workout_plan_id } = response.request().postDataJSON();
   // Kept by the server, not just this page.
   await page.reload();
   await page.getByRole("button", { name: "This Week's Workouts" }).click();
   await expect(page.getByLabel(`Weight for ${exercise} set 2`)).toBeVisible();
-  return response;
+  return { session_id, set, workout_plan_id };
 }
 
 test("a session can be started on a day without a plan", async ({ signedInPage: page }) => {
@@ -131,9 +134,9 @@ test("a session can be started on a day without a plan", async ({ signedInPage: 
 
   let sessionId: string | undefined;
   try {
-    const response = await logOneSet(page, "Start a session", "Goblet squat");
-    expect(response.request().postDataJSON().workout_plan_id).toBeNull();
-    sessionId = (await response.json()).session_id;
+    const logged = await logOneSet(page, "Start a session", "Goblet squat");
+    sessionId = logged.session_id;
+    expect(logged.workout_plan_id).toBeNull();
     await expect(page.getByText("End of workout")).toBeVisible();
     // The cancelled plan was not the workout that was done.
     const { data: plan } = await db.from("workout_plans").select("status").eq("id", plans![0].id);
@@ -147,8 +150,7 @@ test("a session can be started on a day without a plan", async ({ signedInPage: 
 test("an exercise the plan does not list can be logged beside it", async ({
   signedInPage: page,
 }) => {
-  const response = await logOneSet(page, "Add an exercise", "Face pull");
-  const { set } = await response.json();
+  const { set } = await logOneSet(page, "Add an exercise", "Face pull");
   // After the two the plan lists.
   expect(set.exercise_order).toBe(2);
   await page.request.delete(`/api/strength-sessions?set_id=${set.id}`);
