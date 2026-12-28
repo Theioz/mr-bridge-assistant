@@ -7,14 +7,15 @@ import { ChartFrame, TrendLine } from "@/components/charts/primitives";
 
 interface Props {
   habits: HabitRegistry[];
-  allCompleted: { habit_id: string; date: string }[];
+  /** Completed check-ins covering at least the last WINDOW_DAYS + ROLL_DAYS - 1 days. */
+  completed: { habit_id: string; date: string }[];
   today: string;
 }
 
 const WINDOW_DAYS = 30;
 const ROLL_DAYS = 7;
 
-export function MomentumLine({ habits, allCompleted, today }: Props) {
+export function MomentumLine({ habits, completed, today }: Props) {
   const last30 = getLastNDays(WINDOW_DAYS);
   const oldestInWindow = last30[0];
 
@@ -24,7 +25,7 @@ export function MomentumLine({ habits, allCompleted, today }: Props) {
 
   const completedSet = new Set<string>();
   const completedDates = new Set<string>();
-  for (const log of allCompleted) {
+  for (const log of completed) {
     if (log.date >= rollStartStr && log.date <= today) {
       completedSet.add(`${log.habit_id}:${log.date}`);
       completedDates.add(log.date);

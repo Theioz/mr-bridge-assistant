@@ -1864,7 +1864,24 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      habit_streaks: {
+        Row: {
+          best: number | null
+          habit_id: string | null
+          last_date: string | null
+          last_run: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habits_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habit_registry"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       decrypt_integration_token: {

@@ -9,10 +9,11 @@ export const metadata: Metadata = {
   title: "Dashboard",
   description: "Daily check-in — food, workout, habits, health, schedule, tasks, markets.",
 };
+import { Suspense, type ComponentProps, type ReactNode } from "react";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { todayString, daysAgoString, USER_TZ } from "@/lib/timezone";
-import { computeStreaks } from "@/lib/streaks";
+import { HABIT_STREAK_SELECT, habitStreaks, type HabitStreakRow } from "@/lib/streaks";
 import { getWindow } from "@/lib/window";
 import DashboardMasthead from "@/components/dashboard/dashboard-masthead";
 import DashboardGreeting from "@/components/dashboard/dashboard-greeting";
@@ -43,7 +44,7 @@ import {
 import { MEAL_PLAN_SELECT, pickNextPlannedMeal } from "@/lib/nutrition/next-meal";
 import { getHandLoggingSignal } from "@/lib/reentry-query";
 import { getCurrentStay } from "@/lib/travel/current-stay";
-import { stayCity } from "@/lib/travel/stay";
+import { stayCity, type Stay } from "@/lib/travel/stay";
 import { syncStocks } from "@/lib/sync/stocks";
 import { syncSports, type SportsFavorite } from "@/lib/sync/sports";
 import type {
@@ -127,9 +128,40 @@ async function toggleHabit(habitId: string, date: string, completed: boolean) {
   revalidatePath("/weekly");
 }
 
+// ── Parts that wait for the calendar. Each sits in its own Suspense boundary. ──
+
+type StayPromise = Promise<Stay | null>;
+
+async function CurrentTravelNote({ stay }: { stay: StayPromise }) {
+  const current = await stay;
+  return current && <TravelNote city={stayCity(current)} until={current.end} />;
+}
+
+async function WhenHome({ stay, children }: { stay: StayPromise; children: ReactNode }) {
+  return (await stay) ? null : children;
+}
+
+async function TodayFoodForStay({
+  stay,
+  food,
+}: {
+  stay: StayPromise;
+  food: Omit<ComponentProps<typeof TodayFood>, "traveling">;
+}) {
+  return <TodayFood {...food} traveling={(await stay) !== null} />;
+}
+
 export default async function DashboardPage() {
   const today = todayString();
   const [supabase, { key: windowKey, days }] = await Promise.all([createClient(), getWindow()]);
+
+  // Travel: a "Stay at …" calendar event covering today, or null on any failure or after 2.5 s.
+  // Deliberately NOT awaited: the parts that need it stream in, so Google never holds the page
+  // (#812).
+  const stay: Promise<Stay | null> = supabase.auth
+    .getUser()
+    .then(({ data }) => (data.user ? getCurrentStay(supabase, data.user.id) : null))
+    .catch(() => null);
 
   const [
     fitnessTrendRes,
@@ -137,7 +169,7 @@ export default async function DashboardPage() {
     recoveryTrendsRes,
     habitRegistryRes,
     todayHabitsRes,
-    allCompletedRes,
+    habitStreaksRes,
     profileRes,
     tasksRes,
     stocksRes,
@@ -147,7 +179,6 @@ export default async function DashboardPage() {
     todayMealLogRes,
     todayWorkoutRes,
     handLogging,
-    stay,
     cookieStore,
   ] = await Promise.all([
     // Windowed weight + body fat trend
@@ -178,11 +209,7 @@ export default async function DashboardPage() {
       .order("date", { ascending: true }),
     supabase.from("habit_registry").select("id,name,emoji,category,icon_key").eq("active", true),
     supabase.from("habits").select("*").eq("date", today),
-    supabase
-      .from("habits")
-      .select("habit_id,date")
-      .eq("completed", true)
-      .order("date", { ascending: false }),
+    supabase.from("habit_streaks").select(HABIT_STREAK_SELECT),
     supabase
       .from("profile")
       .select("key,value")
@@ -212,12 +239,6 @@ export default async function DashboardPage() {
     supabase.from("workout_plans").select("name, status, workout").eq("date", today).maybeSingle(),
     // ── Re-entry: newest hand-entered log across meals, habits, strength, journal.
     getHandLoggingSignal(supabase, today),
-    // ── Travel: a "Stay at …" calendar event covering today. Null on any failure or after
-    // 2.5 s, so a slow Google never holds the page.
-    supabase.auth
-      .getUser()
-      .then(({ data }) => (data.user ? getCurrentStay(supabase, data.user.id) : null))
-      .catch(() => null),
     cookies(),
   ]);
 
@@ -236,8 +257,7 @@ export default async function DashboardPage() {
     "id" | "name" | "emoji" | "category" | "icon_key"
   >[];
   const todayLogs = (todayHabitsRes.data ?? []) as HabitLog[];
-  const allCompleted = (allCompletedRes.data ?? []) as { habit_id: string; date: string }[];
-  const habitStreaks = computeStreaks(allCompleted, today);
+  const streaks = habitStreaks((habitStreaksRes.data ?? []) as HabitStreakRow[], today);
 
   // Same collapse as /tasks — otherwise the "N active" count and the top-tasks list both treat a
   // fortnight of generated occurrences as a fortnight of separate chores.
@@ -283,14 +303,14 @@ export default async function DashboardPage() {
     (todayPlansRes.data ?? []) as KitchenPlannedMeal[],
     todayMealLog.map((m) => m.meal_type),
   );
+  const food = { nextMeal, goals: macroGoals, totals: macroTotals };
   const todayWorkout = (todayWorkoutRes.data ?? null) as TodayWorkoutPlan | null;
 
-  // ── Travel + re-entry ──────────────────────────────────────────────────────
-  const traveling = stay !== null;
+  // ── Re-entry ───────────────────────────────────────────────────────────────
   // Travel explains a quiet stretch on its own, and "plan the next 2 days" is the wrong ask from
   // a hotel — so the re-entry card waits until the trip is over.
   const showReentry =
-    handLogging.reentry && !traveling && cookieStore.get(REENTRY_DISMISS_COOKIE)?.value !== today;
+    handLogging.reentry && cookieStore.get(REENTRY_DISMISS_COOKIE)?.value !== today;
 
   const hour = parseInt(
     new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: USER_TZ }),
@@ -331,26 +351,34 @@ export default async function DashboardPage() {
 
       {/* ── Re-entry: one calm, forward-only card after a quiet stretch (lib/reentry.ts) ── */}
       {showReentry && (
-        <div className="print:hidden" data-reveal data-stagger="1">
-          <ReentryCard today={today} logHref={nextMeal ? "#todays-food" : "/meals"} />
-        </div>
+        <Suspense fallback={null}>
+          <WhenHome stay={stay}>
+            <div className="print:hidden" data-reveal data-stagger="1">
+              <ReentryCard today={today} logHref={nextMeal ? "#todays-food" : "/meals"} />
+            </div>
+          </WhenHome>
+        </Suspense>
       )}
 
       {/* ── Travel note + weather (the forecast follows the stay while traveling) ── */}
       <div className="flex flex-col" style={{ gap: "var(--space-2)" }} data-reveal data-stagger="1">
-        {stay && <TravelNote city={stayCity(stay)} until={stay.end} />}
+        <Suspense fallback={null}>
+          <CurrentTravelNote stay={stay} />
+        </Suspense>
         <DashboardBriefing />
       </div>
 
       {/* ── Today's food: next planned meal (one-tap "Ate this") + macros vs targets ──
           Meals are the most-used feature and were absent from the dashboard (issue 761). */}
       <div className="print:order-2" style={rowStyle} data-reveal data-stagger="2">
-        <TodayFood
-          nextMeal={nextMeal}
-          goals={macroGoals}
-          totals={macroTotals}
-          traveling={traveling}
-        />
+        {nextMeal ? (
+          <TodayFood {...food} traveling={false} />
+        ) : (
+          // Travel only changes the "nothing planned" text, which has no state to lose in the swap.
+          <Suspense fallback={<TodayFood {...food} traveling={false} />}>
+            <TodayFoodForStay stay={stay} food={food} />
+          </Suspense>
+        )}
       </div>
 
       {/* ── Today's workout + Habits ─────────────────────────────────── */}
@@ -364,7 +392,7 @@ export default async function DashboardPage() {
         <HabitsCheckin
           registry={habitRegistry}
           todayLogs={todayLogs}
-          streaks={habitStreaks}
+          streaks={streaks}
           toggleAction={toggleHabit}
           date={today}
         />

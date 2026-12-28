@@ -10,9 +10,10 @@ import {
   todayString,
   USER_TZ,
 } from "@/lib/timezone";
+import { sharedFor, type SharedStore } from "@/lib/shared-for";
 import { findCurrentStay, stayDays, type CalendarEventLike, type Stay } from "./stay";
 
-/** Past this, the dashboard renders without travel mode rather than waiting on Google. */
+/** Past this, the dashboard gives up on travel mode for this load. */
 const DEFAULT_TIMEOUT_MS = 2500;
 
 /** Every event overlapping [timeMin, timeMax] across the user's non-excluded calendars. */
@@ -42,7 +43,22 @@ async function listEvents(
   return lists.flat();
 }
 
-async function readStay(db: SupabaseClient, userId: string): Promise<Stay | null> {
+/**
+ * The dashboard and /api/weather ask the same question seconds apart, and every dashboard load asks
+ * it again, so one answer is shared for a few minutes. A new booking shows within that time. On
+ * globalThis because Next bundles each route separately, and a module variable would not be shared.
+ */
+const STAY_TTL_MS = 5 * 60_000;
+const shared = globalThis as typeof globalThis & { __mrbStays?: SharedStore<Stay | null> };
+
+function readStay(db: SupabaseClient, userId: string): Promise<Stay | null> {
+  shared.__mrbStays ??= new Map();
+  return sharedFor(shared.__mrbStays, `${userId}:${todayString()}`, STAY_TTL_MS, () =>
+    fetchStay(db, userId),
+  );
+}
+
+async function fetchStay(db: SupabaseClient, userId: string): Promise<Stay | null> {
   const events = await listEvents(db, userId, startOfTodayRFC3339(), endOfTodayRFC3339());
   return findCurrentStay(events, todayString(), USER_TZ);
 }

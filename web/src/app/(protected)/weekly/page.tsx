@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { todayString, getLast7Days, startOfDayRFC3339, addDays } from "@/lib/timezone";
 import { computeScorecard, PROJECTION_WINDOW_DAYS, type Scorecard } from "@/lib/scorecard";
-import { computeStreaks } from "@/lib/streaks";
+import { HABIT_STREAK_SELECT, habitStreaks, type HabitStreakRow } from "@/lib/streaks";
 import { getHabitIcon } from "@/lib/habit-icons";
 import { weeklyCompletion } from "@/lib/habits/weekly-completion";
 
@@ -320,7 +320,7 @@ async function WeeklyGrid({
   const [
     habitRegistryRes,
     weekHabitsRes,
-    allCompletedRes,
+    habitStreaksRes,
     completedTasksRes,
     activeTasksRes,
     workoutsRes,
@@ -335,11 +335,7 @@ async function WeeklyGrid({
       .select("habit_id,date,completed")
       .gte("date", weekStart)
       .lte("date", today),
-    supabase
-      .from("habits")
-      .select("habit_id,date")
-      .eq("completed", true)
-      .order("date", { ascending: false }),
+    supabase.from("habit_streaks").select(HABIT_STREAK_SELECT),
     supabase
       .from("tasks")
       .select("id,title,priority,completed_at")
@@ -394,8 +390,7 @@ async function WeeklyGrid({
     date: string;
     completed: boolean;
   }[];
-  const allCompleted = (allCompletedRes.data ?? []) as { habit_id: string; date: string }[];
-  const habitStreaks = computeStreaks(allCompleted, today);
+  const streaks = habitStreaks((habitStreaksRes.data ?? []) as HabitStreakRow[], today);
 
   // Shared with the /habits Weekly Completion ring — same window, same counting rule (#761).
   const habitWeek = weeklyCompletion(
@@ -409,7 +404,7 @@ async function WeeklyGrid({
     .map((h) => ({
       habit: h,
       hits: habitCompletedDates.get(h.id)?.size ?? 0,
-      streak: habitStreaks[h.id]?.current ?? 0,
+      streak: streaks[h.id]?.current ?? 0,
     }))
     .sort((a, b) => b.hits - a.hits || a.habit.name.localeCompare(b.habit.name));
 

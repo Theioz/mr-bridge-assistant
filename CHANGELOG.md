@@ -230,6 +230,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - **The `get_session_history` MCP tool is gone.** It read the in-app chat's messages, and the chat and
   its tables were removed in the self-hosting move, so it could only return an error.
 
+- **The dashboard no longer waits for Google Calendar (#812).** The travel lookup held the whole page for up
+  to 2.5 seconds. The page now renders at once and the travel parts stream in. The answer is shared with
+  the weather card and kept for 5 minutes, so a new booking can take that long to show.
+
+- **Streaks come from the database (#812).** The dashboard, Habits and Weekly each fetched every completed
+  habit ever logged. A `habit_streaks` view now returns one row per habit
+  (`20261228180000_habit_streaks_view.sql`; apply it before deploying).
+
 - **/jobs tweaks from use with real data.** The Job Scout report now separates roles: every
   `##`/`###` heading after the first gets a rule above it, and `---` renders as a rule. List
   items show real bullets (indent two spaces to nest), and report links read as links. The
