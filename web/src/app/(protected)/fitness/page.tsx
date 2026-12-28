@@ -60,6 +60,7 @@ export default async function FitnessPage() {
     strengthSessionsRes,
     exercisePRsRes,
     waistRes,
+    catalogRes,
   ] = await Promise.all([
     supabase
       .from("fitness_log")
@@ -111,6 +112,7 @@ export default async function FitnessPage() {
       .not("waist_in", "is", null)
       .order("date", { ascending: false })
       .limit(1),
+    supabase.from("exercises").select("name"),
   ]);
 
   const fitnessData = (fitnessRes.data ?? []) as FitnessLog[];
@@ -166,6 +168,16 @@ export default async function FitnessPage() {
 
   const latestWaist = (waistRes.data?.[0] ?? null) as WaistReading | null;
   const exercisePRs = (exercisePRsRes.data ?? []) as ExercisePR[];
+
+  // One spelling per exercise. Names already logged win over the catalog's, since records key on them.
+  const names = new Map<string, string>();
+  for (const name of [
+    ...exercisePRs.map((pr) => pr.exercise_name),
+    ...(catalogRes.data ?? []).map((e) => e.name),
+  ]) {
+    if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  }
+  const exerciseNames = [...names.values()].sort((a, b) => a.localeCompare(b));
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-7)" }}>
@@ -232,6 +244,7 @@ export default async function FitnessPage() {
         exercisePRs={exercisePRs}
         prCount={exercisePRs.length}
         restTimerEnabled={restTimerEnabled}
+        exerciseNames={exerciseNames}
       />
     </div>
   );

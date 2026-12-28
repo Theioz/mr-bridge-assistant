@@ -21,7 +21,7 @@ The app is a Next.js standalone build in one Docker container on a home server, 
 | Tasks | `/tasks` | Lists, subtasks, priorities and due dates; recurring series; one task can block another; completed tasks are kept 90 days, then deleted |
 | Fitness | `/fitness` | Body-composition and workout charts, the weekly workout plan, set-by-set strength logging with a rest timer, personal records, exercise technique notes |
 | Weekly | `/weekly` | The last 7 days: habits, tasks, workouts, recovery, body composition, journal; a program Scorecard (weight trend against the target rate, steps, waist, alcohol and cheat-meal budgets) |
-| Meals | `/meals` | Daily macros against targets; food-photo analyzer and nutrition-label scanner; recipe library with a portion scaler; cooks (a batch you made, with portions remaining) and the meal plan |
+| Meals | `/meals` | Daily macros against targets; food-photo analyzer and nutrition-label scanner; recipe library with a portion scaler; cooks (a batch you made, with portions remaining), the meal plan and a grocery checklist (`/meals/groceries`) |
 | Inventory | `/inventory` | Fridge, freezer and pantry; a cook logged in the app draws its ingredients out; a catalog of packaged-food labels that a meal can be logged from |
 | Calendar | `/calendar` | Week, day and month views of Google Calendar |
 | Journal | `/journal` | Free-write with up to 3 prompts drawn from the day's data; auto-save; a history tab |

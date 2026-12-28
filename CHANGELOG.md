@@ -56,6 +56,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Shop and train from the phone (#803).** `/meals/groceries`, linked from the week plan, is the grocery list as
+  a checklist: what to buy, what to check first, and what the kitchen has. Ticks stay on that device for the day.
+  On a day with no workout, or a cancelled one, "Start a session" logs sets for any exercise. A planned
+  day has "Add an exercise" for extras, whose sets were saved but never shown there.
+
 - **Plan a meal and log a waist measurement from the phone (#800).** A recipe has a "Plan it" button that puts
   it on any of the next seven days, and names the meal it would replace. A planned meal can be taken off the
   week. The Fitness page shows the latest waist measurement with a field for today's. Both needed the MCP

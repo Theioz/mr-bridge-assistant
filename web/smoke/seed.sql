@@ -73,6 +73,15 @@ insert into cooks (user_id, recipe_id, name, cooked_on, portions, portions_remai
   select user_id, id, name, :'today'::date - 1, 4, 3, 420, 22, 60, 9 from recipes;
 insert into meal_plans (user_id, date, meal_type, cook_id, status)
   select user_id, :'today'::date + 1, 'lunch', id, 'planned' from cooks;
+-- For the grocery list: rice is in the kitchen (below), tomatoes are not.
+with r as (
+  insert into recipes (user_id, name, instructions, typical_portions, ingredients_json)
+  values (:'uid', 'Tomato rice', 'Cook together.', 1,
+    '[{"item":"Tomatoes","quantity":400,"unit":"g"},{"item":"Rice","quantity":100,"unit":"g"}]')
+  returning id
+)
+insert into meal_plans (user_id, date, meal_type, recipe_id, status)
+  select :'uid', :'today'::date + 3, 'dinner', id, 'planned' from r;
 insert into inventory_items (user_id, name, quantity, unit, location, category, expires_on) values
   (:'uid', 'Milk', 1, 'l', 'fridge', 'dairy', :'today'::date + 1),
   (:'uid', 'Spinach', 200, 'g', 'fridge', 'produce', :'today'::date - 1),
