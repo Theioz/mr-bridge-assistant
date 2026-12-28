@@ -8,10 +8,8 @@
  * INP surrogate. See https://web.dev/articles/inp for the correlation study.
  * Real-user numbers, INP included, are in public.web_vitals (#445).
  *
- * LOCAL ONLY (#445). Since the July 2026 self-host cutover the app's database is
- * tailnet-only, so GitHub Actions cannot sign in; the Smoke workflow's secrets
- * still point at the deleted Supabase Cloud project. Run it here, against
- * `next start`, with SMOKE_TEST_EMAIL / SMOKE_TEST_PASSWORD in web/.env.local.
+ * Runs by hand: the Smoke workflow with `perf` ticked, or locally against a production build. Both use
+ * the throwaway stack (smoke/stack.sh), so the data is the small seed, not the real account's.
  *
  *   PERF_TARGET   app origin to measure (default http://localhost:3000)
  *   PERF_ROUTES   comma-separated subset, e.g. "/login" (no sign-in needed)
@@ -306,8 +304,9 @@ async function runRoutePreset(
 
 function renderTable(summary: { routes: RouteSummary[]; overallStatus: "pass" | "fail" }): string {
   const rows = summary.routes.map((r) => {
-    const mark = (x: RouteMetrics) => (x.status === "pass" ? "PASS" : "FAIL");
-    return `  ${r.path.padEnd(15)}  mobile ${mark(r.mobile)}  desktop ${mark(r.desktop)}`;
+    const cell = (x: RouteMetrics) =>
+      `${x.status === "pass" ? "PASS" : "FAIL"} LCP ${Math.round(x.lcp)} TBT ${Math.round(x.tbt)} CLS ${x.cls.toFixed(3)}`;
+    return `  ${r.path.padEnd(15)}  mobile ${cell(r.mobile).padEnd(34)}  desktop ${cell(r.desktop)}`;
   });
   const fails = summary.routes
     .flatMap((r) => [
@@ -346,6 +345,9 @@ async function main(): Promise<void> {
   const context = await chromium.launchPersistentContext(USER_DATA_DIR, {
     args: [`--remote-debugging-port=${DEBUG_PORT}`],
     headless: true,
+    // The app's home zone, or every page shows the offer to change it. By environment, because
+    // Lighthouse opens its own tab.
+    env: { ...process.env, TZ: "America/Los_Angeles" } as Record<string, string>,
   });
   const browser: Browser | null = context.browser();
   const started = Date.now();
@@ -376,7 +378,11 @@ async function main(): Promise<void> {
       overallStatus,
     };
     fs.writeFileSync(path.join(REPORT_DIR, "summary.json"), JSON.stringify(summary, null, 2));
-    process.stdout.write(renderTable({ routes: results, overallStatus }));
+    const table = renderTable({ routes: results, overallStatus });
+    process.stdout.write(table);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${table}\`\`\`\n`);
+    }
     if (overallStatus === "fail") process.exit(1);
   } finally {
     await context.close();

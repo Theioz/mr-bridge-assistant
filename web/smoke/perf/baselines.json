@@ -1,54 +1,10 @@
 {
-  "_comment": "Per-route baselines for metrics above the hard thresholds \u2014 ratchet down as perf improves. See #384. Values = median-of-3 from prod build + ~60ms variance buffer. Ratcheted from commit 7b5e9462 after fix/mobile-perf-384 changes (code splits, waterfall collapse, Suspense streaming, CLS fix). /settings CLS baseline removed \u2014 now 0.000. /chat removed 2026-10-05: the route was deleted in #476. Values predate the July 2026 self-host cutover and need re-measuring (#445).",
+  "_comment": "Allowances for metrics over the hard thresholds, measured in the Smoke workflow on the throwaway stack (2026-12-28), plus a margin for the runner. /dashboard on a simulated phone: the largest element is the weather line, which waits for a request that the test stack cannot answer. Delete an entry once the route passes without it.",
   "routes": {
     "/dashboard": {
       "mobile": {
-        "lcp": 3620
-      }
-    },
-    "/fitness": {
-      "mobile": {
-        "lcp": 3620
-      }
-    },
-    "/habits": {
-      "mobile": {
-        "lcp": 3220
-      }
-    },
-    "/tasks": {
-      "mobile": {
-        "lcp": 3460
-      }
-    },
-    "/weekly": {
-      "mobile": {
-        "lcp": 3220
-      }
-    },
-    "/journal": {
-      "mobile": {
-        "lcp": 3220
-      }
-    },
-    "/meals": {
-      "mobile": {
-        "lcp": 3600
-      }
-    },
-    "/notifications": {
-      "mobile": {
-        "lcp": 3220
-      }
-    },
-    "/settings": {
-      "mobile": {
-        "lcp": 3750
-      }
-    },
-    "/login": {
-      "mobile": {
-        "lcp": 3075
+        "lcp": 3900,
+        "tbt": 300
       }
     }
   }

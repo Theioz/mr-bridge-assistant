@@ -29,15 +29,12 @@ const ChartSkeleton = ({ height = 200 }: { height?: number }) => (
 );
 
 const BodyCompTrends = dynamic(() => import("./body-comp-trends").then((m) => m.BodyCompTrends), {
-  ssr: false,
   loading: () => <ChartSkeleton />,
 });
 const RecoveryTrends = dynamic(() => import("./recovery-trends").then((m) => m.RecoveryTrends), {
-  ssr: false,
   loading: () => <ChartSkeleton />,
 });
 const ActivityTrends = dynamic(() => import("./activity-trends").then((m) => m.ActivityTrends), {
-  ssr: false,
   loading: () => <ChartSkeleton />,
 });
 

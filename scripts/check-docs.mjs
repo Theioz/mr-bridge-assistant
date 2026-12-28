@@ -180,6 +180,7 @@ const ENV_NOT_DOCUMENTED = {
   NODE_ENV: "set by Node / Next.js",
   NEXT_RUNTIME: "set by Next.js",
   CI: "set by the CI runner",
+  GITHUB_STEP_SUMMARY: "set by GitHub Actions",
   HOME: "shell",
   ANALYZE: "dev-only: bundle analyzer switch (next.config.ts)",
   DEV_MAX_RSS_MB: "dev-only: scripts/dev-watchdog.mjs",

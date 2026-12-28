@@ -43,6 +43,10 @@ test("a past day's Add and Log again fill the form", async ({ signedInPage: page
   const input = page.getByPlaceholder("What did you eat?");
   const yesterday = await day.locator("option").nth(1).getAttribute("value");
 
+  // At a slow phone's speed: the form used to be looked for before it was on screen.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 12 });
+
   // From another tab: the form has to come back with the day chosen.
   await page.getByRole("tab", { name: "Trends" }).click();
   await page
