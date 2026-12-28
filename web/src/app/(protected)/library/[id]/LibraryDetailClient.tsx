@@ -68,7 +68,7 @@ function SessionRow({ session }: { session: BacklogSession }) {
         flexWrap: "wrap",
         padding: "8px 0",
         borderBottom: "1px solid var(--rule-soft)",
-        fontSize: 13,
+        fontSize: "var(--t-micro)",
         alignItems: "center",
       }}
     >
@@ -140,13 +140,13 @@ function AddSessionForm({
     border: "1px solid var(--rule-soft)",
     borderRadius: 6,
     padding: "6px 10px",
-    fontSize: 13,
+    fontSize: "var(--t-micro)",
     background: "var(--color-bg-1)",
     color: "var(--color-text)",
   };
 
   const labelStyle = {
-    fontSize: 11,
+    fontSize: "var(--t-tiny)",
     color: "var(--color-text-muted)",
     fontWeight: 600 as const,
     textTransform: "uppercase" as const,
@@ -193,7 +193,7 @@ function AddSessionForm({
           border: "none",
           borderRadius: 6,
           padding: "7px 16px",
-          fontSize: 13,
+          fontSize: "var(--t-micro)",
           fontWeight: 600,
           cursor: saving ? "not-allowed" : "pointer",
           opacity: saving ? 0.6 : 1,
@@ -363,7 +363,7 @@ export default function LibraryDetailClient({
           border: "none",
           cursor: "pointer",
           color: "var(--color-text-muted)",
-          fontSize: 13,
+          fontSize: "var(--t-micro)",
           marginBottom: 20,
           padding: 0,
         }}
@@ -399,7 +399,7 @@ export default function LibraryDetailClient({
             {item.title}
           </h1>
           {item.creator && (
-            <p style={{ margin: 0, fontSize: 14, color: "var(--color-text-muted)" }}>
+            <p style={{ margin: 0, fontSize: "var(--t-meta)", color: "var(--color-text-muted)" }}>
               {item.creator}
               {item.release_date
                 ? ` · ${(() => {
@@ -428,7 +428,7 @@ export default function LibraryDetailClient({
                 padding: "4px 10px",
                 cursor: "pointer",
                 color: "var(--color-danger)",
-                fontSize: 12,
+                fontSize: "var(--t-micro)",
                 display: "flex",
                 alignItems: "center",
                 gap: 4,
@@ -444,7 +444,7 @@ export default function LibraryDetailClient({
       {item.description && (
         <p
           style={{
-            fontSize: 14,
+            fontSize: "var(--t-meta)",
             lineHeight: 1.6,
             color: "var(--color-text-muted)",
             marginBottom: 24,
@@ -469,7 +469,7 @@ export default function LibraryDetailClient({
                   border: `1px solid ${isActive ? STATUS_COLORS[s] : "var(--rule-soft)"}`,
                   borderRadius: 999,
                   padding: "5px 14px",
-                  fontSize: 13,
+                  fontSize: "var(--t-micro)",
                   fontWeight: isActive ? 700 : 400,
                   cursor: saving ? "not-allowed" : "pointer",
                   background: isActive ? STATUS_COLORS[s] : "none",
@@ -503,7 +503,9 @@ export default function LibraryDetailClient({
             >
               {parsedDraftRating != null ? parsedDraftRating.toFixed(1) : "—"}
             </span>
-            <span style={{ fontSize: 14, color: "var(--color-text-muted)" }}>/ 10</span>
+            <span style={{ fontSize: "var(--t-meta)", color: "var(--color-text-muted)" }}>
+              / 10
+            </span>
             {parsedDraftRating != null && (
               <button
                 onClick={() => setDraftRating("0")}
@@ -511,7 +513,7 @@ export default function LibraryDetailClient({
                   background: "none",
                   border: "none",
                   cursor: "pointer",
-                  fontSize: 11,
+                  fontSize: "var(--t-tiny)",
                   color: "var(--color-text-muted)",
                   textDecoration: "underline",
                   marginLeft: 4,
@@ -534,7 +536,7 @@ export default function LibraryDetailClient({
             style={{
               display: "flex",
               justifyContent: "space-between",
-              fontSize: 11,
+              fontSize: "var(--t-tiny)",
               color: "var(--color-text-muted)",
               marginTop: 2,
             }}
@@ -554,7 +556,7 @@ export default function LibraryDetailClient({
             border: "1px solid var(--rule-soft)",
             borderRadius: 6,
             padding: "10px 12px",
-            fontSize: 14,
+            fontSize: "var(--t-meta)",
             lineHeight: 1.5,
             background: "var(--color-bg-1)",
             color: "var(--color-text)",
@@ -568,7 +570,7 @@ export default function LibraryDetailClient({
           <div style={{ marginTop: 16 }}>
             <p style={{ ...sectionLabel, marginBottom: 6 }}>Paid</p>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ fontSize: 14, color: "var(--color-text-muted)" }}>$</span>
+              <span style={{ fontSize: "var(--t-meta)", color: "var(--color-text-muted)" }}>$</span>
               <input
                 type="number"
                 min={0}
@@ -581,7 +583,7 @@ export default function LibraryDetailClient({
                   border: "1px solid var(--rule-soft)",
                   borderRadius: 6,
                   padding: "7px 10px",
-                  fontSize: 14,
+                  fontSize: "var(--t-meta)",
                   background: "var(--color-bg-1)",
                   color: "var(--color-text)",
                 }}
@@ -621,13 +623,19 @@ export default function LibraryDetailClient({
                       border: "1px solid var(--rule-soft)",
                       borderRadius: 6,
                       padding: "7px 10px",
-                      fontSize: 14,
+                      fontSize: "var(--t-meta)",
                       background: "var(--color-bg-1)",
                       color: "var(--color-text)",
                     }}
                   />
                   {availablePlatforms.length > 0 && (
-                    <p style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: 4 }}>
+                    <p
+                      style={{
+                        fontSize: "var(--t-tiny)",
+                        color: "var(--color-text-muted)",
+                        marginTop: 4,
+                      }}
+                    >
                       Available on: {availablePlatforms.join(", ")}
                     </p>
                   )}
@@ -662,7 +670,7 @@ export default function LibraryDetailClient({
               border: "none",
               borderRadius: 6,
               padding: "8px 20px",
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               fontWeight: 600,
               cursor: saving ? "not-allowed" : "pointer",
               opacity: saving ? 0.6 : 1,
@@ -677,7 +685,7 @@ export default function LibraryDetailClient({
               border: "1px solid var(--rule-soft)",
               borderRadius: 6,
               padding: "8px 16px",
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               cursor: "pointer",
               color: "var(--color-text-muted)",
             }}
@@ -723,7 +731,7 @@ export default function LibraryDetailClient({
               <span
                 style={{
                   flex: 1,
-                  fontSize: 13,
+                  fontSize: "var(--t-micro)",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
@@ -740,7 +748,7 @@ export default function LibraryDetailClient({
                   border: "none",
                   borderRadius: 5,
                   padding: "4px 12px",
-                  fontSize: 12,
+                  fontSize: "var(--t-micro)",
                   fontWeight: 600,
                   cursor: "pointer",
                   flexShrink: 0,
@@ -758,7 +766,7 @@ export default function LibraryDetailClient({
                 background: "none",
                 border: "none",
                 color: "var(--color-danger)",
-                fontSize: 13,
+                fontSize: "var(--t-micro)",
                 cursor: "pointer",
                 padding: 0,
                 alignSelf: "flex-start",
@@ -777,7 +785,7 @@ export default function LibraryDetailClient({
               border: "1px solid var(--rule-soft)",
               borderRadius: 8,
               padding: "8px 16px",
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               fontWeight: 500,
               background: "none",
               color: "var(--color-text)",

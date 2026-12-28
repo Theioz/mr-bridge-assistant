@@ -205,7 +205,7 @@ export function InlineSetLogger({
                 key={s.id}
                 className="flex items-center gap-2"
                 style={{
-                  fontSize: 11,
+                  fontSize: "var(--t-tiny)",
                   color: "var(--color-text-muted)",
                   padding: "2px 0",
                   fontVariantNumeric: "tabular-nums",
@@ -270,7 +270,7 @@ export function InlineSetLogger({
               background: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               color: "var(--color-text)",
-              fontSize: 11,
+              fontSize: "var(--t-tiny)",
               padding: "3px 9px",
               borderRadius: 5,
               lineHeight: 1,
@@ -290,7 +290,7 @@ export function InlineSetLogger({
       {atTarget && (
         <p
           style={{
-            fontSize: 11,
+            fontSize: "var(--t-tiny)",
             color: "var(--color-positive)",
             fontStyle: "italic",
             marginTop: 2,
@@ -313,7 +313,7 @@ export function InlineSetLogger({
             border: "1px solid var(--color-border)",
             borderRadius: 6,
             padding: "6px 10px",
-            fontSize: 11,
+            fontSize: "var(--t-tiny)",
             fontVariantNumeric: "tabular-nums",
             color: timerDone ? "var(--color-positive)" : "var(--color-text-muted)",
           }}
@@ -328,7 +328,7 @@ export function InlineSetLogger({
               padding: 0,
               cursor: "pointer",
               color: "var(--color-text-faint)",
-              fontSize: 11,
+              fontSize: "var(--t-tiny)",
               lineHeight: 1,
             }}
           >
@@ -337,7 +337,11 @@ export function InlineSetLogger({
         </div>
       )}
 
-      {err && <p style={{ fontSize: 11, color: "var(--color-danger)", marginTop: 4 }}>{err}</p>}
+      {err && (
+        <p style={{ fontSize: "var(--t-tiny)", color: "var(--color-danger)", marginTop: 4 }}>
+          {err}
+        </p>
+      )}
     </div>
   );
 }
@@ -368,7 +372,7 @@ function LoggerInput({
       className="input-focus-ring"
       style={{
         width,
-        fontSize: 12,
+        fontSize: "var(--t-micro)",
         padding: "3px 6px",
         borderRadius: 4,
         border: "1px solid var(--color-border)",

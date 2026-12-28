@@ -3,7 +3,7 @@ export const inputStyle = {
   border: "1px solid var(--rule)",
   color: "var(--color-text)",
   outline: "none",
-  fontSize: 16,
+  fontSize: "var(--t-body)",
   borderRadius: "var(--r-2)",
   padding: "var(--space-2) var(--space-3)",
   width: "100%",

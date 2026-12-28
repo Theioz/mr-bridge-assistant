@@ -30,11 +30,20 @@
      header size used across the revamped dashboard; heavier sections reach
      for `--t-h1`, a single `--t-display` marks the hero metric only. */
   --t-display: clamp(3.25rem, 4.5vw + 1.25rem, 4.5rem);
+  --t-score: 2.75rem;
   --t-h1: clamp(1.5rem, 1.2vw + 1.1rem, 1.875rem);
   --t-h2: 1.0625rem;
   --t-body: 1rem;
   --t-meta: 0.9375rem;
   --t-micro: 0.8125rem;
+  /* Counts, badges and calendar cells: labels beside something larger, never a sentence. */
+  --t-tiny: 0.6875rem;
+
+  /* Text over cover art, which is any colour, so these do not follow the theme. */
+  --cover-scrim: rgba(0, 0, 0, 0.75);
+  --cover-ring: rgba(0, 0, 0, 0.6);
+  --cover-fade: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, transparent 100%);
+  --cover-text-muted: rgba(255, 255, 255, 0.55);
 
   /* Chart primitives — referenced by SVG sparklines and Recharts adapters.
      Values resolve dynamically through the theme-scoped neutral + accent. */

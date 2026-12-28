@@ -22,7 +22,7 @@ function StatusBadge({ status }: { status: string }) {
         display: "inline-block",
         padding: "2px 10px",
         borderRadius: 999,
-        fontSize: 12,
+        fontSize: "var(--t-micro)",
         fontWeight: 600,
         textTransform: "capitalize",
         color: "#fff",
@@ -67,7 +67,13 @@ export default async function ShareBacklogPage({ params }: Props) {
     >
       <div style={{ maxWidth: 560, margin: "0 auto" }}>
         {/* Header */}
-        <p style={{ fontSize: 13, color: "var(--color-text-muted, #888)", marginBottom: 24 }}>
+        <p
+          style={{
+            fontSize: "var(--t-micro)",
+            color: "var(--color-text-muted, #888)",
+            marginBottom: 24,
+          }}
+        >
           Shared via Mr. Bridge — {typeLabel[item.media_type] ?? item.media_type}
         </p>
 
@@ -84,10 +90,16 @@ export default async function ShareBacklogPage({ params }: Props) {
           )}
 
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 4px" }}>{item.title}</h1>
+            <h1 style={{ fontSize: "var(--t-h1)", fontWeight: 700, margin: "0 0 4px" }}>
+              {item.title}
+            </h1>
             {item.creator && (
               <p
-                style={{ fontSize: 14, color: "var(--color-text-muted, #888)", margin: "0 0 8px" }}
+                style={{
+                  fontSize: "var(--t-meta)",
+                  color: "var(--color-text-muted, #888)",
+                  margin: "0 0 8px",
+                }}
               >
                 {item.creator}
                 {item.release_date && ` · ${item.release_date.slice(0, 4)}`}
@@ -96,9 +108,11 @@ export default async function ShareBacklogPage({ params }: Props) {
             <StatusBadge status={item.status} />
 
             {item.rating != null && (
-              <p style={{ marginTop: 12, fontSize: 20, fontWeight: 700 }}>
+              <p style={{ marginTop: 12, fontSize: "var(--t-h1)", fontWeight: 700 }}>
                 {item.rating.toFixed(1)}{" "}
-                <span style={{ fontSize: 14, color: "var(--color-text-muted, #888)" }}>/ 10</span>
+                <span style={{ fontSize: "var(--t-meta)", color: "var(--color-text-muted, #888)" }}>
+                  / 10
+                </span>
               </p>
             )}
           </div>
@@ -108,7 +122,7 @@ export default async function ShareBacklogPage({ params }: Props) {
           <p
             style={{
               marginTop: 20,
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               lineHeight: 1.6,
               color: "#bbb",
             }}
@@ -129,7 +143,7 @@ export default async function ShareBacklogPage({ params }: Props) {
           >
             <p
               style={{
-                fontSize: 12,
+                fontSize: "var(--t-micro)",
                 fontWeight: 600,
                 marginBottom: 6,
                 textTransform: "uppercase",
@@ -139,11 +153,17 @@ export default async function ShareBacklogPage({ params }: Props) {
             >
               Review
             </p>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{item.review}</p>
+            <p style={{ margin: 0, fontSize: "var(--t-meta)", lineHeight: 1.6 }}>{item.review}</p>
           </div>
         )}
 
-        <p style={{ marginTop: 40, fontSize: 12, color: "var(--color-text-muted, #888)" }}>
+        <p
+          style={{
+            marginTop: 40,
+            fontSize: "var(--t-micro)",
+            color: "var(--color-text-muted, #888)",
+          }}
+        >
           Tracked with{" "}
           <a
             href="https://github.com/Theioz/mr-bridge-assistant"

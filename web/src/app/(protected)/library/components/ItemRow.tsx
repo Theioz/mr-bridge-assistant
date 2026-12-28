@@ -48,7 +48,7 @@ function CoverThumb({ url, title }: { url: string | null; title: string }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 16,
+          fontSize: "var(--t-body)",
           color: "var(--color-text-muted)",
         }}
       >
@@ -192,7 +192,7 @@ export default function ItemRow({
               {showType && (
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: "var(--t-tiny)",
                     color: "var(--color-text-muted)",
                     border: "1px solid var(--rule)",
                     borderRadius: "var(--r-1)",
@@ -209,7 +209,7 @@ export default function ItemRow({
                 <span
                   key={g}
                   style={{
-                    fontSize: 10,
+                    fontSize: "var(--t-tiny)",
                     border: "1px solid var(--rule-soft)",
                     borderRadius: "var(--r-1)",
                     padding: "1px 6px",

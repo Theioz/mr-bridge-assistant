@@ -164,8 +164,14 @@ export default function ImportModal({
         }}
       >
         <div>
-          <p style={{ margin: 0, fontWeight: 600, fontSize: 15 }}>Import from IMDb</p>
-          <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--color-text-muted)" }}>
+          <p style={{ margin: 0, fontWeight: 600, fontSize: "var(--t-meta)" }}>Import from IMDb</p>
+          <p
+            style={{
+              margin: "2px 0 0",
+              fontSize: "var(--t-micro)",
+              color: "var(--color-text-muted)",
+            }}
+          >
             {fileName || "A ratings, watchlist, or list export (.csv)"}
           </p>
         </div>
@@ -181,7 +187,7 @@ export default function ImportModal({
               margin: "0 0 12px",
               padding: "8px 10px",
               borderRadius: 8,
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               color: "var(--color-danger)",
               background: "var(--color-danger-subtle)",
               border: "1px solid var(--color-danger)",
@@ -194,13 +200,13 @@ export default function ImportModal({
         {stage === "pick" && (
           <div style={{ textAlign: "center", padding: "24px 8px" }}>
             <Upload size={28} style={{ color: "var(--color-text-muted)", marginBottom: 10 }} />
-            <p style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 600 }}>
+            <p style={{ margin: "0 0 4px", fontSize: "var(--t-meta)", fontWeight: 600 }}>
               Choose your IMDb CSV export
             </p>
             <p
               style={{
                 margin: "0 auto 16px",
-                fontSize: 12.5,
+                fontSize: "var(--t-micro)",
                 color: "var(--color-text-muted)",
                 maxWidth: 420,
                 lineHeight: 1.5,
@@ -230,7 +236,7 @@ export default function ImportModal({
                 border: "none",
                 borderRadius: 8,
                 padding: "9px 18px",
-                fontSize: 14,
+                fontSize: "var(--t-meta)",
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -242,7 +248,14 @@ export default function ImportModal({
 
         {stage === "resolving" && (
           <div style={{ padding: "24px 8px" }}>
-            <p style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 600, textAlign: "center" }}>
+            <p
+              style={{
+                margin: "0 0 10px",
+                fontSize: "var(--t-meta)",
+                fontWeight: 600,
+                textAlign: "center",
+              }}
+            >
               Matching {progress.done} of {progress.total} titles…
             </p>
             <div
@@ -269,7 +282,7 @@ export default function ImportModal({
             <p
               style={{
                 margin: "10px 0 0",
-                fontSize: 12,
+                fontSize: "var(--t-micro)",
                 color: "var(--color-text-muted)",
                 textAlign: "center",
               }}
@@ -302,21 +315,33 @@ export default function ImportModal({
                   <p
                     style={{
                       margin: 0,
-                      fontSize: 18,
+                      fontSize: "var(--t-h2)",
                       fontWeight: 700,
                       color: OUTCOME_COLORS[outcome],
                     }}
                   >
                     {counts[outcome]}
                   </p>
-                  <p style={{ margin: 0, fontSize: 11.5, color: "var(--color-text-muted)" }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: "var(--t-tiny)",
+                      color: "var(--color-text-muted)",
+                    }}
+                  >
                     {OUTCOME_LABELS[outcome]}
                   </p>
                 </div>
               ))}
             </div>
 
-            <p style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--color-text-muted)" }}>
+            <p
+              style={{
+                margin: "0 0 8px",
+                fontSize: "var(--t-micro)",
+                color: "var(--color-text-muted)",
+              }}
+            >
               Untick anything you would rather not import. Rows that are already in your library or
               could not be matched are listed so you can add them by hand — they are never imported.
             </p>
@@ -361,7 +386,7 @@ export default function ImportModal({
                     <Icon size={14} style={{ color: OUTCOME_COLORS[row.outcome], flexShrink: 0 }} />
                     <span
                       style={{
-                        fontSize: 13,
+                        fontSize: "var(--t-micro)",
                         flex: 1,
                         minWidth: 0,
                         overflow: "hidden",
@@ -374,14 +399,18 @@ export default function ImportModal({
                     </span>
                     {rating != null && (
                       <span
-                        style={{ fontSize: 12, color: "var(--color-text-muted)", flexShrink: 0 }}
+                        style={{
+                          fontSize: "var(--t-micro)",
+                          color: "var(--color-text-muted)",
+                          flexShrink: 0,
+                        }}
                       >
                         {rating}/10
                       </span>
                     )}
                     <span
                       style={{
-                        fontSize: 11.5,
+                        fontSize: "var(--t-tiny)",
                         color: OUTCOME_COLORS[row.outcome],
                         flexShrink: 0,
                         maxWidth: 200,
@@ -401,24 +430,24 @@ export default function ImportModal({
 
         {stage === "done" && result && (
           <div style={{ padding: "16px 8px" }}>
-            <p style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 600 }}>
+            <p style={{ margin: "0 0 6px", fontSize: "var(--t-meta)", fontWeight: 600 }}>
               Added {result.inserted.length} {result.inserted.length === 1 ? "title" : "titles"} to
               your library.
             </p>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--color-text-muted)" }}>
+            <p style={{ margin: 0, fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}>
               {counts.duplicate + result.skipped.length} already present · {counts.unmatched} not
               found on TMDB · {counts.skipped} skipped
             </p>
             {counts.unmatched > 0 && (
               <div style={{ marginTop: 14 }}>
-                <p style={{ margin: "0 0 6px", fontSize: 12.5, fontWeight: 600 }}>
+                <p style={{ margin: "0 0 6px", fontSize: "var(--t-micro)", fontWeight: 600 }}>
                   Not found — add these by hand:
                 </p>
                 <ul
                   style={{
                     margin: 0,
                     paddingLeft: 18,
-                    fontSize: 12.5,
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text-muted)",
                     maxHeight: 160,
                     overflowY: "auto",
@@ -450,7 +479,7 @@ export default function ImportModal({
             borderTop: "1px solid var(--rule-soft)",
           }}
         >
-          <span style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>
+          <span style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}>
             {stage === "done" ? "Done." : `${selected.length} of ${counts.matched} ready to import`}
           </span>
           {stage === "done" ? (
@@ -462,7 +491,7 @@ export default function ImportModal({
                 border: "none",
                 borderRadius: 8,
                 padding: "8px 16px",
-                fontSize: 14,
+                fontSize: "var(--t-meta)",
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -479,7 +508,7 @@ export default function ImportModal({
                 border: "none",
                 borderRadius: 8,
                 padding: "8px 16px",
-                fontSize: 14,
+                fontSize: "var(--t-meta)",
                 fontWeight: 600,
                 cursor: selected.length === 0 || stage === "committing" ? "not-allowed" : "pointer",
                 opacity: selected.length === 0 || stage === "committing" ? 0.5 : 1,

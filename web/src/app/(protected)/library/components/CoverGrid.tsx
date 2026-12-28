@@ -37,7 +37,7 @@ function CoverCard({ item, showType }: { item: BacklogItem; showType?: boolean }
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 28,
+              fontSize: "var(--t-h1)",
               color: "var(--color-text-muted)",
             }}
           >
@@ -58,7 +58,7 @@ function CoverCard({ item, showType }: { item: BacklogItem; showType?: boolean }
             height: 9,
             borderRadius: "50%",
             background: STATUS_COLORS[item.status] ?? "var(--color-text-faint)",
-            boxShadow: "0 0 0 2px rgba(0,0,0,0.6)",
+            boxShadow: "0 0 0 2px var(--cover-ring)",
           }}
         />
 
@@ -69,9 +69,9 @@ function CoverCard({ item, showType }: { item: BacklogItem; showType?: boolean }
               position: "absolute",
               top: 6,
               left: 6,
-              fontSize: 9,
+              fontSize: "var(--t-tiny)",
               fontWeight: 700,
-              background: "rgba(0,0,0,0.75)",
+              background: "var(--cover-scrim)",
               color: "var(--color-primary)",
               borderRadius: 4,
               padding: "2px 5px",
@@ -91,13 +91,13 @@ function CoverCard({ item, showType }: { item: BacklogItem; showType?: boolean }
             left: 0,
             right: 0,
             padding: "20px 8px 8px",
-            background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 100%)",
+            background: "var(--cover-fade)",
           }}
         >
           <p
             style={{
               margin: 0,
-              fontSize: 11,
+              fontSize: "var(--t-tiny)",
               fontWeight: 600,
               color: "#fff",
               overflow: "hidden",
@@ -109,7 +109,13 @@ function CoverCard({ item, showType }: { item: BacklogItem; showType?: boolean }
             {item.title}
           </p>
           {item.release_date && (
-            <p style={{ margin: "1px 0 0", fontSize: 10, color: "rgba(255,255,255,0.55)" }}>
+            <p
+              style={{
+                margin: "1px 0 0",
+                fontSize: "var(--t-tiny)",
+                color: "var(--cover-text-muted)",
+              }}
+            >
               {item.release_date.slice(0, 4)}
             </p>
           )}

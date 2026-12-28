@@ -8,32 +8,19 @@ import {
   ChevronRight,
   Pencil,
   Plus,
-  Repeat,
   CircleSlash,
-  Lock,
-  X,
 } from "lucide-react";
-import type { Task, Subtask, TaskList, TaskSeries } from "@/lib/types";
-import { cadenceLabel, type Freq } from "@/lib/tasks/recurrence";
+import type { Task, TaskList, TaskSeries } from "@/lib/types";
 import type { ScheduleBlock } from "@/lib/tasks/schedule-task";
-import { todayString } from "@/lib/timezone";
-import TimeSelect from "./time-select";
-import { isBlocked } from "@/lib/tasks/blockers";
 import OverflowMenu, { type OverflowMenuItem } from "@/components/ui/overflow-menu";
 import { useUndoToast } from "@/components/ui/undo-toast";
-
-function relativeDue(dateStr: string): { label: string; urgent: boolean } {
-  const today = todayString();
-  const diff = Math.round(
-    (new Date(dateStr + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) /
-      86_400_000,
-  );
-  if (diff < 0) return { label: `${Math.abs(diff)}d overdue`, urgent: true };
-  if (diff === 0) return { label: "Today", urgent: true };
-  if (diff === 1) return { label: "Tomorrow", urgent: false };
-  if (diff <= 7) return { label: `${diff}d`, urgent: false };
-  return { label: dateStr.slice(5).replace("-", "/"), urgent: false };
-}
+import { PanelX } from "./row-panel";
+import { rowErrorStyle, runAction } from "./run-action";
+import { SubtaskRow } from "./subtask-row";
+import { ListChip, TaskChips } from "./task-chips";
+import { TaskEditPanel, type TaskFields } from "./task-edit-panel";
+import { TaskSchedulePanel } from "./task-schedule-panel";
+import { EditScopePrompt, StopSeriesPrompt } from "./task-series-prompts";
 
 interface Props {
   task: Task;
@@ -82,222 +69,6 @@ interface Props {
   ) => Promise<{ error?: string }>;
 }
 
-/** Local YYYY-MM-DD / HH:MM parts of an ISO instant, for the date/time inputs. */
-function localParts(iso: string): { date: string; time: string } {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-  };
-}
-
-/** All-day date label ("Aug 20") from the noon-UTC marker, without a tz shift. */
-function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-/** Timed label, e.g. "Aug 20, 2:00 PM". */
-function formatScheduled(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
-
-/** What every tasks server action returns: a soft failure, not a throw. */
-type ActionResult = { error?: string; warning?: string } | void | undefined;
-
-/**
- * Await a server action and surface its outcome into a row-level error slot.
- *
- * The bug this exists to kill (#687): every mutation here used to be `await someAction(...)`
- * with the return value dropped. The actions signal failure by RETURNING `{ error }` rather than
- * throwing, so nothing rejected, `useTransition` resolved normally, `isPending` flipped back, and
- * the row un-greyed looking exactly as it had. The UI reported success by omission and the write
- * was gone. Reloading was the only way to find out.
- *
- * Returns true on success so callers can chain — the edit-scope handlers must not apply an edit
- * after a failed detach.
- */
-async function runAction(
-  fn: () => Promise<ActionResult>,
-  setError: (msg: string | null) => void,
-): Promise<boolean> {
-  try {
-    const res = await fn();
-    if (res && res.error) {
-      setError(res.error);
-      return false;
-    }
-    // A successful mutation clears whatever failure was showing on this row, and surfaces a
-    // partial-success warning (e.g. saved but the calendar didn't sync) in the same slot.
-    setError(res?.warning ?? null);
-    return true;
-  } catch (e) {
-    // A server action can also reject outright — a dropped connection, an RSC transport error.
-    // That path produced an unhandled rejection and the same silent grey-then-nothing.
-    setError(e instanceof Error ? e.message : "Something went wrong — the change was not saved.");
-    return false;
-  }
-}
-
-/** Shared style for the row-level error line. */
-const rowErrorStyle = {
-  fontSize: "var(--t-micro)",
-  color: "var(--color-danger)",
-  paddingLeft: 56,
-  paddingBottom: "var(--space-2)",
-} as const;
-
-function SubtaskRow({
-  subtask,
-  completeSubtaskAction,
-  deleteSubtaskAction,
-  updateAction,
-}: {
-  subtask: Subtask;
-  completeSubtaskAction: (id: string) => Promise<{ error?: string }>;
-  deleteSubtaskAction: (id: string) => Promise<{ error?: string }>;
-  updateAction: (
-    id: string,
-    fields: { title?: string; due_date?: string | null; priority?: string | null },
-  ) => Promise<{ error?: string }>;
-}) {
-  const { deferDelete } = useUndoToast();
-  const [isPending, startTransition] = useTransition();
-  const [editing, setEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(subtask.title);
-  const [rowError, setRowError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (editing) inputRef.current?.focus();
-  }, [editing]);
-
-  function commitEdit() {
-    setEditing(false);
-    const trimmed = editTitle.trim();
-    if (trimmed && trimmed !== subtask.title) {
-      startTransition(async () => {
-        const ok = await runAction(() => updateAction(subtask.id, { title: trimmed }), setRowError);
-        // Put the old title back so the row never shows a value the database does not hold.
-        if (!ok) setEditTitle(subtask.title);
-      });
-    } else {
-      setEditTitle(subtask.title);
-    }
-  }
-
-  const done = subtask.status === "completed";
-
-  return (
-    <>
-      <div
-        className="flex items-center gap-2"
-        style={{
-          opacity: isPending ? 0.4 : 1,
-          transition: "opacity var(--motion-fast) var(--ease-out-quart)",
-          borderLeft: "1px solid var(--rule-soft)",
-          marginLeft: 18,
-          paddingLeft: "var(--space-3)",
-        }}
-      >
-        {/* Checkbox — 32px; 44px on touch via .tasks-ui (globals.css) */}
-        <button
-          onClick={() =>
-            !done &&
-            startTransition(async () => {
-              await runAction(() => completeSubtaskAction(subtask.id), setRowError);
-            })
-          }
-          disabled={isPending || done}
-          className="flex-shrink-0 flex items-center justify-center transition-opacity hover:opacity-70"
-          style={{ width: 32, height: 32 }}
-          title={done ? "Completed" : "Mark complete"}
-        >
-          <span
-            className="block flex items-center justify-center"
-            style={{
-              width: 14,
-              height: 14,
-              borderRadius: 3,
-              border: "1.5px solid var(--rule)",
-              background: done ? "var(--color-text-faint)" : "transparent",
-              borderColor: done ? "var(--color-text-faint)" : "var(--rule)",
-            }}
-          />
-        </button>
-
-        {/* Title */}
-        <div className="flex-1 min-w-0">
-          {editing ? (
-            <input
-              ref={inputRef}
-              value={editTitle}
-              onChange={(e) => setEditTitle(e.target.value)}
-              onBlur={commitEdit}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitEdit();
-                if (e.key === "Escape") {
-                  setEditTitle(subtask.title);
-                  setEditing(false);
-                }
-              }}
-              className="w-full bg-transparent focus:outline-none"
-              style={{ color: "var(--color-text)", fontSize: "var(--t-micro)" }}
-            />
-          ) : (
-            <span
-              className="cursor-text"
-              style={{
-                fontSize: "var(--t-micro)",
-                color: done ? "var(--color-text-faint)" : "var(--color-text)",
-                textDecoration: done ? "line-through" : "none",
-              }}
-              onClick={() => !done && setEditing(true)}
-            >
-              {subtask.title}
-            </span>
-          )}
-        </div>
-
-        {/* Delete */}
-        {!done && (
-          <button
-            onClick={() =>
-              deferDelete({
-                id: subtask.id,
-                message: `"${subtask.title}" removed`,
-                failure: "Couldn't remove that item",
-                commit: () => deleteSubtaskAction(subtask.id),
-              })
-            }
-            disabled={isPending}
-            className="flex-shrink-0 p-1 rounded transition-opacity hover:opacity-70"
-            style={{ color: "var(--color-text-faint)" }}
-            title="Remove"
-          >
-            <X size={12} />
-          </button>
-        )}
-      </div>
-      {rowError && (
-        <p role="alert" style={{ ...rowErrorStyle, paddingLeft: 8 }}>
-          {rowError}
-        </p>
-      )}
-    </>
-  );
-}
-
 export default function TaskItem({
   task,
   lists,
@@ -324,7 +95,9 @@ export default function TaskItem({
   // Which edit a pending change should apply to. Null = no prompt showing. This is the part that
   // gets skipped and then hurts: silently editing one occurrence when the user meant the rule
   // (or vice versa) is the classic recurring-task bug.
-  const [scopePrompt, setScopePrompt] = useState<null | { kind: "title" | "fields" }>(null);
+  const [scopePrompt, setScopePrompt] = useState<null | { title: string } | { fields: TaskFields }>(
+    null,
+  );
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -339,82 +112,17 @@ export default function TaskItem({
   const addInputRef = useRef<HTMLInputElement>(null);
 
   const [showEditPanel, setShowEditPanel] = useState(false);
-  const [editDueDate, setEditDueDate] = useState(task.due_date ?? "");
-  const [editPriority, setEditPriority] = useState<"high" | "medium" | "low">(
-    (task.priority as "high" | "medium" | "low") ?? "medium",
-  );
-  const [editListId, setEditListId] = useState(task.list_id ?? "");
-  const [editBlockedBy, setEditBlockedBy] = useState(task.blocked_by ?? "");
-  const blocked = isBlocked(task);
-
   const taskList = task.list_id ? lists.find((l) => l.id === task.list_id) : null;
 
-  // Scheduling — seed from an existing block. All-day: date only, times blank. Timed: date + times.
-  const seededStart = task.scheduled_start ? localParts(task.scheduled_start) : null;
-  const seededEnd = task.scheduled_end ? localParts(task.scheduled_end) : null;
-  const seededDate = task.scheduled_all_day
-    ? (task.scheduled_start ?? "").slice(0, 10) // noon-UTC marker → the intended date
-    : (seededStart?.date ?? "");
   const [showSchedule, setShowSchedule] = useState(false);
-  const [schedDate, setSchedDate] = useState(seededDate);
-  const [schedStart, setSchedStart] = useState(
-    task.scheduled_all_day ? "" : (seededStart?.time ?? ""),
-  );
-  const [schedEnd, setSchedEnd] = useState(task.scheduled_all_day ? "" : (seededEnd?.time ?? ""));
-  const [schedNote, setSchedNote] = useState<string | null>(null);
-  // ONE slot for the whole row (#687), not one per mutation. schedNote stays separate on purpose:
-  // it belongs inside the schedule panel, next to the form that produced it, and was already
-  // handling its result correctly.
+  // ONE slot for the whole row (#687), not one per mutation. The schedule panel keeps its own.
   const [rowError, setRowError] = useState<string | null>(null);
-
-  function saveSchedule() {
-    if (!schedDate) {
-      setSchedNote("Pick a date.");
-      return;
-    }
-    if (schedStart && schedEnd && schedEnd <= schedStart) {
-      setSchedNote("End time must be after start time.");
-      return;
-    }
-    // A start time → timed (blank end defaults to +30 min). No start time → all-day.
-    const block: ScheduleBlock = schedStart
-      ? (() => {
-          const s = new Date(`${schedDate}T${schedStart}`);
-          const e = schedEnd
-            ? new Date(`${schedDate}T${schedEnd}`)
-            : new Date(s.getTime() + 30 * 60_000);
-          return { allDay: false as const, startISO: s.toISOString(), endISO: e.toISOString() };
-        })()
-      : { allDay: true, date: schedDate };
-    setSchedNote(null);
-    startTransition(async () => {
-      const res = await scheduleAction(task.id, block);
-      if (res.error) {
-        setSchedNote(res.error);
-        return;
-      }
-      if (res.warning) setSchedNote(res.warning);
-      else setShowSchedule(false);
-    });
-  }
-
-  function removeSchedule() {
-    startTransition(async () => {
-      const res = await unscheduleAction(task.id);
-      if (res.error) setSchedNote(res.error);
-      else {
-        setSchedNote(res.warning ?? null);
-        if (!res.warning) setShowSchedule(false);
-      }
-    });
-  }
 
   useEffect(() => {
     if (editing) inputRef.current?.focus();
   }, [editing]);
 
   const markerColor = task.priority === "high" ? "var(--accent)" : "var(--color-text-faint)";
-  const due = task.due_date ? relativeDue(task.due_date) : null;
 
   const completedCount = subtasks.filter((s) => s.status === "completed").length;
   const totalCount = subtasks.length;
@@ -445,7 +153,7 @@ export default function TaskItem({
     }
     // A recurring occurrence must not silently pick a scope for the user.
     if (task.series_id && series && detachAction && updateSeriesAction) {
-      setScopePrompt({ kind: "title" });
+      setScopePrompt({ title: trimmed });
       return;
     }
     startTransition(async () => {
@@ -466,18 +174,15 @@ export default function TaskItem({
         setEditTitle(task.title);
         return;
       }
-      const ok =
-        prompt.kind === "title"
-          ? await runAction(() => updateAction(task.id, { title: editTitle.trim() }), setRowError)
-          : await runAction(
-              () =>
-                updateAction(task.id, {
-                  due_date: editDueDate || null,
-                  priority: editPriority || null,
-                  list_id: editListId || null,
-                }),
-              setRowError,
-            );
+      const change =
+        "title" in prompt
+          ? prompt
+          : {
+              due_date: prompt.fields.due_date,
+              priority: prompt.fields.priority,
+              list_id: prompt.fields.list_id,
+            };
+      const ok = await runAction(() => updateAction(task.id, change), setRowError);
       if (!ok) setEditTitle(task.title);
     });
   }
@@ -488,21 +193,23 @@ export default function TaskItem({
     setScopePrompt(null);
     if (!prompt || !series || !updateSeriesAction) return;
     startTransition(async () => {
-      const ok =
-        prompt.kind === "title"
-          ? await runAction(
-              () => updateSeriesAction(series.id, { title: editTitle.trim() }),
-              setRowError,
-            )
-          : await runAction(
-              () =>
-                updateSeriesAction(series.id, {
-                  priority: editPriority || null,
-                  list_id: editListId || null,
-                }),
-              setRowError,
-            );
+      const change =
+        "title" in prompt
+          ? prompt
+          : { priority: prompt.fields.priority, list_id: prompt.fields.list_id };
+      const ok = await runAction(() => updateSeriesAction(series.id, change), setRowError);
       if (!ok) setEditTitle(task.title);
+    });
+  }
+
+  function saveFields(fields: TaskFields) {
+    setShowEditPanel(false);
+    if (task.series_id && series && detachAction && updateSeriesAction) {
+      setScopePrompt({ fields });
+      return;
+    }
+    startTransition(async () => {
+      await runAction(() => updateAction(task.id, fields), setRowError);
     });
   }
 
@@ -516,55 +223,6 @@ export default function TaskItem({
     });
     setTimeout(() => addInputRef.current?.focus(), 50);
   }
-
-  // List (or legacy category) chip. Rendered beside the title on wide screens and on the
-  // metadata line on phones, so it is a function rather than inline JSX.
-  const metaChip = (maxWidth: string) =>
-    taskList ? (
-      <span
-        className="flex items-center min-w-0"
-        style={{
-          gap: 4,
-          fontSize: "var(--t-micro)",
-          color: "var(--color-text-faint)",
-          // Metadata yields to the title: truncate rather than squeeze it out.
-          flexShrink: 1,
-          maxWidth,
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-        }}
-      >
-        <span
-          className="rounded-full block"
-          style={{
-            width: 6,
-            height: 6,
-            background: taskList.color ?? "var(--color-text-faint)",
-          }}
-          aria-hidden
-        />
-        {taskList.name}
-      </span>
-    ) : (
-      task.category && (
-        <span
-          className="min-w-0"
-          style={{
-            fontSize: "var(--t-micro)",
-            color: "var(--color-text-faint)",
-            // Same rule as the list chip: the title outranks the category.
-            flexShrink: 1,
-            maxWidth,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {task.category}
-        </span>
-      )
-    );
 
   function openAddItem() {
     setAddOpen(true);
@@ -697,7 +355,9 @@ export default function TaskItem({
               {task.title}
             </span>
           )}
-          <span className="hidden sm:contents">{metaChip("40%")}</span>
+          <span className="hidden sm:contents">
+            <ListChip task={task} taskList={taskList} maxWidth="40%" />
+          </span>
           {totalCount > 0 && (
             <span
               className="tnum flex-shrink-0"
@@ -718,81 +378,15 @@ export default function TaskItem({
           className="flex w-full items-center flex-wrap sm:contents"
           style={{ paddingLeft: 74, columnGap: "var(--space-3)", rowGap: "var(--space-1)" }}
         >
-          <span className="contents sm:hidden">{metaChip("60%")}</span>
-          {/* Due date */}
-          {due && (
-            <span
-              className="flex-shrink-0 tnum"
-              style={{
-                fontSize: "var(--t-micro)",
-                color: due.urgent ? "var(--color-danger)" : "var(--color-text-faint)",
-              }}
-            >
-              {due.label}
-            </span>
-          )}
-
-          {/* Recurring-series chip */}
-          {task.series_id && series && (
-            <span
-              className="flex items-center flex-shrink-0"
-              style={{ gap: 3, fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}
-              title={`Repeats ${cadenceLabel({ freq: series.freq as Freq, interval: series.interval, byweekday: series.byweekday })}${series.ends_on ? ` until ${series.ends_on}` : ""}`}
-            >
-              <Repeat size={11} />
-              {cadenceLabel({
-                freq: series.freq as Freq,
-                interval: series.interval,
-                byweekday: series.byweekday,
-              })}
-            </span>
-          )}
-
-          {missedCount > 0 && (
-            <span
-              className="flex-shrink-0 tnum"
-              style={{ fontSize: "var(--t-micro)", color: "var(--color-danger)" }}
-              title={`${missedCount} earlier occurrence${missedCount === 1 ? "" : "s"} of this series were due and not done`}
-            >
-              +{missedCount} missed
-            </span>
-          )}
-
-          {/* Scheduled block chip */}
-          {task.scheduled_start && (
-            <span
-              className="flex items-center flex-shrink-0 tnum"
-              style={{ gap: 3, fontSize: "var(--t-micro)", color: "var(--accent-text)" }}
-              title="On your calendar"
-            >
-              <CalendarClock size={11} />
-              {task.scheduled_all_day
-                ? `${formatDay(task.scheduled_start)} · all day`
-                : formatScheduled(task.scheduled_start)}
-            </span>
-          )}
-          {/* Blocked-by chip (#470) — only while the blocker is still active */}
-          {blocked && task.blocker && (
-            <span
-              // On one line (sm+) the row has no width to spare: a long blocker title would push
-              // the action buttons onto a stray line. Cap it there; the title attribute has it all.
-              className="flex items-center min-w-0 max-w-full sm:max-w-40"
-              style={{
-                gap: 3,
-                fontSize: "var(--t-micro)",
-                color: "var(--color-text-muted)",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-              title={`Waiting on: ${task.blocker.title}`}
-            >
-              <Lock size={11} className="flex-shrink-0" aria-hidden />
-              <span className="truncate">
-                {nestedUnderBlocker ? "Waiting" : `Blocked by ${task.blocker.title}`}
-              </span>
-            </span>
-          )}
+          <span className="contents sm:hidden">
+            <ListChip task={task} taskList={taskList} maxWidth="60%" />
+          </span>
+          <TaskChips
+            task={task}
+            series={series}
+            missedCount={missedCount}
+            nestedUnderBlocker={nestedUnderBlocker}
+          />
           <div className="flex items-center ml-auto sm:contents">
             {/* Expand/collapse chevron */}
             {totalCount > 0 && (
@@ -841,358 +435,52 @@ export default function TaskItem({
           role="alert"
         >
           <span style={{ flex: 1, minWidth: 0 }}>{rowError}</span>
-          <button
-            type="button"
-            onClick={() => setRowError(null)}
-            className="flex-shrink-0 p-1 transition-opacity hover:opacity-70"
-            style={{ color: "var(--color-text-faint)" }}
-            title="Dismiss"
-            aria-label="Dismiss error"
-          >
-            <X size={12} />
-          </button>
+          <PanelX title="Dismiss" label="Dismiss error" onClick={() => setRowError(null)} />
         </div>
       )}
 
-      {/* Stop repeating — still two steps (#468): the menu item only asks, this row commits. */}
       {confirmStop && series && stopSeriesAction && (
-        <div
-          role="group"
-          aria-label="Stop repeating this task"
-          className="flex items-center flex-wrap"
-          style={{ gap: "var(--space-2)", paddingBottom: "var(--space-3)", paddingLeft: 56 }}
-        >
-          <span style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}>
-            Stop repeating? Completed history is kept; future occurrences are removed.
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setConfirmStop(false);
-              startTransition(async () => {
-                await runAction(() => stopSeriesAction(series.id), setRowError);
-              });
-            }}
-            disabled={isPending}
-            className="transition-opacity hover:opacity-80"
-            style={{
-              fontSize: "var(--t-micro)",
-              fontWeight: 500,
-              background: "transparent",
-              border: "1px solid var(--color-danger)",
-              borderRadius: "var(--r-1)",
-              padding: "4px 10px",
-              color: "var(--color-danger)",
-            }}
-          >
-            Stop repeating
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmStop(false)}
-            className="flex-shrink-0 p-1 transition-opacity hover:opacity-70"
-            style={{ color: "var(--color-text-faint)" }}
-            title="Cancel"
-            aria-label="Cancel stop repeating"
-          >
-            <X size={12} />
-          </button>
-        </div>
+        <StopSeriesPrompt
+          disabled={isPending}
+          onStop={() => {
+            setConfirmStop(false);
+            startTransition(async () => {
+              await runAction(() => stopSeriesAction(series.id), setRowError);
+            });
+          }}
+          onCancel={() => setConfirmStop(false)}
+        />
       )}
 
-      {/* Edit scope: this occurrence, or the whole series? (#468) */}
       {scopePrompt && (
-        <div
-          role="group"
-          aria-label="Apply this change to"
-          className="flex items-center flex-wrap"
-          style={{
-            gap: "var(--space-2)",
-            paddingBottom: "var(--space-3)",
-            paddingLeft: 56,
+        <EditScopePrompt
+          onOccurrence={applyToOccurrence}
+          onSeries={applyToSeries}
+          onCancel={() => {
+            setScopePrompt(null);
+            setEditTitle(task.title);
           }}
-        >
-          <span style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}>
-            Apply to
-          </span>
-          <button
-            type="button"
-            onClick={applyToOccurrence}
-            className="transition-opacity hover:opacity-80"
-            style={{
-              fontSize: "var(--t-micro)",
-              background: "transparent",
-              border: "1px solid var(--rule)",
-              borderRadius: "var(--r-1)",
-              padding: "4px 10px",
-              color: "var(--color-text)",
-            }}
-            title="Splits this one out of the series — future occurrences are unaffected"
-          >
-            This occurrence
-          </button>
-          <button
-            type="button"
-            onClick={applyToSeries}
-            className="transition-opacity hover:opacity-80"
-            style={{
-              fontSize: "var(--t-micro)",
-              fontWeight: 500,
-              background: "var(--accent)",
-              color: "var(--color-text-on-cta)",
-              borderRadius: "var(--r-1)",
-              padding: "4px 10px",
-            }}
-            title="Changes the rule — future unfinished occurrences are regenerated"
-          >
-            The whole series
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setScopePrompt(null);
-              setEditTitle(task.title);
-            }}
-            className="flex-shrink-0 p-1 transition-opacity hover:opacity-70"
-            style={{ color: "var(--color-text-faint)" }}
-            title="Cancel"
-          >
-            <X size={12} />
-          </button>
-        </div>
+        />
       )}
 
-      {/* Due date / priority edit panel */}
       {showEditPanel && (
-        <div
-          className="flex items-center flex-wrap"
-          style={{
-            gap: "var(--space-3)",
-            paddingBottom: "var(--space-3)",
-            paddingLeft: 56,
-          }}
-        >
-          <input
-            type="date"
-            aria-label="Due date"
-            value={editDueDate}
-            onChange={(e) => setEditDueDate(e.target.value)}
-            className="focus:outline-none"
-            style={{
-              fontSize: "var(--t-micro)",
-              background: "transparent",
-              border: "1px solid var(--rule)",
-              borderRadius: "var(--r-1)",
-              padding: "4px 8px",
-              color: "var(--color-text)",
-            }}
-          />
-          {editDueDate && (
-            <button
-              onClick={() => setEditDueDate("")}
-              className="flex-shrink-0 p-1 transition-opacity hover:opacity-70"
-              style={{ color: "var(--color-text-faint)" }}
-              title="Clear date"
-            >
-              <X size={12} />
-            </button>
-          )}
-          <select
-            aria-label="Priority"
-            value={editPriority}
-            onChange={(e) => setEditPriority(e.target.value as "high" | "medium" | "low")}
-            className="focus:outline-none"
-            style={{
-              fontSize: "var(--t-micro)",
-              background: "transparent",
-              border: "1px solid var(--rule)",
-              borderRadius: "var(--r-1)",
-              padding: "4px 8px",
-              color: "var(--color-text)",
-            }}
-          >
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-          {lists.length > 0 && (
-            <select
-              aria-label="List"
-              value={editListId}
-              onChange={(e) => setEditListId(e.target.value)}
-              className="focus:outline-none"
-              style={{
-                fontSize: "var(--t-micro)",
-                background: "transparent",
-                border: "1px solid var(--rule)",
-                borderRadius: "var(--r-1)",
-                padding: "4px 8px",
-                color: "var(--color-text)",
-              }}
-            >
-              <option value="">No list</option>
-              {lists.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          )}
-          {/* A series occurrence cannot be blocked (DB trigger); detach it first. */}
-          {!task.series_id && (
-            <select
-              aria-label="Blocked by"
-              value={editBlockedBy}
-              onChange={(e) => setEditBlockedBy(e.target.value)}
-              className="focus:outline-none"
-              style={{
-                fontSize: "var(--t-micro)",
-                background: "transparent",
-                border: "1px solid var(--rule)",
-                borderRadius: "var(--r-1)",
-                padding: "4px 8px",
-                color: editBlockedBy ? "var(--color-text)" : "var(--color-text-faint)",
-                maxWidth: 200,
-              }}
-            >
-              <option value="">Not blocked</option>
-              {/* The current blocker stays selectable even once it is no longer active, so
-                  opening the panel never silently changes the value. */}
-              {task.blocker && !blockerOptions.some((o) => o.id === task.blocker!.id) && (
-                <option value={task.blocker.id}>Blocked by: {task.blocker.title}</option>
-              )}
-              {blockerOptions
-                .filter((o) => o.id !== task.id)
-                .map((o) => (
-                  <option key={o.id} value={o.id}>
-                    Blocked by: {o.title}
-                  </option>
-                ))}
-            </select>
-          )}
-          <button
-            onClick={() => {
-              setShowEditPanel(false);
-              if (task.series_id && series && detachAction && updateSeriesAction) {
-                setScopePrompt({ kind: "fields" });
-                return;
-              }
-              startTransition(async () => {
-                await runAction(
-                  () =>
-                    updateAction(task.id, {
-                      due_date: editDueDate || null,
-                      priority: editPriority || null,
-                      list_id: editListId || null,
-                      // Only when changed: an untouched field should not re-run the DB's
-                      // dependency checks on every due-date edit.
-                      ...((editBlockedBy || null) !== (task.blocked_by ?? null)
-                        ? { blocked_by: editBlockedBy || null }
-                        : {}),
-                    }),
-                  setRowError,
-                );
-              });
-            }}
-            className="transition-opacity hover:opacity-80"
-            style={{
-              fontSize: "var(--t-micro)",
-              fontWeight: 500,
-              background: "var(--accent)",
-              color: "var(--color-text-on-cta)",
-              borderRadius: "var(--r-1)",
-              padding: "4px 10px",
-            }}
-          >
-            Save
-          </button>
-          <button
-            onClick={() => setShowEditPanel(false)}
-            className="flex-shrink-0 p-1 transition-opacity hover:opacity-70"
-            style={{ color: "var(--color-text-faint)" }}
-            title="Cancel"
-          >
-            <X size={12} />
-          </button>
-        </div>
+        <TaskEditPanel
+          task={task}
+          lists={lists}
+          blockerOptions={blockerOptions}
+          onSave={saveFields}
+          onClose={() => setShowEditPanel(false)}
+        />
       )}
 
-      {/* Calendar scheduling panel */}
       {showSchedule && (
-        <div style={{ paddingBottom: "var(--space-3)", paddingLeft: 56 }}>
-          <div className="flex items-center flex-wrap" style={{ gap: "var(--space-2)" }}>
-            <input
-              type="date"
-              aria-label="Schedule date"
-              value={schedDate}
-              onChange={(e) => setSchedDate(e.target.value)}
-              className="focus:outline-none"
-              style={{
-                fontSize: "var(--t-micro)",
-                background: "transparent",
-                border: "1px solid var(--rule)",
-                borderRadius: "var(--r-1)",
-                padding: "4px 8px",
-                color: "var(--color-text)",
-              }}
-            />
-            <TimeSelect
-              ariaLabel="Start time"
-              value={schedStart}
-              onChange={setSchedStart}
-              placeholder="all-day"
-            />
-            <span style={{ color: "var(--color-text-faint)", fontSize: "var(--t-micro)" }}>–</span>
-            <TimeSelect
-              ariaLabel="End time"
-              value={schedEnd}
-              onChange={setSchedEnd}
-              placeholder="end"
-            />
-            <span
-              style={{ fontSize: "var(--t-micro)", color: "var(--color-text-faint)" }}
-              title="Leave times blank for an all-day event"
-            >
-              {schedStart ? "" : "all-day"}
-            </span>
-            <button
-              onClick={saveSchedule}
-              className="transition-opacity hover:opacity-80"
-              style={{
-                fontSize: "var(--t-micro)",
-                fontWeight: 500,
-                background: "var(--accent)",
-                color: "var(--color-text-on-cta)",
-                borderRadius: "var(--r-1)",
-                padding: "4px 10px",
-              }}
-            >
-              {task.scheduled_start ? "Update" : "Add to calendar"}
-            </button>
-            {task.scheduled_start && (
-              <button
-                onClick={removeSchedule}
-                className="transition-opacity hover:opacity-70"
-                style={{ fontSize: "var(--t-micro)", color: "var(--color-danger)" }}
-              >
-                Remove
-              </button>
-            )}
-            <button
-              onClick={() => setShowSchedule(false)}
-              className="flex-shrink-0 p-1 transition-opacity hover:opacity-70"
-              style={{ color: "var(--color-text-faint)" }}
-              title="Cancel"
-            >
-              <X size={12} />
-            </button>
-          </div>
-          {schedNote && (
-            <p style={{ fontSize: "var(--t-micro)", color: "var(--color-danger)", marginTop: 4 }}>
-              {schedNote}
-            </p>
-          )}
-        </div>
+        <TaskSchedulePanel
+          task={task}
+          startTransition={startTransition}
+          scheduleAction={scheduleAction}
+          unscheduleAction={unscheduleAction}
+          onClose={() => setShowSchedule(false)}
+        />
       )}
 
       {/* Subtask list + add input. A task with items shows them while expanded. A task with

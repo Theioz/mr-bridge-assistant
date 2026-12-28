@@ -30,7 +30,7 @@ export default function TypePickerModal({
           borderBottom: "1px solid var(--rule-soft)",
         }}
       >
-        <p aria-hidden style={{ margin: 0, fontWeight: 600, fontSize: 15 }}>
+        <p aria-hidden style={{ margin: 0, fontWeight: 600, fontSize: "var(--t-meta)" }}>
           What are you adding?
         </p>
         <ModalClose />
@@ -50,14 +50,14 @@ export default function TypePickerModal({
               border: "1px solid var(--rule-soft)",
               borderRadius: 10,
               cursor: "pointer",
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               fontWeight: 600,
               color: "var(--color-text)",
               transition: "border-color 0.15s, background 0.15s",
             }}
             className="hover-border-strong hover-bg-raised"
           >
-            <span aria-hidden style={{ fontSize: 24 }}>
+            <span aria-hidden style={{ fontSize: "var(--t-h1)" }}>
               {emoji}
             </span>
             {label}

@@ -67,7 +67,7 @@ const toastStyle: CSSProperties = {
   borderRadius: 10,
   boxShadow: "var(--shadow-md)",
   color: "var(--color-text)",
-  fontSize: 13,
+  fontSize: "var(--t-micro)",
   minWidth: 240,
 };
 
@@ -75,7 +75,7 @@ const buttonStyle: CSSProperties = {
   background: "transparent",
   border: 0,
   color: "var(--accent-text)",
-  fontSize: 13,
+  fontSize: "var(--t-micro)",
   fontWeight: 600,
   cursor: "pointer",
   padding: "2px 6px",

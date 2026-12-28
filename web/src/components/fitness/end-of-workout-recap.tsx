@@ -76,7 +76,7 @@ export function EndOfWorkoutRecap({
       <p
         className="text-xs uppercase tracking-widest"
         style={{
-          fontSize: 10,
+          fontSize: "var(--t-tiny)",
           fontWeight: 500,
           letterSpacing: "0.07em",
           color: "var(--color-text-faint, var(--color-text-muted))",
@@ -89,7 +89,7 @@ export function EndOfWorkoutRecap({
       <div style={{ marginBottom: 10 }}>
         <label
           style={{
-            fontSize: 11,
+            fontSize: "var(--t-tiny)",
             color: "var(--color-text-muted)",
             display: "block",
             marginBottom: 4,
@@ -122,7 +122,7 @@ export function EndOfWorkoutRecap({
                   border: "1px solid var(--color-border)",
                   background: active ? "var(--color-primary)" : "var(--color-surface-raised)",
                   color: active ? "var(--color-text-on-cta)" : "var(--color-text)",
-                  fontSize: 11,
+                  fontSize: "var(--t-tiny)",
                   fontWeight: 600,
                   fontVariantNumeric: "tabular-nums",
                   lineHeight: 1,
@@ -141,7 +141,7 @@ export function EndOfWorkoutRecap({
         <label
           htmlFor={`recap-notes-${performedOn}`}
           style={{
-            fontSize: 11,
+            fontSize: "var(--t-tiny)",
             color: "var(--color-text-muted)",
             display: "block",
             marginBottom: 4,
@@ -158,7 +158,7 @@ export function EndOfWorkoutRecap({
           className="input-focus-ring print:hidden"
           style={{
             width: "100%",
-            fontSize: 12,
+            fontSize: "var(--t-micro)",
             padding: "6px 8px",
             borderRadius: 4,
             border: "1px solid var(--color-border)",
@@ -180,7 +180,7 @@ export function EndOfWorkoutRecap({
             background: "var(--color-primary)",
             border: "1px solid var(--color-primary)",
             color: "var(--color-text-on-cta)",
-            fontSize: 12,
+            fontSize: "var(--t-micro)",
             padding: "5px 12px",
             borderRadius: 6,
             fontWeight: 500,
@@ -193,13 +193,17 @@ export function EndOfWorkoutRecap({
           {savedAt ? "Update recap" : "Save recap"}
         </button>
         {savedAt && (
-          <span style={{ fontSize: 11, color: "var(--color-text-faint)" }}>
+          <span style={{ fontSize: "var(--t-tiny)", color: "var(--color-text-faint)" }}>
             Saved {fmtTime(savedAt)}
           </span>
         )}
       </div>
 
-      {err && <p style={{ fontSize: 11, color: "var(--color-danger)", marginTop: 6 }}>{err}</p>}
+      {err && (
+        <p style={{ fontSize: "var(--t-tiny)", color: "var(--color-danger)", marginTop: 6 }}>
+          {err}
+        </p>
+      )}
     </div>
   );
 }

@@ -321,7 +321,7 @@ function PersonalRecords({ prs, unit }: { prs: ExercisePR[]; unit: WeightUnit })
                     textAlign: "left",
                     fontWeight: 600,
                     color: "var(--color-text-faint)",
-                    fontSize: 10,
+                    fontSize: "var(--t-tiny)",
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
                     padding: "var(--space-2) var(--space-3) var(--space-2) 0",
@@ -372,7 +372,9 @@ function PersonalRecords({ prs, unit }: { prs: ExercisePR[]; unit: WeightUnit })
                 >
                   <span style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
                     {isRecent && (
-                      <span style={{ color: "var(--accent-text)", fontSize: 10 }}>🏆</span>
+                      <span style={{ color: "var(--accent-text)", fontSize: "var(--t-tiny)" }}>
+                        🏆
+                      </span>
                     )}
                     {pr.exercise_name}
                   </span>

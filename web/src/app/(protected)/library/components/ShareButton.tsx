@@ -83,7 +83,7 @@ export default function ShareButton({
           border: "1px solid var(--rule-soft)",
           borderRadius: 8,
           padding: "8px 12px",
-          fontSize: 14,
+          fontSize: "var(--t-meta)",
           fontWeight: 600,
           cursor: "pointer",
         }}
@@ -114,7 +114,9 @@ export default function ShareButton({
               marginBottom: 12,
             }}
           >
-            <p style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>Public Library Link</p>
+            <p style={{ margin: 0, fontWeight: 600, fontSize: "var(--t-meta)" }}>
+              Public Library Link
+            </p>
             <button
               aria-label="Close"
               onClick={() => setShowSharePanel(false)}
@@ -133,7 +135,7 @@ export default function ShareButton({
           <p
             style={{
               margin: "0 0 12px",
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               color: "var(--color-text-muted)",
               lineHeight: 1.5,
             }}
@@ -160,7 +162,7 @@ export default function ShareButton({
                 <LinkIcon size={12} style={{ color: "var(--color-text-muted)", flexShrink: 0 }} />
                 <span
                   style={{
-                    fontSize: 12,
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text-muted)",
                     flex: 1,
                     overflow: "hidden",
@@ -185,7 +187,7 @@ export default function ShareButton({
                     border: "none",
                     borderRadius: 6,
                     padding: "8px 12px",
-                    fontSize: 13,
+                    fontSize: "var(--t-micro)",
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
@@ -208,7 +210,7 @@ export default function ShareButton({
                     border: "1px solid var(--rule-soft)",
                     borderRadius: 6,
                     padding: "8px 12px",
-                    fontSize: 13,
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text-muted)",
                     cursor: shareLoading ? "not-allowed" : "pointer",
                     opacity: shareLoading ? 0.5 : 1,
@@ -233,7 +235,7 @@ export default function ShareButton({
                 border: "none",
                 borderRadius: 6,
                 padding: "9px 14px",
-                fontSize: 13,
+                fontSize: "var(--t-micro)",
                 fontWeight: 600,
                 cursor: shareLoading ? "not-allowed" : "pointer",
                 opacity: shareLoading ? 0.6 : 1,

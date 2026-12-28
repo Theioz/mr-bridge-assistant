@@ -54,7 +54,7 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
           <Link
             href={`/library/${item.id}`}
             style={{
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               fontWeight: 600,
               color: "var(--color-text)",
               textDecoration: "none",
@@ -68,7 +68,7 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
           <span
             style={{
               marginLeft: "auto",
-              fontSize: 18,
+              fontSize: "var(--t-h2)",
               fontWeight: 700,
               color: parsed ? "var(--accent-text)" : "var(--color-text-muted)",
             }}
@@ -97,7 +97,7 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
             border: "1px solid var(--rule-soft)",
             borderRadius: 6,
             padding: "8px 10px",
-            fontSize: 13,
+            fontSize: "var(--t-micro)",
             background: "transparent",
             color: "var(--color-text)",
             resize: "vertical",
@@ -110,7 +110,7 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
             onClick={() => send({ rating: parsed, review: review.trim() || null })}
             style={{
               padding: "6px 14px",
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               fontWeight: 600,
               borderRadius: 6,
               border: "none",
@@ -127,7 +127,7 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
             onClick={() => send({ rate_prompt_at: null })}
             style={{
               padding: "6px 10px",
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               borderRadius: 6,
               border: "1px solid var(--rule-soft)",
               background: "transparent",
@@ -158,7 +158,7 @@ export default function RatePrompts({ initialItems }: { initialItems: BacklogIte
         borderRadius: 8,
       }}
     >
-      <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>
+      <p style={{ margin: 0, fontSize: "var(--t-micro)", fontWeight: 600 }}>
         Watched on Plex — rate {items.length === 1 ? "it" : `these ${items.length}`}?
       </p>
       {items.map((item) => (

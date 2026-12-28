@@ -128,6 +128,10 @@ logging, laptop for thinking.
 
 ---
 
+## Server actions
+
+Server actions live in `web/src/lib/<area>/actions.ts`, never in a page or component; guard 8 in `scripts/lint-tokens.sh` checks it. Each one checks the session itself, because an action is a public endpoint, and throws when its write fails, so the client's `useSave` can say so.
+
 ## API routes
 
 Every handler in `web/src/app/api/` follows the same order: check the session (or `CRON_SECRET`), read the

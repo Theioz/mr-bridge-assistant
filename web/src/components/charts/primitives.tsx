@@ -177,7 +177,7 @@ export function EndpointLabels({ left, right }: { left: string; right: string })
     <div
       className="flex items-baseline justify-between tnum"
       style={{
-        fontSize: 11,
+        fontSize: "var(--t-tiny)",
         color: "var(--color-text-muted)",
         letterSpacing: "0.02em",
       }}
@@ -476,7 +476,7 @@ export function TrendLine({
                     y={y - 4}
                     textAnchor="end"
                     style={{
-                      fontSize: 10,
+                      fontSize: "var(--t-tiny)",
                       fill: "var(--color-text-muted)",
                       fontVariantNumeric: "tabular-nums",
                     }}
@@ -663,7 +663,7 @@ export function StackedBars({
                     y={y - 4}
                     textAnchor="end"
                     style={{
-                      fontSize: 10,
+                      fontSize: "var(--t-tiny)",
                       fill: "var(--color-text-muted)",
                       fontVariantNumeric: "tabular-nums",
                     }}
@@ -863,7 +863,7 @@ export function BarSeries({
                     y={y - 4}
                     textAnchor="end"
                     style={{
-                      fontSize: 10,
+                      fontSize: "var(--t-tiny)",
                       fill: "var(--color-text-muted)",
                       fontVariantNumeric: "tabular-nums",
                     }}

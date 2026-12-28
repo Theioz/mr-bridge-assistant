@@ -166,7 +166,7 @@ export function RecoveryTrends({ trends }: Props) {
                   No efficiency data —{" "}
                   <code
                     style={{
-                      fontSize: 11,
+                      fontSize: "var(--t-tiny)",
                       color: "var(--color-text-muted)",
                     }}
                   >

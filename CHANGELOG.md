@@ -294,6 +294,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- **Large pages and components are split up, and lint keeps it that way (#815).** Server actions moved from
+  page files to `lib/<area>/actions.ts`, which removed a second copy of the habit toggle. The weekly page,
+  the setup wizard and the task row are now a file per panel or step. Every font size comes from the type
+  scale (new `--t-tiny` and `--t-score`), so a few labels change by a pixel or two. `lint-tokens.sh` now
+  refuses numeric font sizes, `rgb()` colours and server actions in `.tsx` files. The setup wizard has a
+  browser test.
+
 - **API routes check their input against a schema (#817).** Every route that writes now reads its body through
   one helper: a wrong or missing field is a 400 that names it. Six library routes answered a malformed body
   with a 500, and four checked the body before the session. Which failures count as the user's mistake was

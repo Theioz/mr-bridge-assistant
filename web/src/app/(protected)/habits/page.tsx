@@ -2,7 +2,6 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
 
 export const metadata: Metadata = {
   title: "Habits",
@@ -18,100 +17,10 @@ import type { HabitRegistry, HabitLog } from "@/lib/types";
 import { todayString, getLastNDays, getLast7Days, daysAgoString } from "@/lib/timezone";
 import { HABIT_STREAK_SELECT, habitStreaks, type HabitStreakRow } from "@/lib/streaks";
 import { getWindow } from "@/lib/window";
+import { addHabit, archiveHabit, toggleHabit, updateHabit } from "@/lib/habits/actions";
 
 /** Momentum plots 30 days of a 7-day rolling rate, so its first point reaches 6 days further back. */
 const MOMENTUM_DAYS = 36;
-
-async function toggleHabit(habitId: string, date: string, completed: boolean) {
-  "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not signed in");
-  if (completed) {
-    const { error } = await supabase
-      .from("habits")
-      .upsert(
-        { user_id: user.id, habit_id: habitId, date, completed: true },
-        { onConflict: "user_id,habit_id,date" },
-      );
-    if (error) throw new Error(error.message);
-  } else {
-    const { error } = await supabase
-      .from("habits")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("habit_id", habitId)
-      .eq("date", date);
-    if (error) throw new Error(error.message);
-  }
-  revalidatePath("/habits");
-  revalidatePath("/dashboard");
-  revalidatePath("/weekly");
-}
-
-async function addHabit(name: string, emoji: string, category: string, iconKey: string) {
-  "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not signed in");
-  const { error } = await supabase.from("habit_registry").insert({
-    user_id: user.id,
-    name: name.trim(),
-    emoji: emoji.trim() || null,
-    category: category.trim() || null,
-    icon_key: iconKey || null,
-  });
-  if (error) throw new Error(error.message);
-  revalidatePath("/habits");
-}
-
-async function archiveHabit(habitId: string) {
-  "use server";
-  const supabase = await createClient();
-  // .single() turns "matched no row" into an error; a bare update reports that as success.
-  const { error } = await supabase
-    .from("habit_registry")
-    .update({ active: false })
-    .eq("id", habitId)
-    .select("id")
-    .single();
-  if (error) throw new Error(error.message);
-  revalidatePath("/habits");
-  revalidatePath("/dashboard");
-}
-
-async function updateHabit(
-  id: string,
-  name: string,
-  emoji: string,
-  category: string,
-  iconKey: string,
-) {
-  "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not signed in");
-  const { error } = await supabase
-    .from("habit_registry")
-    .update({
-      name: name.trim(),
-      emoji: emoji.trim() || null,
-      category: category.trim() || null,
-      icon_key: iconKey || null,
-    })
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .select("id")
-    .single();
-  if (error) throw new Error(error.message);
-  revalidatePath("/habits");
-}
 
 export default async function HabitsPage() {
   const today = todayString();
