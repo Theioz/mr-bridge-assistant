@@ -158,7 +158,8 @@ The MCP and the committed `smoke/` suite are independent:
 
 [`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) runs the whole suite on every PR that
 touches `web/**` or `supabase/**`, with the same `smoke:up` and `smoke` commands as above. The live app
-and database are tailnet-only and are never contacted, and the job needs no secrets. Because it builds
+and database are tailnet-only and are never contacted, and the job needs no secrets. The suite is split
+over two parallel jobs, each with its own database; `smoke` is the check that sums them up. Because it builds
 the database from `supabase/migrations/`, it also proves that those files still work from empty, and
 [`supabase/invariants.sql`](../supabase/invariants.sql) then checks the result against the schema's
 security rules.
@@ -166,7 +167,7 @@ security rules.
 The Lighthouse sweep runs only when the workflow is started by hand with `perf` ticked.
 
 On failure the job uploads `smoke/test-results/`, `smoke/playwright-report/` and `smoke/perf-report/`
-as an artifact, kept for 14 days.
+as an artifact per half, kept for 14 days.
 
 ## Troubleshooting
 
