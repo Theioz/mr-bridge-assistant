@@ -9,6 +9,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
+- **Every known npm advisory is cleared, and updates now arrive as PRs (#799).** `npm audit` listed 54
+  affected packages, 16 of them production dependencies; it now lists none. All were updates within the
+  existing version ranges, so `package.json` is unchanged. Of the affected packages, only `zod` is
+  bundled into the running app. `.github/dependabot.yml` opens weekly npm and monthly GitHub Actions
+  PRs.
+
 - **Pushes can go to a self-hosted ntfy, and a dropped connection is retried.** Pushes carry
   weight, alcohol and recovery figures, and were hard-coded to public `ntfy.sh`, where the
   topic name is the only protection. `scripts/_push.py` and `/api/cron/audit-recipes` now read
