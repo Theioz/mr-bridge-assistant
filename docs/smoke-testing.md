@@ -12,7 +12,7 @@ smoke) and the multi-hour #323 pre-release verification.
   annotations in the HTML report without blocking. No axe rules are disabled.
 - `smoke/specs/gate-b.spec.ts` — responsive overflow, theme persistence,
   touch targets, print styles and nav smoke across 10 routes (`/dashboard`,
-  `/journal`, `/tasks`, `/habits`, `/meals`, `/fitness`, `/weekly`,
+  `/journal`, `/tasks`, `/habits`, `/meals`, `/meals/groceries`, `/fitness`, `/weekly`,
   `/notifications`, `/settings`, `/login`).
 - Plus targeted specs: `calendar-smoke`, `dashboard-hydration`, `export`,
   `login-signup-smoke`, `security-headers`, `tasks-mutation-errors`,

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { test, expect } from "../fixtures/auth";
 
 /** Writes that used to need the MCP tools from a laptop, done from a phone (#800). */
@@ -66,4 +67,91 @@ test("a waist measurement can be logged and corrected", async ({ signedInPage: p
   await waist.fill("34,2");
   await save.click();
   await expect(page.getByText(/^34\.2 in · /)).toBeVisible();
+});
+
+test("the grocery list can be ticked off, and a tick survives a reload", async ({
+  signedInPage: page,
+}) => {
+  await phone(page);
+  await page.goto("/meals");
+  await page.getByRole("link", { name: /Grocery list/ }).click();
+  // seed.sql plans a recipe that needs tomatoes and peas, and has only the peas.
+  const tomatoes = page.getByRole("checkbox", { name: /Tomatoes/ });
+  await expect(tomatoes).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Peas/ })).toHaveCount(0);
+  await expect(page.getByText("Already in the kitchen (1)")).toBeVisible();
+
+  await tomatoes.check();
+  await expect(page.getByText("All 1 ticked off")).toBeVisible();
+  await page.reload();
+  await expect(tomatoes).toBeChecked();
+  await tomatoes.uncheck();
+  await expect(page.getByText("1 of 1 left to buy")).toBeVisible();
+});
+
+async function logOneSet(page: Page, open: string, exercise: string) {
+  await phone(page);
+  await page.goto("/fitness");
+  await page.getByRole("button", { name: "This Week's Workouts" }).click();
+  await page.getByRole("button", { name: open }).click();
+  await page.getByLabel("Exercise", { exact: true }).fill(exercise);
+  await page.getByRole("button", { name: "Add exercise" }).click();
+  await page.getByLabel(`Weight for ${exercise} set 1`).fill("40");
+  await page.getByLabel(`Reps for ${exercise} set 1`).fill("8");
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith("/api/strength-sessions") && r.request().method() === "POST",
+  );
+  await page
+    .getByLabel(`Weight for ${exercise} set 1`)
+    .locator("xpath=..")
+    .getByRole("button", { name: /^Log set 1/ })
+    .click();
+  const response = await saved;
+  expect(response.status()).toBe(201);
+  // Read before the reload, which discards it.
+  const { session_id, set } = await response.json();
+  const { workout_plan_id } = response.request().postDataJSON();
+  // Kept by the server, not just this page.
+  await page.reload();
+  await page.getByRole("button", { name: "This Week's Workouts" }).click();
+  await expect(page.getByLabel(`Weight for ${exercise} set 2`)).toBeVisible();
+  return { session_id, set, workout_plan_id };
+}
+
+test("a session can be started on a day without a plan", async ({ signedInPage: page }) => {
+  // Only the throwaway database: this edits the plan seed.sql puts on today.
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  test.skip(!/\/\/(127\.0\.0\.1|localhost)[:/]/.test(url), "needs the throwaway stack");
+  const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const { data: plans, error } = await db
+    .from("workout_plans")
+    .update({ status: "cancelled" })
+    .eq("date", today)
+    .select("id");
+  expect(error).toBeNull();
+  expect(plans).toHaveLength(1);
+
+  let sessionId: string | undefined;
+  try {
+    const logged = await logOneSet(page, "Start a session", "Goblet squat");
+    sessionId = logged.session_id;
+    expect(logged.workout_plan_id).toBeNull();
+    await expect(page.getByText("End of workout")).toBeVisible();
+    // The cancelled plan was not the workout that was done.
+    const { data: plan } = await db.from("workout_plans").select("status").eq("id", plans![0].id);
+    expect(plan).toEqual([{ status: "cancelled" }]);
+  } finally {
+    if (sessionId) await db.from("strength_sessions").delete().eq("id", sessionId);
+    await db.from("workout_plans").update({ status: "planned" }).eq("id", plans![0].id);
+  }
+});
+
+test("an exercise the plan does not list can be logged beside it", async ({
+  signedInPage: page,
+}) => {
+  const { set } = await logOneSet(page, "Add an exercise", "Face pull");
+  // After the two the plan lists.
+  expect(set.exercise_order).toBe(2);
+  await page.request.delete(`/api/strength-sessions?set_id=${set.id}`);
 });

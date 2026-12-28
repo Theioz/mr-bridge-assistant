@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { InlineError } from "@/components/ui/inline-error";
 import { mutate } from "@/lib/mutate";
@@ -84,7 +85,12 @@ export function WeekPlan({
       <h2 className="font-heading font-semibold" style={headingStyle}>
         This week
       </h2>
-      <p style={summaryStyle}>{weekSummary(plannedCount, days.length, unplannedDays)}</p>
+      <p style={{ ...summaryStyle, marginBottom: 0 }}>
+        {weekSummary(plannedCount, days.length, unplannedDays)}
+      </p>
+      <Link href="/meals/groceries" style={groceriesStyle}>
+        Grocery list →
+      </Link>
 
       {days.map((date) => {
         const { label, isToday } = dayLabel(date, today);
@@ -231,6 +237,15 @@ const summaryStyle: React.CSSProperties = {
   fontSize: "var(--t-micro)",
   color: "var(--color-text-muted)",
   marginBottom: "var(--space-4)",
+};
+
+const groceriesStyle: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: 44,
+  marginBottom: "var(--space-2)",
+  fontSize: "var(--t-meta)",
+  color: "var(--accent-text)",
 };
 
 const dayBlockStyle: React.CSSProperties = {

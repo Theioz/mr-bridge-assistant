@@ -12,6 +12,7 @@ import type {
 import { todayString, addDays } from "@/lib/timezone";
 import type { WeightUnit } from "@/lib/units";
 import { InlineSetLogger } from "./inline-set-logger";
+import { UnplannedExercises } from "./unplanned-exercises";
 import { EndOfWorkoutRecap } from "./end-of-workout-recap";
 import { CollapsibleNote } from "@/components/ui/collapsible-note";
 
@@ -24,6 +25,8 @@ interface Props {
   cancelAction?: (date: string, reason?: string) => Promise<void>;
   prsByExercise?: Record<string, ExercisePR>;
   restTimerEnabled?: boolean;
+  /** Known exercise names, offered when logging one the plan does not list. */
+  exerciseNames: string[];
 }
 
 interface DaySlot {
@@ -443,6 +446,7 @@ export function WeeklyWorkoutPlan({
   cancelAction,
   prsByExercise,
   restTimerEnabled = true,
+  exerciseNames,
 }: Props) {
   const days = buildWeekDays(plans, completedDates);
   const todayDate = todayString();
@@ -485,6 +489,40 @@ export function WeeklyWorkoutPlan({
 
   if (days.length === 0) return null;
 
+  const todayPlan = days.find((d) => d.isToday)?.plan;
+  const activePlan = todayPlan?.status === "cancelled" ? undefined : todayPlan;
+  const planned = activePlan?.workout ?? [];
+  const plannedNames = new Set(planned.map((ex) => ex.exercise.toLowerCase()));
+  const unplannedExercises = (
+    <UnplannedExercises
+      date={todayDate}
+      workoutPlanId={activePlan?.id ?? null}
+      sets={todaySets.filter((s) => !plannedNames.has(s.exercise_name.toLowerCase()))}
+      firstOrder={planned.length}
+      suggestions={exerciseNames.filter((n) => !plannedNames.has(n.toLowerCase()))}
+      unit={weightUnit}
+      restTimerEnabled={restTimerEnabled}
+      openLabel={activePlan ? "Add an exercise" : "Start a session"}
+    />
+  );
+  // Today without a plan, or with a cancelled one.
+  const unplannedSession = (
+    <div style={{ padding: "0 0 var(--space-4) calc(32px + var(--space-3))" }}>
+      {unplannedExercises}
+      {todaySession && (
+        <EndOfWorkoutRecap
+          key={todaySession.id}
+          sessionId={todaySession.id}
+          performedOn={todayDate}
+          workoutPlanId={null}
+          initialPerceivedEffort={todaySession.perceived_effort ?? null}
+          initialNotes={todaySession.notes ?? null}
+          completedAt={todaySession.completed_at ?? null}
+        />
+      )}
+    </div>
+  );
+
   return (
     <section className="flex flex-col" style={{ gap: "var(--space-4)", minWidth: 0 }}>
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
@@ -517,44 +555,48 @@ export function WeeklyWorkoutPlan({
             return (
               <div
                 key={day.date}
-                className="flex items-center flex-wrap"
-                style={{
-                  minHeight: 44,
-                  padding: "var(--space-3) 0",
-                  borderTop: isFirst ? undefined : "1px solid var(--rule-soft)",
-                  gap: "var(--space-3)",
-                }}
+                style={{ borderTop: isFirst ? undefined : "1px solid var(--rule-soft)" }}
               >
-                <span
-                  className="tnum"
+                <div
+                  className="flex items-center flex-wrap"
                   style={{
-                    fontSize: "var(--t-micro)",
-                    fontWeight: 600,
-                    color: "var(--color-text-muted)",
-                    width: 32,
-                    flexShrink: 0,
-                    letterSpacing: "0.04em",
+                    minHeight: 44,
+                    padding: "var(--space-3) 0",
+                    gap: "var(--space-3)",
                   }}
                 >
-                  {day.label}
-                </span>
-                <span
-                  className="tnum"
-                  style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}
-                >
-                  {fmtShortDate(day.date)}
-                </span>
-                {day.isToday && <TodayPip />}
-                <span
-                  style={{
-                    marginLeft: "auto",
-                    fontSize: "var(--t-micro)",
-                    color: "var(--color-text-muted)",
-                    fontStyle: "italic",
-                  }}
-                >
-                  Rest
-                </span>
+                  <span
+                    className="tnum"
+                    style={{
+                      fontSize: "var(--t-micro)",
+                      fontWeight: 600,
+                      color: "var(--color-text-muted)",
+                      width: 32,
+                      flexShrink: 0,
+                      letterSpacing: "0.04em",
+                    }}
+                  >
+                    {day.label}
+                  </span>
+                  <span
+                    className="tnum"
+                    style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}
+                  >
+                    {fmtShortDate(day.date)}
+                  </span>
+                  {day.isToday && <TodayPip />}
+                  <span
+                    style={{
+                      marginLeft: "auto",
+                      fontSize: "var(--t-micro)",
+                      color: "var(--color-text-muted)",
+                      fontStyle: "italic",
+                    }}
+                  >
+                    {day.isToday && todaySets.length > 0 ? "Unplanned session" : "Rest"}
+                  </span>
+                </div>
+                {day.isToday && unplannedSession}
               </div>
             );
           }
@@ -566,62 +608,66 @@ export function WeeklyWorkoutPlan({
             return (
               <div
                 key={day.date}
-                className="flex items-center flex-wrap"
-                style={{
-                  minHeight: 44,
-                  padding: "var(--space-3) 0",
-                  borderTop: isFirst ? undefined : "1px solid var(--rule-soft)",
-                  gap: "var(--space-3)",
-                  opacity: 0.45,
-                }}
+                style={{ borderTop: isFirst ? undefined : "1px solid var(--rule-soft)" }}
               >
-                <span
-                  className="tnum"
+                <div
+                  className="flex items-center flex-wrap"
                   style={{
-                    fontSize: "var(--t-micro)",
-                    fontWeight: 600,
-                    color: "var(--color-text-muted)",
-                    width: 32,
-                    flexShrink: 0,
-                    letterSpacing: "0.04em",
+                    minHeight: 44,
+                    padding: "var(--space-3) 0",
+                    gap: "var(--space-3)",
+                    opacity: 0.45,
                   }}
                 >
-                  {day.label}
-                </span>
-                <span
-                  className="tnum"
-                  style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}
-                >
-                  {fmtShortDate(day.date)}
-                </span>
-                {day.plan.name && (
                   <span
+                    className="tnum"
                     style={{
-                      fontSize: "var(--t-body)",
+                      fontSize: "var(--t-micro)",
+                      fontWeight: 600,
                       color: "var(--color-text-muted)",
-                      flex: 1,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      textDecoration: "line-through",
+                      width: 32,
+                      flexShrink: 0,
+                      letterSpacing: "0.04em",
                     }}
                   >
-                    {day.plan.name}
+                    {day.label}
                   </span>
-                )}
-                {!day.plan.name && <span style={{ flex: 1 }} />}
-                <span
-                  style={{
-                    fontSize: "var(--t-micro)",
-                    color: "var(--color-text-faint)",
-                    background: "var(--rule-soft)",
-                    padding: "2px 6px",
-                    borderRadius: "var(--r-1)",
-                    flexShrink: 0,
-                  }}
-                >
-                  Cancelled
-                </span>
+                  <span
+                    className="tnum"
+                    style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}
+                  >
+                    {fmtShortDate(day.date)}
+                  </span>
+                  {day.plan.name && (
+                    <span
+                      style={{
+                        fontSize: "var(--t-body)",
+                        color: "var(--color-text-muted)",
+                        flex: 1,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        textDecoration: "line-through",
+                      }}
+                    >
+                      {day.plan.name}
+                    </span>
+                  )}
+                  {!day.plan.name && <span style={{ flex: 1 }} />}
+                  <span
+                    style={{
+                      fontSize: "var(--t-micro)",
+                      color: "var(--color-text-faint)",
+                      background: "var(--rule-soft)",
+                      padding: "2px 6px",
+                      borderRadius: "var(--r-1)",
+                      flexShrink: 0,
+                    }}
+                  >
+                    Cancelled
+                  </span>
+                </div>
+                {day.isToday && unplannedSession}
               </div>
             );
           }
@@ -740,6 +786,9 @@ export function WeeklyWorkoutPlan({
                         : undefined
                     }
                   />
+                  {day.isToday && (
+                    <div style={{ marginBottom: "var(--space-4)" }}>{unplannedExercises}</div>
+                  )}
                   <PhaseSection
                     label="Cool-down"
                     exercises={day.plan.cooldown}

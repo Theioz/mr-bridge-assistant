@@ -76,6 +76,7 @@ interface Props {
   exercisePRs: ExercisePR[];
   prCount: number;
   restTimerEnabled: boolean;
+  exerciseNames: string[];
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -117,6 +118,7 @@ export function FitnessClient({
   exercisePRs,
   prCount,
   restTimerEnabled,
+  exerciseNames,
 }: Props) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>("overview");
@@ -249,6 +251,7 @@ export function FitnessClient({
             cancelAction={cancelAction}
             prsByExercise={prsByExercise}
             restTimerEnabled={restTimerEnabled}
+            exerciseNames={exerciseNames}
           />
         </section>
       )}

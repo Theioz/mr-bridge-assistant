@@ -19,6 +19,7 @@ const ROUTES: Route[] = [
   { path: "/weekly", auth: "signed-in", settled: (p) => p.locator("h1").first() },
   { path: "/journal", auth: "signed-in", settled: (p) => p.locator("h1").first() },
   { path: "/meals", auth: "signed-in", settled: (p) => p.locator("h1").first() },
+  { path: "/meals/groceries", auth: "signed-in", settled: (p) => p.locator("h1").first() },
   { path: "/inventory", auth: "signed-in", settled: (p) => p.locator("h1").first() },
   { path: "/jobs", auth: "signed-in", settled: (p) => p.locator("h1").first() },
   { path: "/library", auth: "signed-in", settled: (p) => p.locator("h1").first() },
