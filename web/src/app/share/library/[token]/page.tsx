@@ -17,7 +17,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  backlog: "rgba(148,163,184,0.5)",
+  backlog: "#94a3b880",
   active: "#6366f1",
   paused: "#f59e0b",
   finished: "#22c55e",
@@ -40,7 +40,7 @@ function StatusBadge({ status }: { status: string }) {
         display: "inline-block",
         padding: "2px 9px",
         borderRadius: 999,
-        fontSize: 11,
+        fontSize: "var(--t-tiny)",
         fontWeight: 600,
         color: "#fff",
         background: STATUS_COLORS[status] ?? "#666",
@@ -65,7 +65,7 @@ function CoverThumb({ url, title }: { url: string | null; title: string }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 14,
+          fontSize: "var(--t-meta)",
           color: "#555",
         }}
       >
@@ -158,7 +158,7 @@ export default async function ShareLibraryPage({ params }: Props) {
       >
         <p
           style={{
-            fontSize: 12,
+            fontSize: "var(--t-micro)",
             color: "#555",
             marginBottom: 8,
             textTransform: "uppercase",
@@ -167,10 +167,10 @@ export default async function ShareLibraryPage({ params }: Props) {
         >
           Media Library
         </p>
-        <h1 style={{ fontSize: 28, fontWeight: 700, margin: "0 0 6px" }}>
+        <h1 style={{ fontSize: "var(--t-h1)", fontWeight: 700, margin: "0 0 6px" }}>
           {displayName ? `${displayName}'s Library` : "Library"}
         </h1>
-        <p style={{ fontSize: 14, color: "#888", margin: 0 }}>
+        <p style={{ fontSize: "var(--t-meta)", color: "#888", margin: 0 }}>
           {allItems.length} titles tracked
           {totalFinished > 0 && ` · ${totalFinished} finished`}
           {totalActive > 0 && ` · ${totalActive} active`}
@@ -199,8 +199,12 @@ export default async function ShareLibraryPage({ params }: Props) {
                   paddingBottom: 10,
                 }}
               >
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{MEDIA_LABELS[type]}</h2>
-                <span style={{ fontSize: 13, color: "#555" }}>{typeItems.length}</span>
+                <h2 style={{ fontSize: "var(--t-body)", fontWeight: 700, margin: 0 }}>
+                  {MEDIA_LABELS[type]}
+                </h2>
+                <span style={{ fontSize: "var(--t-micro)", color: "#555" }}>
+                  {typeItems.length}
+                </span>
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
@@ -224,7 +228,7 @@ export default async function ShareLibraryPage({ params }: Props) {
                         <p
                           style={{
                             margin: 0,
-                            fontSize: 14,
+                            fontSize: "var(--t-meta)",
                             fontWeight: 600,
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -234,7 +238,9 @@ export default async function ShareLibraryPage({ params }: Props) {
                           {item.title}
                         </p>
                         {(item.creator || item.release_date || playedOn) && (
-                          <p style={{ margin: "2px 0 0", fontSize: 12, color: "#777" }}>
+                          <p
+                            style={{ margin: "2px 0 0", fontSize: "var(--t-micro)", color: "#777" }}
+                          >
                             {item.creator}
                             {item.release_date
                               ? ` · ${(() => {
@@ -261,7 +267,13 @@ export default async function ShareLibraryPage({ params }: Props) {
                         style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}
                       >
                         {item.rating != null && (
-                          <span style={{ fontSize: 13, fontWeight: 700, color: "#6366f1" }}>
+                          <span
+                            style={{
+                              fontSize: "var(--t-micro)",
+                              fontWeight: 700,
+                              color: "#6366f1",
+                            }}
+                          >
                             {Number(item.rating).toFixed(1)}
                           </span>
                         )}
@@ -276,7 +288,9 @@ export default async function ShareLibraryPage({ params }: Props) {
         })}
 
         {allItems.length === 0 && (
-          <p style={{ marginTop: 60, textAlign: "center", color: "#555", fontSize: 14 }}>
+          <p
+            style={{ marginTop: 60, textAlign: "center", color: "#555", fontSize: "var(--t-meta)" }}
+          >
             No items in this library yet.
           </p>
         )}
@@ -288,7 +302,7 @@ export default async function ShareLibraryPage({ params }: Props) {
           borderTop: "1px solid #1a1a1a",
           padding: "20px 24px",
           textAlign: "center",
-          fontSize: 12,
+          fontSize: "var(--t-micro)",
           color: "#444",
         }}
       >

@@ -73,7 +73,7 @@ export const inputStyle = {
   border: "1px solid var(--rule)",
   color: "var(--color-text)",
   outline: "none",
-  fontSize: 16, // Prevents iOS auto-zoom on focus
+  fontSize: "var(--t-body)", // Prevents iOS auto-zoom on focus
   borderRadius: "var(--r-2)",
   padding: "var(--space-2) var(--space-3)",
   width: "100%",

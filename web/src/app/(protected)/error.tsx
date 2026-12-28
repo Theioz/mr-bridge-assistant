@@ -22,10 +22,13 @@ export default function ProtectedError({
         style={{ color: "var(--color-danger)", margin: "0 auto 12px" }}
         aria-hidden
       />
-      <h1 className="font-heading font-semibold" style={{ fontSize: 18, marginBottom: 8 }}>
+      <h1
+        className="font-heading font-semibold"
+        style={{ fontSize: "var(--t-h2)", marginBottom: 8 }}
+      >
         This page hit a snag
       </h1>
-      <p style={{ fontSize: 14, color: "var(--color-text-muted)", marginBottom: 20 }}>
+      <p style={{ fontSize: "var(--t-meta)", color: "var(--color-text-muted)", marginBottom: 20 }}>
         Try again, or head back to the dashboard.
       </p>
       <div className="flex items-center justify-center gap-2">
@@ -37,7 +40,7 @@ export default function ProtectedError({
             color: "var(--color-text-on-cta)",
             border: "none",
             padding: "10px 16px",
-            fontSize: 14,
+            fontSize: "var(--t-meta)",
             fontWeight: 500,
             cursor: "pointer",
           }}
@@ -52,7 +55,7 @@ export default function ProtectedError({
             background: "var(--color-surface-raised)",
             color: "var(--color-text)",
             padding: "10px 16px",
-            fontSize: 14,
+            fontSize: "var(--t-meta)",
             fontWeight: 500,
           }}
         >

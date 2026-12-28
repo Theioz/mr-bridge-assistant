@@ -475,7 +475,7 @@ const labelStyle: React.CSSProperties = {
 // 16px, not --t-micro: iOS Safari zooms the page on focus of any input under 16px (#688).
 const inputStyle: React.CSSProperties = {
   fontFamily: "var(--font-body), system-ui, sans-serif",
-  fontSize: 16,
+  fontSize: "var(--t-body)",
   color: "var(--color-text)",
   background: "var(--color-surface)",
   border: "1px solid var(--rule-soft)",

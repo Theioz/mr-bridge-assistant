@@ -19,7 +19,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
           background: "var(--color-primary)",
           color: "var(--color-text-on-cta)",
           padding: "10px 14px",
-          fontSize: 14,
+          fontSize: "var(--t-meta)",
           fontWeight: 500,
         }}
       >

@@ -80,7 +80,7 @@ export function RecentSessionsList({ sessions, unit }: Props) {
                   {s.notes && (
                     <p
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--t-tiny)",
                         color: "var(--color-text-faint)",
                         fontStyle: "italic",
                         marginTop: 2,
@@ -97,7 +97,7 @@ export function RecentSessionsList({ sessions, unit }: Props) {
                   <span
                     className="tnum"
                     style={{
-                      fontSize: 11,
+                      fontSize: "var(--t-tiny)",
                       color: "var(--color-text-muted)",
                     }}
                   >

@@ -109,7 +109,7 @@ export function UnplannedExercises({
             minWidth: 0,
             minHeight: 44,
             padding: "0 var(--space-3)",
-            fontSize: 16, // Prevents iOS auto-zoom on focus
+            fontSize: "var(--t-body)", // Prevents iOS auto-zoom on focus
             color: "var(--color-text)",
             background: "transparent",
             border: "1px solid var(--rule)",

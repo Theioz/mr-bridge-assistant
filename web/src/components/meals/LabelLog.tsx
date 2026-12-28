@@ -205,7 +205,7 @@ export function LabelLog({
 // 16px text and 44px targets: iOS zooms on focus under 16px (#688).
 const fieldStyle: React.CSSProperties = {
   fontFamily: "var(--font-body), system-ui, sans-serif",
-  fontSize: 16,
+  fontSize: "var(--t-body)",
   color: "var(--color-text)",
   background: "var(--color-surface)",
   border: "1px solid var(--rule-soft)",

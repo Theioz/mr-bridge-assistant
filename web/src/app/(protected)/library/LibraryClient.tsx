@@ -177,7 +177,7 @@ export default function LibraryClient({
               border: "1px solid var(--rule-soft)",
               borderRadius: 8,
               padding: "8px 14px",
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               fontWeight: 600,
               cursor: "pointer",
             }}
@@ -203,7 +203,7 @@ export default function LibraryClient({
               border: "none",
               borderRadius: 8,
               padding: "8px 14px",
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               fontWeight: 600,
               cursor: "pointer",
             }}
@@ -286,7 +286,7 @@ export default function LibraryClient({
           style={{
             padding: "16px 0",
             color: "var(--color-text-muted)",
-            fontSize: 14,
+            fontSize: "var(--t-meta)",
             textAlign: "center",
           }}
         >
@@ -297,7 +297,7 @@ export default function LibraryClient({
       {/* Empty state — no items in this tab at all */}
       {!tabLoading && tabTotal === 0 && (
         <div style={{ textAlign: "center", padding: "48px 0", color: "var(--color-text-muted)" }}>
-          <p style={{ fontSize: 15 }}>
+          <p style={{ fontSize: "var(--t-meta)" }}>
             Nothing in your library
             {activeTab !== "all"
               ? ` for ${TABS.find((t) => t.id === activeTab)?.label.toLowerCase()}`
@@ -318,7 +318,7 @@ export default function LibraryClient({
               border: "1px solid var(--rule-soft)",
               borderRadius: 8,
               padding: "8px 16px",
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               color: "var(--color-text)",
               cursor: "pointer",
             }}
@@ -331,14 +331,14 @@ export default function LibraryClient({
       {/* No filter results */}
       {!tabLoading && tabTotal > 0 && sortedDisplayedItems.length === 0 && hasFilter && (
         <div style={{ textAlign: "center", padding: "32px 0", color: "var(--color-text-muted)" }}>
-          <p style={{ fontSize: 14 }}>No items match the current filters.</p>
+          <p style={{ fontSize: "var(--t-meta)" }}>No items match the current filters.</p>
           <button
             onClick={clearFilters}
             style={{
               marginTop: 8,
               background: "none",
               border: "none",
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               color: "var(--accent-text)",
               cursor: "pointer",
               textDecoration: "underline",
@@ -398,7 +398,7 @@ export default function LibraryClient({
               border: "1px solid var(--rule-soft)",
               borderRadius: 8,
               padding: "10px 24px",
-              fontSize: 14,
+              fontSize: "var(--t-meta)",
               color: loadingMore ? "var(--color-text-muted)" : "var(--color-text)",
               cursor: loadingMore ? "not-allowed" : "pointer",
               opacity: loadingMore ? 0.7 : 1,

@@ -227,7 +227,7 @@ export default function CookItDialog({
                   width: 72,
                   padding: "var(--space-2)",
                   // 16px minimum, or iOS zooms the whole page on focus (#688).
-                  fontSize: "16px",
+                  fontSize: "var(--t-body)",
                   background: "var(--color-bg)",
                   color: "var(--color-text)",
                   border: "1px solid var(--color-border)",

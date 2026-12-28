@@ -10,7 +10,7 @@ const selectStyle = {
   border: "1px solid var(--rule-soft)",
   borderRadius: 8,
   padding: "7px 28px 7px 10px",
-  fontSize: 13,
+  fontSize: "var(--t-micro)",
   color: "var(--color-text)",
   cursor: "pointer",
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
@@ -99,7 +99,7 @@ export default function LibraryFilterBar({
               background: "none",
               border: "none",
               outline: "none",
-              fontSize: 13,
+              fontSize: "var(--t-micro)",
               color: "var(--color-text)",
               width: "100%",
             }}
@@ -228,7 +228,7 @@ export default function LibraryFilterBar({
                 border: "1px solid var(--color-cta-subtle-strong)",
                 borderRadius: 999,
                 padding: "3px 10px",
-                fontSize: 12,
+                fontSize: "var(--t-micro)",
                 color: "var(--accent-text)",
                 cursor: "pointer",
               }}
@@ -242,7 +242,7 @@ export default function LibraryFilterBar({
               style={{
                 background: "none",
                 border: "none",
-                fontSize: 12,
+                fontSize: "var(--t-micro)",
                 color: "var(--color-text-muted)",
                 cursor: "pointer",
                 textDecoration: "underline",

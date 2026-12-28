@@ -54,7 +54,7 @@ export default function JournalSearch({
           minHeight: 44,
           padding: "0 var(--space-3)",
           marginBottom: "var(--space-4)",
-          fontSize: 16, // Under 16px, a phone zooms in when the field is tapped.
+          fontSize: "var(--t-body)", // Under 16px, a phone zooms in when the field is tapped.
           color: "var(--color-text)",
           background: "transparent",
           border: "1px solid var(--rule)",

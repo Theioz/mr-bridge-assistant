@@ -25,10 +25,15 @@ export default function GlobalError({
           style={{ color: "var(--color-danger)", margin: "0 auto 16px" }}
           aria-hidden
         />
-        <h1 className="font-heading font-semibold" style={{ fontSize: 20, marginBottom: 8 }}>
+        <h1
+          className="font-heading font-semibold"
+          style={{ fontSize: "var(--t-h1)", marginBottom: 8 }}
+        >
           Something went wrong
         </h1>
-        <p style={{ fontSize: 14, color: "var(--color-text-muted)", marginBottom: 20 }}>
+        <p
+          style={{ fontSize: "var(--t-meta)", color: "var(--color-text-muted)", marginBottom: 20 }}
+        >
           An unexpected error interrupted this page. You can try again — if it keeps happening,
           reload or sign out and back in.
         </p>
@@ -40,7 +45,7 @@ export default function GlobalError({
             color: "var(--color-text-on-cta)",
             border: "none",
             padding: "10px 16px",
-            fontSize: 14,
+            fontSize: "var(--t-meta)",
             fontWeight: 500,
             cursor: "pointer",
           }}

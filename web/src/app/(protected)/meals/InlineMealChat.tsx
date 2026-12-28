@@ -53,7 +53,7 @@ const inputStyle = {
   border: "1px solid var(--color-border)",
   color: "var(--color-text)",
   outline: "none",
-  fontSize: 16,
+  fontSize: "var(--t-body)",
   borderRadius: 8,
   padding: "10px 12px",
   width: "100%",
@@ -230,7 +230,7 @@ export default function InlineMealChat({
         className="flex items-center justify-between px-4 py-2.5"
         style={{ borderBottom: "1px solid var(--color-border)" }}
       >
-        <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-text)" }}>
+        <span style={{ fontSize: "var(--t-micro)", fontWeight: 600, color: "var(--color-text)" }}>
           Mr. Bridge
         </span>
         <button
@@ -251,7 +251,13 @@ export default function InlineMealChat({
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3" style={{ minHeight: 140 }}>
         {messages.length === 0 && (
-          <p style={{ fontSize: 13, color: "var(--color-text-muted)", textAlign: "center" }}>
+          <p
+            style={{
+              fontSize: "var(--t-micro)",
+              color: "var(--color-text-muted)",
+              textAlign: "center",
+            }}
+          >
             Ask about your scan, or say &ldquo;log it&rdquo; to save.
           </p>
         )}
@@ -265,7 +271,7 @@ export default function InlineMealChat({
                 <div
                   className="rounded-2xl px-3 py-2"
                   style={{
-                    fontSize: 13,
+                    fontSize: "var(--t-micro)",
                     maxWidth: "85%",
                     background: m.role === "user" ? "var(--color-primary)" : "var(--color-bg)",
                     color: m.role === "user" ? "var(--color-text-on-cta)" : "var(--color-text)",
@@ -299,7 +305,7 @@ export default function InlineMealChat({
                 <div
                   className="flex items-center justify-between"
                   style={{
-                    fontSize: 12,
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text-muted)",
                     letterSpacing: "0.04em",
                     textTransform: "uppercase",
@@ -337,14 +343,18 @@ export default function InlineMealChat({
                     <div
                       key={idx}
                       className="flex items-baseline"
-                      style={{ gap: "var(--space-2)", fontSize: 13, color: "var(--color-text)" }}
+                      style={{
+                        gap: "var(--space-2)",
+                        fontSize: "var(--t-micro)",
+                        color: "var(--color-text)",
+                      }}
                     >
                       <span style={{ flex: 1, minWidth: 0, wordBreak: "break-word" }}>
                         {it.label}
                       </span>
                       <span
                         className="tnum"
-                        style={{ fontSize: 12, color: "var(--color-text-muted)" }}
+                        style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}
                       >
                         {Math.round(it.calories)} cal · P{Math.round(it.protein_g)} · C
                         {Math.round(it.carbs_g)} · F{Math.round(it.fat_g)}
@@ -355,7 +365,7 @@ export default function InlineMealChat({
                 <div
                   className="tnum"
                   style={{
-                    fontSize: 12,
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text)",
                     paddingTop: "var(--space-2)",
                     borderTop: "1px solid var(--color-border)",
@@ -384,7 +394,7 @@ export default function InlineMealChat({
                         border: "none",
                         borderRadius: 8,
                         padding: "8px 14px",
-                        fontSize: 13,
+                        fontSize: "var(--t-micro)",
                         fontWeight: 500,
                         cursor: "pointer",
                         flex: 1,
@@ -401,7 +411,7 @@ export default function InlineMealChat({
                         border: "1px solid var(--color-border)",
                         borderRadius: 8,
                         padding: "8px 14px",
-                        fontSize: 13,
+                        fontSize: "var(--t-micro)",
                         cursor: "pointer",
                       }}
                     >
@@ -412,7 +422,7 @@ export default function InlineMealChat({
                 {status === "logging" && (
                   <div
                     className="flex items-center"
-                    style={{ gap: 6, fontSize: 12, color: "var(--color-text-muted)" }}
+                    style={{ gap: 6, fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}
                   >
                     <Loader2 size={13} className="animate-spin" />
                     Logging…
@@ -442,7 +452,7 @@ export default function InlineMealChat({
           }}
           placeholder='Ask, or say "log it"…'
           disabled={isLoading}
-          style={{ ...inputStyle, flex: 1, fontSize: 14 }}
+          style={{ ...inputStyle, flex: 1, fontSize: "var(--t-meta)" }}
         />
         <button
           aria-label="Send"

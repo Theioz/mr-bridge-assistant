@@ -105,6 +105,46 @@ else
   FAIL=1
 fi
 
+# ── 6. No rgb()/hsl() colours outside globals.css ────────────────────────
+FUNC_HITS=$(grep -rnE '\b(rgb|hsl)a?\(' "$WEB_SRC" \
+  --include='*.tsx' --include='*.ts' --include='*.css' \
+  | grep -v 'globals\.css' \
+  || true)
+
+if [[ -n "$FUNC_HITS" ]]; then
+  echo "❌ Guard 6 FAILED: rgb()/hsl() colours used outside globals.css"
+  echo "$FUNC_HITS"
+  FAIL=1
+else
+  echo "✅ Guard 6 passed: no rgb()/hsl() colours outside globals.css"
+fi
+
+# ── 7. Font sizes come from the --t-* scale ──────────────────────────────
+# `em` is allowed: a unit sized relative to the number beside it.
+SIZE_HITS=$(grep -rnE "fontSize(:|=)[[:space:]]*[{\"'\`]*[0-9.]" "$WEB_SRC" \
+  --include='*.tsx' --include='*.ts' \
+  | grep -vE '[0-9]em"' \
+  || true)
+
+if [[ -n "$SIZE_HITS" ]]; then
+  echo "❌ Guard 7 FAILED: numeric fontSize (use var(--t-tiny) … var(--t-display))"
+  echo "$SIZE_HITS"
+  FAIL=1
+else
+  echo "✅ Guard 7 passed: every fontSize comes from the scale"
+fi
+
+# ── 8. Server actions live in lib/<area>/actions.ts ──────────────────────
+ACTION_HITS=$(grep -rnE "^[[:space:]]*[\"']use server[\"']" "$WEB_SRC" --include='*.tsx' || true)
+
+if [[ -n "$ACTION_HITS" ]]; then
+  echo "❌ Guard 8 FAILED: server action defined in a component or page"
+  echo "$ACTION_HITS"
+  FAIL=1
+else
+  echo "✅ Guard 8 passed: no server action in a component or page"
+fi
+
 if [[ "$FAIL" -ne 0 ]]; then
   echo ""
   echo "Token lint failed. Fix the violations above or update the allowlist in scripts/lint-tokens.sh."

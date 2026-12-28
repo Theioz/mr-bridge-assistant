@@ -2,67 +2,22 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
 import JournalTabs from "@/components/journal/journal-tabs";
 
 export const metadata: Metadata = {
   title: "Journal",
   description: "Guided journal entries and history.",
 };
-import type { JournalEntry, JournalResponses } from "@/lib/types";
+import type { JournalEntry } from "@/lib/types";
 import { todayString, daysAgoString } from "@/lib/timezone";
-import { allRows } from "@/lib/nutrition/meal-history";
-import { searchEntries } from "@/lib/journal/search";
 import {
   buildJournalPrompts,
   isGreaseTheGrooveSession,
   type JournalPromptContext,
 } from "@/lib/journal/prompts";
-
-async function saveJournalEntry(
-  date: string,
-  responses: JournalResponses,
-  freeWrite: string,
-): Promise<{ error?: string }> {
-  "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Unauthorized" };
-  const { error } = await supabase.from("journal_entries").upsert(
-    {
-      date,
-      user_id: user.id,
-      responses,
-      free_write: freeWrite.trim() || null,
-    },
-    { onConflict: "date,user_id" },
-  );
-  if (error) return { error: error.message };
-  revalidatePath("/journal");
-  return {};
-}
+import { saveJournalEntry, searchJournal } from "@/lib/journal/actions";
 
 /** Searches every entry, not only the month the page lists. */
-async function searchJournal(query: string): Promise<{ entries: JournalEntry[] }> {
-  "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
-  const all = await allRows((from, to) =>
-    supabase
-      .from("journal_entries")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false })
-      .range(from, to),
-  );
-  return { entries: searchEntries(all as JournalEntry[], query).slice(0, 100) };
-}
-
 /**
  * Gathers the day's signals and turns them into free-write suggestions.
  *

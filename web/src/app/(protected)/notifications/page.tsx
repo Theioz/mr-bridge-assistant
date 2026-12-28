@@ -2,10 +2,10 @@ export const dynamic = "force-dynamic";
 
 import { cache } from "react";
 import type { Metadata } from "next";
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import NotificationList from "@/components/notifications/notification-list";
 import { logError } from "@/lib/log";
+import { markAllAsReadAction } from "@/lib/notifications/actions";
 
 export const metadata: Metadata = {
   title: "Notifications",
@@ -20,27 +20,6 @@ export interface Notification {
   sent_at: string;
   read_at: string | null;
   isUnread: boolean;
-}
-
-async function markAllAsReadAction(): Promise<{ error?: string }> {
-  "use server";
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { error: "Unauthorized" };
-    const { error } = await supabase
-      .from("notifications")
-      .update({ read_at: new Date().toISOString() })
-      .eq("user_id", user.id)
-      .is("read_at", null);
-    if (error) return { error: error.message };
-    revalidatePath("/notifications");
-    return {};
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to mark read" };
-  }
 }
 
 // Extracted so the render body stays free of impure calls (Date.now, DB writes)

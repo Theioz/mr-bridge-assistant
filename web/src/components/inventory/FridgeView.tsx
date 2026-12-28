@@ -286,7 +286,7 @@ function Door({ door, items }: { door: (typeof DOORS)[number]; items: FridgeItem
                     <span
                       className="tnum"
                       style={{
-                        fontSize: 10,
+                        fontSize: "var(--t-tiny)",
                         color: "var(--color-text-faint)",
                         textAlign: "center",
                         marginTop: "auto",
@@ -295,7 +295,10 @@ function Door({ door, items }: { door: (typeof DOORS)[number]; items: FridgeItem
                       {qtyLabel(i)}
                     </span>
                     {f.days != null && f.kind === "urgent" && (
-                      <span className="tnum" style={{ fontSize: 10, color: "var(--color-danger)" }}>
+                      <span
+                        className="tnum"
+                        style={{ fontSize: "var(--t-tiny)", color: "var(--color-danger)" }}
+                      >
                         {daysText(f.days)}
                       </span>
                     )}

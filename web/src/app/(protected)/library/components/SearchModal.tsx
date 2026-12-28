@@ -127,7 +127,7 @@ export default function SearchModal({
     border: "1px solid var(--rule-soft)",
     borderRadius: 6,
     padding: "6px 10px",
-    fontSize: 13,
+    fontSize: "var(--t-micro)",
     background: "var(--color-bg-1)",
     color: "var(--color-text)",
     width: "100%",
@@ -135,7 +135,7 @@ export default function SearchModal({
   };
 
   const labelStyle = {
-    fontSize: 11,
+    fontSize: "var(--t-tiny)",
     color: "var(--color-text-muted)",
     fontWeight: 600 as const,
     textTransform: "uppercase" as const,
@@ -165,7 +165,7 @@ export default function SearchModal({
                 background: "transparent",
                 border: "none",
                 outline: "none",
-                fontSize: 15,
+                fontSize: "var(--t-meta)",
                 color: "var(--color-text)",
               }}
             />
@@ -181,14 +181,16 @@ export default function SearchModal({
                   padding: 20,
                   textAlign: "center",
                   color: "var(--color-text-muted)",
-                  fontSize: 14,
+                  fontSize: "var(--t-meta)",
                 }}
               >
                 Searching…
               </p>
             )}
             {!loading && error && (
-              <p style={{ padding: 20, color: "var(--color-danger)", fontSize: 14 }}>{error}</p>
+              <p style={{ padding: 20, color: "var(--color-danger)", fontSize: "var(--t-meta)" }}>
+                {error}
+              </p>
             )}
             {!loading && !error && results.length === 0 && query && (
               <p
@@ -196,7 +198,7 @@ export default function SearchModal({
                   padding: 20,
                   textAlign: "center",
                   color: "var(--color-text-muted)",
-                  fontSize: 14,
+                  fontSize: "var(--t-meta)",
                 }}
               >
                 No results for &ldquo;{query}&rdquo;
@@ -239,7 +241,7 @@ export default function SearchModal({
                       style={{
                         margin: 0,
                         fontWeight: 600,
-                        fontSize: 14,
+                        fontSize: "var(--t-meta)",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
@@ -250,7 +252,7 @@ export default function SearchModal({
                     <p
                       style={{
                         margin: "2px 0 0",
-                        fontSize: 12,
+                        fontSize: "var(--t-micro)",
                         color: "var(--color-text-muted)",
                       }}
                     >
@@ -258,7 +260,13 @@ export default function SearchModal({
                       {r.release_date ? ` · ${r.release_date.slice(0, 4)}` : ""}
                     </p>
                     {isDup && (
-                      <span style={{ fontSize: 11, color: "var(--accent-text)", fontWeight: 600 }}>
+                      <span
+                        style={{
+                          fontSize: "var(--t-tiny)",
+                          color: "var(--accent-text)",
+                          fontWeight: 600,
+                        }}
+                      >
                         Already in library
                       </span>
                     )}
@@ -271,7 +279,7 @@ export default function SearchModal({
                       border: "none",
                       borderRadius: 6,
                       padding: "6px 14px",
-                      fontSize: 13,
+                      fontSize: "var(--t-micro)",
                       fontWeight: 600,
                       cursor: "pointer",
                       flexShrink: 0,
@@ -303,7 +311,7 @@ export default function SearchModal({
                 background: "none",
                 border: "none",
                 color: "var(--color-text-muted)",
-                fontSize: 13,
+                fontSize: "var(--t-micro)",
                 cursor: "pointer",
                 textDecoration: "underline",
               }}
@@ -333,7 +341,7 @@ export default function SearchModal({
                 border: "none",
                 cursor: "pointer",
                 color: "var(--color-text-muted)",
-                fontSize: 13,
+                fontSize: "var(--t-micro)",
                 padding: 0,
                 display: "flex",
                 alignItems: "center",
@@ -342,7 +350,9 @@ export default function SearchModal({
             >
               ← Back
             </button>
-            <span style={{ fontSize: 14, fontWeight: 600, flex: 1, textAlign: "center" }}>
+            <span
+              style={{ fontSize: "var(--t-meta)", fontWeight: 600, flex: 1, textAlign: "center" }}
+            >
               Add to Library
             </span>
             <ModalClose />
@@ -370,9 +380,17 @@ export default function SearchModal({
                 />
               )}
               <div>
-                <p style={{ margin: 0, fontWeight: 700, fontSize: 15 }}>{selected.title}</p>
+                <p style={{ margin: 0, fontWeight: 700, fontSize: "var(--t-meta)" }}>
+                  {selected.title}
+                </p>
                 {selected.release_date && (
-                  <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--color-text-muted)" }}>
+                  <p
+                    style={{
+                      margin: "2px 0 0",
+                      fontSize: "var(--t-micro)",
+                      color: "var(--color-text-muted)",
+                    }}
+                  >
                     {selected.release_date.slice(0, 4)}
                   </p>
                 )}
@@ -387,7 +405,7 @@ export default function SearchModal({
                   border: "1px solid var(--color-cta-subtle-strong)",
                   borderRadius: 6,
                   padding: "10px 12px",
-                  fontSize: 13,
+                  fontSize: "var(--t-micro)",
                 }}
               >
                 <strong>Already in your library.</strong>{" "}
@@ -414,7 +432,7 @@ export default function SearchModal({
                         border: `1px solid ${active ? LIB_STATUS_COLORS[s] : "var(--rule-soft)"}`,
                         borderRadius: 999,
                         padding: "4px 12px",
-                        fontSize: 12,
+                        fontSize: "var(--t-micro)",
                         fontWeight: active ? 700 : 400,
                         cursor: "pointer",
                         background: active ? LIB_STATUS_COLORS[s] : "none",
@@ -432,10 +450,19 @@ export default function SearchModal({
             <div>
               <label style={labelStyle}>Rating</label>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 15, fontWeight: 600, minWidth: 36, textAlign: "right" }}>
+                <span
+                  style={{
+                    fontSize: "var(--t-meta)",
+                    fontWeight: 600,
+                    minWidth: 36,
+                    textAlign: "right",
+                  }}
+                >
                   {preRating ? Number(preRating).toFixed(1) : "—"}
                 </span>
-                <span style={{ fontSize: 13, color: "var(--color-text-muted)" }}>/ 10</span>
+                <span style={{ fontSize: "var(--t-micro)", color: "var(--color-text-muted)" }}>
+                  / 10
+                </span>
                 <input
                   type="range"
                   min={0}
@@ -449,7 +476,7 @@ export default function SearchModal({
                   type="button"
                   onClick={() => setPreRating("")}
                   style={{
-                    fontSize: 12,
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text-muted)",
                     background: "none",
                     border: "none",
@@ -464,7 +491,7 @@ export default function SearchModal({
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
-                  fontSize: 11,
+                  fontSize: "var(--t-tiny)",
                   color: "var(--color-text-muted)",
                   marginTop: 2,
                 }}
@@ -522,7 +549,7 @@ export default function SearchModal({
               <label style={labelStyle}>Session</label>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
                 <div>
-                  <label style={{ ...labelStyle, fontSize: 10 }}>Started</label>
+                  <label style={{ ...labelStyle, fontSize: "var(--t-tiny)" }}>Started</label>
                   <input
                     type="date"
                     value={preStarted}
@@ -531,7 +558,7 @@ export default function SearchModal({
                   />
                 </div>
                 <div>
-                  <label style={{ ...labelStyle, fontSize: 10 }}>Finished</label>
+                  <label style={{ ...labelStyle, fontSize: "var(--t-tiny)" }}>Finished</label>
                   <input
                     type="date"
                     value={preFinished}
@@ -563,7 +590,7 @@ export default function SearchModal({
                 border: "none",
                 borderRadius: 6,
                 padding: "10px",
-                fontSize: 14,
+                fontSize: "var(--t-meta)",
                 fontWeight: 600,
                 cursor: submitting ? "not-allowed" : "pointer",
                 opacity: submitting ? 0.6 : 1,

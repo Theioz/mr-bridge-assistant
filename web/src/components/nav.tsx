@@ -173,7 +173,7 @@ export default function Nav() {
                         color: "var(--color-text-on-cta)",
                         minWidth: 14,
                         height: 14,
-                        fontSize: 9,
+                        fontSize: "var(--t-tiny)",
                         fontWeight: 700,
                         padding: "0 3px",
                         lineHeight: 1,
@@ -245,7 +245,7 @@ export default function Nav() {
                 <Icon size={18} strokeWidth={active ? 2 : 1.5} />
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: "var(--t-tiny)",
                     fontWeight: active ? 600 : 400,
                     lineHeight: 1,
                     letterSpacing: "0.02em",
@@ -283,7 +283,7 @@ export default function Nav() {
             </span>
             <span
               style={{
-                fontSize: 10,
+                fontSize: "var(--t-tiny)",
                 fontWeight: moreIsActive ? 600 : 400,
                 lineHeight: 1,
                 letterSpacing: "0.02em",
@@ -377,7 +377,7 @@ export default function Nav() {
                           color: "var(--color-text-on-cta)",
                           minWidth: 14,
                           height: 14,
-                          fontSize: 9,
+                          fontSize: "var(--t-tiny)",
                           fontWeight: 700,
                           padding: "0 3px",
                           lineHeight: 1,

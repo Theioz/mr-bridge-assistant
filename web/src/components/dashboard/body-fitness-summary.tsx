@@ -133,7 +133,7 @@ function SummaryCell({
         className="tnum"
         style={{
           fontFamily: "var(--font-display), system-ui, sans-serif",
-          fontSize: "1.625rem",
+          fontSize: "var(--t-h1)",
           fontWeight: 400,
           letterSpacing: "-0.02em",
           color: "var(--color-text)",

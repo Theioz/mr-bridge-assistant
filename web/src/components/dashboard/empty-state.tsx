@@ -25,7 +25,7 @@ export default function EmptyState({
   return (
     <div
       className="flex items-center gap-2"
-      style={{ color, fontSize: 14, padding: `${paddingY}px 0` }}
+      style={{ color, fontSize: "var(--t-meta)", padding: `${paddingY}px 0` }}
       role={variant === "error" ? "status" : undefined}
     >
       <DisplayIcon size={16} aria-hidden />

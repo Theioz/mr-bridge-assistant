@@ -617,7 +617,7 @@ export default function HealthBreakdown({
               <p
                 className="tnum"
                 style={{
-                  fontSize: 11,
+                  fontSize: "var(--t-tiny)",
                   color: "var(--color-text-faint)",
                   marginTop: 2,
                   marginBottom: 0,

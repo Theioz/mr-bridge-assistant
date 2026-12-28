@@ -149,7 +149,7 @@ function ExerciseRow({
         {showPRChip && (
           <span
             style={{
-              fontSize: 10,
+              fontSize: "var(--t-tiny)",
               fontWeight: 600,
               color: "var(--accent-text)",
               lineHeight: 1,
@@ -160,7 +160,7 @@ function ExerciseRow({
         )}
         {(setsStr || repsStr || hasWeight) && (
           <>
-            <span style={{ fontSize: 11, color: "var(--color-text-faint)" }}>·</span>
+            <span style={{ fontSize: "var(--t-tiny)", color: "var(--color-text-faint)" }}>·</span>
             <span
               className="tnum"
               style={{
@@ -396,7 +396,7 @@ function PhaseSection({
     <div style={{ marginBottom: "var(--space-4)" }}>
       <div
         style={{
-          fontSize: 10,
+          fontSize: "var(--t-tiny)",
           fontWeight: 600,
           letterSpacing: "0.12em",
           textTransform: "uppercase",
@@ -837,7 +837,7 @@ function TodayPip() {
         display: "inline-flex",
         alignItems: "center",
         gap: 6,
-        fontSize: 10,
+        fontSize: "var(--t-tiny)",
         fontWeight: 600,
         letterSpacing: "0.14em",
         textTransform: "uppercase",
@@ -859,7 +859,7 @@ function TodayPip() {
 }
 
 const tagChipStyle: React.CSSProperties = {
-  fontSize: 9,
+  fontSize: "var(--t-tiny)",
   fontWeight: 700,
   letterSpacing: "0.03em",
   color: "var(--accent-text)",
@@ -878,7 +878,7 @@ const supersetContainerStyle: React.CSSProperties = {
 };
 
 const supersetChipStyle: React.CSSProperties = {
-  fontSize: 10,
+  fontSize: "var(--t-tiny)",
   fontWeight: 700,
   letterSpacing: "0.08em",
   textTransform: "uppercase",
@@ -892,7 +892,7 @@ const supersetRoundsStyle: React.CSSProperties = {
 };
 
 const supersetHintStyle: React.CSSProperties = {
-  fontSize: 10,
+  fontSize: "var(--t-tiny)",
   color: "var(--color-text-faint)",
   fontStyle: "italic",
 };

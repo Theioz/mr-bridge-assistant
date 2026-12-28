@@ -66,7 +66,7 @@ export default function TodayScoresStrip({ recovery, today }: Props) {
       <span
         className="tnum"
         style={{
-          fontSize: "2.75rem",
+          fontSize: "var(--t-score)",
           fontWeight: 400,
           letterSpacing: "-0.02em",
           color: scoreColor(recovery.readiness),
