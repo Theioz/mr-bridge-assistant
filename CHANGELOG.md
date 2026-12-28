@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
+- **The Android project's advisories are cleared.** Capacitor moves from 8.5.3 to 8.7.2, which drops or
+  updates the affected build tools (`tar`, `cross-spawn`, `minimatch`, `glob`, `uuid`). They run only
+  while building the APK. The next APK build picks up the new Capacitor; the installed app keeps working.
+
 - **Every known npm advisory is cleared, and updates now arrive as PRs (#799).** `npm audit` listed 54
   affected packages, 16 of them production dependencies; it now lists none. All were updates within the
   existing version ranges, so `package.json` is unchanged. Of the affected packages, only `zod` is
