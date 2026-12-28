@@ -16,6 +16,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   fixed: the light theme's green is darker, and the estimate note in Settings is no longer faded.
   TypeScript 7 waits: `typescript-eslint` and `eslint-config-next` do not support it yet.
 
+- **CI fails a migration that breaks the schema's security rules (#796).** The browser-test job already
+  replays every migration into an empty database. It now also runs `supabase/invariants.sql`: row-level
+  security on every table, nothing granted to `anon`, `security_invoker` on views, and a pinned
+  `search_path` on functions. The live database broke one rule, four trigger functions without a pinned
+  `search_path`; `20261228120000_pin_function_search_path.sql` fixes them.
+
 - **The Android project's advisories are cleared.** Capacitor moves from 8.5.3 to 8.7.2, which drops or
   updates the affected build tools (`tar`, `cross-spawn`, `minimatch`, `glob`, `uuid`). They run only
   while building the APK. The next APK build picks up the new Capacitor; the installed app keeps working.

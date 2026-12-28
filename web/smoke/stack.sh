@@ -62,6 +62,7 @@ up() {
       exit 1
     }
   done
+  sql postgres < "$REPO/supabase/invariants.sql"
   sql postgres -c "notify pgrst, 'reload schema'"
 
   local API_URL ANON_KEY SERVICE_ROLE_KEY email password user_id

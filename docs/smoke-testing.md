@@ -158,7 +158,9 @@ The MCP and the committed `smoke/` suite are independent:
 [`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) runs the whole suite on every PR that
 touches `web/**` or `supabase/**`, with the same `smoke:up` and `smoke` commands as above. The live app
 and database are tailnet-only and are never contacted, and the job needs no secrets. Because it builds
-the database from `supabase/migrations/`, it also proves that those files still work from empty.
+the database from `supabase/migrations/`, it also proves that those files still work from empty, and
+[`supabase/invariants.sql`](../supabase/invariants.sql) then checks the result against the schema's
+security rules.
 
 The Lighthouse sweep runs only when the workflow is started by hand with `perf` ticked.
 
@@ -170,6 +172,8 @@ as an artifact, kept for 14 days.
 - **`SMOKE_TEST_EMAIL is required for smoke tests`**: run `npm run smoke:up` first.
 - **`migration failed: <file>`**: the message above it is Postgres's own. Migrations run as `postgres`,
   or as `supabase_admin` when the file's header gives that command.
+- **`schema invariants broken`**: the lines under it name each table, view or function and the rule it
+  breaks. Fix it in the migration that caused it.
 - **Tests land on `/login` for no reason**: look for errors in
   `docker logs supabase_auth_mr-bridge-smoke`. An auth-server error on a page load shows a 503 retry page
   instead; `/login` means the auth server said there is no session.
