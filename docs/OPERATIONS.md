@@ -98,7 +98,7 @@ The host crontab is the source; `web/src/lib/status/jobs.json` is the in-repo re
 | 06:30 daily | Delete tasks completed more than 90 days ago | `scripts/purge_completed_tasks.py` |
 | every 6 h | Fail a heartbeat when a job or data source has gone stale | `scripts/check_stale_signals.py` |
 | Mon, Wed, Sat 20:00 local; Sun 18:00 local | Coach nudges: missed session, weekly planning | `scripts/coach_check.py` |
-| Mon 15:00 | Recipe-library audit; pushes only when findings changed | `GET /api/cron/audit-recipes` |
+| Mon 08:00 local | Recipe-library audit; pushes only when findings changed | `GET /api/cron/audit-recipes` |
 | Mon 09:00 local | Warn about recurring series about to run out | `scripts/check_series_expiring.py` |
 | Mon to Fri 10:30; hourly 12:30 to 17:30 | Job Scout: collect postings, then ingest the ranking agent's decisions | `scripts/job_scout.py collect` / `ingest` |
 | 03:30 daily | Database dump | the Supabase stack's backup script (deployment repo) |
