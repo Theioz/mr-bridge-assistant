@@ -811,13 +811,18 @@ body {
   /* Text fields are exempt: they span their row, so they are wide targets
      already, and a 44px floor on the always-visible "Add item…" field added a
      blank band under every task. */
-  .tasks-ui button,
-  .tasks-ui select,
-  .tasks-ui input[type="date"],
-  .tasks-ui input[type="number"],
-  .tasks-ui input[type="time"] {
-    min-width: 44px;
-    min-height: 44px;
+  #main-content
+    :is(
+      button,
+      select,
+      [role="tab"],
+      [role="button"],
+      input[type="date"],
+      input[type="number"],
+      input[type="time"]
+    ) {
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
 }
 
