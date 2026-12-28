@@ -4,6 +4,16 @@ import { test, expect } from "@playwright/test";
 // and the /reset-password page. Does not attempt real Supabase auth — tests
 // UI state, form validation, and mode toggling.
 
+// The browser fetches these without a session. A file missing from the proxy's public list
+// redirects to /login, and the installed app silently loses its icon.
+test("the web app manifest and its icons load signed out", async ({ request }) => {
+  const manifest = await request.get("/manifest.json", { maxRedirects: 0 });
+  expect(manifest.status()).toBe(200);
+  for (const { src } of (await manifest.json()).icons as { src: string }[]) {
+    expect((await request.get(src, { maxRedirects: 0 })).status(), src).toBe(200);
+  }
+});
+
 test.describe("Login page — mode switching", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/login");

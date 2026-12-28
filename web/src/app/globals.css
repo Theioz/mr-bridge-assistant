@@ -795,10 +795,11 @@ body {
   }
 }
 
-/* tasks/page.tsx (.tasks-ui): touch-only sizing for the tasks tree (#688).
+/* Touch-only sizing: text fields in the tasks tree (#688), tap areas on every page (#795).
    iOS force-zooms on focus when a control's font-size is under 16px, and the
    tree sets --t-micro (13px) inline on every field — hence !important. Hit
    areas floor at 44x44 (WCAG 2.5.5); min-* grows the box, never the icon.
+   !important because many controls set a smaller minHeight inline.
    The row layout that makes room for them on a phone lives in task-item.tsx.
    Keyed on pointer, not width, so desktop at any window size is untouched and
    iPad is covered. Never fix the zoom with maximum-scale — that kills pinch-zoom. */
@@ -810,14 +811,20 @@ body {
   }
   /* Text fields are exempt: they span their row, so they are wide targets
      already, and a 44px floor on the always-visible "Add item…" field added a
-     blank band under every task. */
-  .tasks-ui button,
-  .tasks-ui select,
-  .tasks-ui input[type="date"],
-  .tasks-ui input[type="number"],
-  .tasks-ui input[type="time"] {
-    min-width: 44px;
-    min-height: 44px;
+     blank band under every task. Calendar events are exempt too: their height is
+     their duration, so a floor would lay a short event over the next one. */
+  #main-content
+    :is(
+      button:not(.calendar-event),
+      select,
+      [role="tab"],
+      [role="button"],
+      input[type="date"],
+      input[type="number"],
+      input[type="time"]
+    ) {
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
 }
 
