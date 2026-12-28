@@ -1,8 +1,53 @@
-export const USER_TZ: string = process.env.USER_TIMEZONE ?? "America/Los_Angeles";
+/** Where the owner lives. `USER_TIMEZONE` is a server variable, so the browser never has it. */
+export const HOME_TZ: string = process.env.USER_TIMEZONE || "America/Los_Angeles";
+
+/** The `profile` row that says where the owner is now. Written from Settings and the travel notice. */
+export const TIMEZONE_KEY = "timezone";
+
+// On globalThis because Next bundles each route separately, and a module variable is not shared.
+const shared = globalThis as typeof globalThis & { __mrbTimezone?: string };
+
+export function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return tz !== "";
+  } catch {
+    return false;
+  }
+}
+
+/** Server only. Empty or unknown means home. */
+export function setUserTz(tz: string | null | undefined): void {
+  shared.__mrbTimezone = tz && isTimeZone(tz) ? tz : undefined;
+}
+
+/**
+ * The zone "today" is counted in (#805). One per server process, like `USER_TIMEZONE` before it:
+ * the app has one owner. Loaded by `instrumentation.ts`, changed by `saveTimezone`. The browser
+ * reads the server's answer from `<html data-tz>`, so a page never disagrees with its own HTML.
+ */
+export function userTz(): string {
+  if (typeof document !== "undefined") return document.documentElement.dataset.tz || HOME_TZ;
+  return shared.__mrbTimezone ?? HOME_TZ;
+}
+
+/** The hour it is for the user, 0 to 23. */
+export function hourNow(tz = userTz(), now = new Date()): number {
+  return Number(
+    new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(
+      now,
+    ),
+  );
+}
 
 /** Returns today's date as YYYY-MM-DD in the user's timezone. */
-export function todayString(tz = USER_TZ): string {
+export function todayString(tz = userTz()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+}
+
+/** Today at 00:00 on the runtime's own clock, for counting whole days to or from a date. */
+export function todayDate(tz = userTz()): Date {
+  return new Date(`${todayString(tz)}T00:00:00`);
 }
 
 /**
@@ -35,7 +80,7 @@ export function localDateString(d: Date): string {
  * Returns the last N days as YYYY-MM-DD strings in the user's timezone,
  * oldest first (index 0 = N-1 days ago, last index = today).
  */
-export function getLastNDays(n: number, tz = USER_TZ): string[] {
+export function getLastNDays(n: number, tz = userTz()): string[] {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(Date.now() - (n - 1 - i) * 86_400_000);
     return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
@@ -43,18 +88,18 @@ export function getLastNDays(n: number, tz = USER_TZ): string[] {
 }
 
 /** Returns the last 7 days as YYYY-MM-DD strings in the user's timezone. */
-export function getLast7Days(tz = USER_TZ): string[] {
+export function getLast7Days(tz = userTz()): string[] {
   return getLastNDays(7, tz);
 }
 
 /** Returns a YYYY-MM-DD string for N days ago in the user's timezone. */
-export function daysAgoString(days: number, tz = USER_TZ): string {
+export function daysAgoString(days: number, tz = userTz()): string {
   const d = new Date(Date.now() - days * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
 }
 
 /** Returns a YYYY-MM-DD string for N days from now in the user's timezone. */
-export function daysAheadString(days: number, tz = USER_TZ): string {
+export function daysAheadString(days: number, tz = userTz()): string {
   const d = new Date(Date.now() + days * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
 }
@@ -63,7 +108,7 @@ export function daysAheadString(days: number, tz = USER_TZ): string {
  * Returns the next N days as YYYY-MM-DD strings in the user's timezone,
  * today first (index 0 = today, last index = N-1 days ahead).
  */
-export function getNextNDays(n: number, tz = USER_TZ): string[] {
+export function getNextNDays(n: number, tz = userTz()): string[] {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(Date.now() + i * 86_400_000);
     return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
@@ -91,7 +136,7 @@ function tzOffsetString(tz: string): string {
  * suitable for Google Calendar's timeMin.
  * e.g. "2026-04-10T00:00:00-07:00"
  */
-export function startOfTodayRFC3339(tz = USER_TZ): string {
+export function startOfTodayRFC3339(tz = userTz()): string {
   return `${todayString(tz)}T00:00:00${tzOffsetString(tz)}`;
 }
 
@@ -100,7 +145,7 @@ export function startOfTodayRFC3339(tz = USER_TZ): string {
  * suitable for Google Calendar's timeMax.
  * e.g. "2026-04-10T23:59:59-07:00"
  */
-export function endOfTodayRFC3339(tz = USER_TZ): string {
+export function endOfTodayRFC3339(tz = userTz()): string {
   return `${todayString(tz)}T23:59:59${tzOffsetString(tz)}`;
 }
 
@@ -109,7 +154,7 @@ export function endOfTodayRFC3339(tz = USER_TZ): string {
  * date must be a YYYY-MM-DD string.
  * e.g. startOfDayRFC3339("2026-04-14") → "2026-04-14T00:00:00-07:00"
  */
-export function startOfDayRFC3339(date: string, tz = USER_TZ): string {
+export function startOfDayRFC3339(date: string, tz = userTz()): string {
   return `${date}T00:00:00${tzOffsetString(tz)}`;
 }
 
@@ -117,7 +162,7 @@ export function startOfDayRFC3339(date: string, tz = USER_TZ): string {
  * Returns an RFC 3339 string for end-of-day of an arbitrary date in the user's timezone.
  * date must be a YYYY-MM-DD string.
  */
-export function endOfDayRFC3339(date: string, tz = USER_TZ): string {
+export function endOfDayRFC3339(date: string, tz = userTz()): string {
   return `${date}T23:59:59${tzOffsetString(tz)}`;
 }
 

@@ -1,6 +1,7 @@
 import { google } from "googleapis";
 import type { SupabaseClient } from "@/lib/supabase/types";
 import { getGoogleAuthClient } from "@/lib/google-auth";
+import { userTz } from "@/lib/timezone";
 import { ok, err, type OkResult, type ErrResult } from "@/lib/tools/_contract";
 
 interface RescheduleResult {
@@ -105,7 +106,7 @@ export async function rescheduleWorkout({
     return ok({ from_plan: cancelledSource, to_plan: newPlan, calendar_synced: false });
   }
 
-  const tz = process.env.USER_TIMEZONE ?? "America/Los_Angeles";
+  const tz = userTz();
 
   try {
     const auth = await getGoogleAuthClient({ db: supabase, userId });

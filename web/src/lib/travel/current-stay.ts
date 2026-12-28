@@ -8,7 +8,7 @@ import {
   startOfDayRFC3339,
   startOfTodayRFC3339,
   todayString,
-  USER_TZ,
+  userTz,
 } from "@/lib/timezone";
 import { sharedFor, type SharedStore } from "@/lib/shared-for";
 import { findCurrentStay, stayDays, type CalendarEventLike, type Stay } from "./stay";
@@ -60,7 +60,7 @@ function readStay(db: SupabaseClient, userId: string): Promise<Stay | null> {
 
 async function fetchStay(db: SupabaseClient, userId: string): Promise<Stay | null> {
   const events = await listEvents(db, userId, startOfTodayRFC3339(), endOfTodayRFC3339());
-  return findCurrentStay(events, todayString(), USER_TZ);
+  return findCurrentStay(events, todayString(), userTz());
 }
 
 /** Resolve to `fallback` on any failure or after `timeoutMs`, whichever comes first. */
@@ -104,7 +104,7 @@ export async function getStayDays(
   timeoutMs: number = 5000,
 ): Promise<string[]> {
   const work = listEvents(db, userId, startOfDayRFC3339(start), endOfDayRFC3339(end)).then(
-    (events) => stayDays(events, start, end, USER_TZ),
+    (events) => stayDays(events, start, end, userTz()),
   );
   return failSoft(work, [] as string[], timeoutMs);
 }

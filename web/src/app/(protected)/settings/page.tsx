@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { TimezoneSettings } from "@/components/settings/timezone-settings";
+import { HOME_TZ, TIMEZONE_KEY } from "@/lib/timezone";
 import { Suspense } from "react";
 import { profileMap } from "@/lib/profile-map";
 import type { Metadata } from "next";
@@ -36,6 +38,7 @@ import {
   removeEquipment,
   saveMetricPreferences,
   saveWorkoutPrefs,
+  saveTimezone,
   updateProfile,
 } from "@/lib/settings/actions";
 
@@ -130,8 +133,19 @@ async function SettingsContent({
   const values = profileMap(data);
 
   if (activeTab === "profile") {
+    const zones = Intl.supportedValuesOf("timeZone");
+    const zone = values[TIMEZONE_KEY] ?? "";
     return (
-      <ProfileForm values={values} updateAction={updateProfile} deleteAction={deleteProfile} />
+      <>
+        <ProfileForm values={values} updateAction={updateProfile} deleteAction={deleteProfile} />
+        <TimezoneSettings
+          current={zone}
+          home={HOME_TZ}
+          // A phone may name its zone in a way this list does not (Asia/Kolkata and Asia/Calcutta).
+          zones={!zone || zones.includes(zone) ? zones : [zone, ...zones]}
+          saveAction={saveTimezone}
+        />
+      </>
     );
   }
 

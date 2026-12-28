@@ -2,7 +2,7 @@ import { google } from "googleapis";
 import { NextResponse } from "next/server";
 import { getGoogleAuthClient, GoogleNotConnectedError } from "@/lib/google-auth";
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
-import { todayString, USER_TZ } from "@/lib/timezone";
+import { todayString, userTz } from "@/lib/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { logError } from "@/lib/log";
 
@@ -55,11 +55,11 @@ export async function GET() {
     const calendar = google.calendar({ version: "v3", auth });
 
     const today = todayString();
-    const offset = tzOffsetString(USER_TZ);
+    const offset = tzOffsetString(userTz());
     const timeMin = `${today}T00:00:00${offset}`;
 
     const lookaheadDate = new Date(Date.now() + 60 * 86_400_000);
-    const lookaheadStr = new Intl.DateTimeFormat("en-CA", { timeZone: USER_TZ }).format(
+    const lookaheadStr = new Intl.DateTimeFormat("en-CA", { timeZone: userTz() }).format(
       lookaheadDate,
     );
     const timeMax = `${lookaheadStr}T23:59:59${offset}`;
@@ -81,7 +81,7 @@ export async function GET() {
             // Birthdays are normally all-day (`start.date`, timezone-free), but a TIMED
             // "…'s Birthday" event falls back to `dateTime.slice(0, 10)` — which is only a
             // user-timezone date if Google answers in the user's timezone.
-            timeZone: USER_TZ,
+            timeZone: userTz(),
             singleEvents: true,
             orderBy: "startTime",
             maxResults: 50,

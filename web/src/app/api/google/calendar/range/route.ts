@@ -1,6 +1,6 @@
 import { google } from "googleapis";
 import { NextRequest, NextResponse } from "next/server";
-import { startOfDayRFC3339, endOfDayRFC3339, todayString, USER_TZ } from "@/lib/timezone";
+import { startOfDayRFC3339, endOfDayRFC3339, todayString, userTz } from "@/lib/timezone";
 import { getGoogleAuthClient, GoogleNotConnectedError } from "@/lib/google-auth";
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
 import { createClient } from "@/lib/supabase/server";
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
           // each CALENDAR's own default zone — Jason's "Formula 1" and "Family" calendars are
           // UTC, so their events come back as bare-Z instants and `start.slice(0, 10)` buckets
           // an evening Pacific event onto the next day.
-          timeZone: USER_TZ,
+          timeZone: userTz(),
           singleEvents: true,
           orderBy: "startTime",
           maxResults: 100,

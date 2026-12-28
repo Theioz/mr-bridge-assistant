@@ -79,21 +79,27 @@ docker exec supabase-db psql -U postgres -d postgres -c "NOTIFY pgrst, 'reload s
 
 ## Schedule
 
-All times are UTC and fixed, so local times shift by an hour with daylight saving. The host crontab is the source; `web/src/lib/status/jobs.json` is the in-repo registry that **Settings → Status** and `scripts/check_stale_signals.py` read.
+Times marked *local* are the owner's: the job is scheduled every hour and `scripts/at_local.py` runs it only at that hour, in the zone set in the app (`profile.timezone`, else `USER_TIMEZONE`). The rest are UTC and fixed, so their local time shifts by an hour with daylight saving. For example, with the gate outside the heartbeat so the monitor still hears once a day:
 
-| When (UTC) | What | Runs |
+```
+30 * * * * cd <repo> && SUPABASE_URL=http://localhost:8000 ./.venv/bin/python scripts/at_local.py 7 -- heartbeat mrb-morning-summary '<command>'
+```
+
+The host crontab is the source; `web/src/lib/status/jobs.json` is the in-repo registry that **Settings → Status** and `scripts/check_stale_signals.py` read.
+
+| When (UTC unless local) | What | Runs |
 |---|---|---|
-| 14:00 daily | Sync Oura, Google Health, Plex; purge notifications older than 30 days, and `sync_log` and `web_vitals` rows older than 90 | `GET /api/cron/sync` |
-| 14:30 daily | Morning summary push: weather, recovery, today's workout, planned meals, due tasks | `scripts/check_morning_summary.py` |
-| 00:00 and 16:00 daily | Task due and overdue reminders, deduplicated per task for 24 h | `scripts/check_task_due_alerts.py` |
-| 02:00 daily | Journal reminder, only if nothing was journaled today | `scripts/check_journal_reminder.py` |
-| 15:00 daily | Birthday reminders from Google Calendar | `scripts/check_birthday_notif.py` |
+| 07:00 local, daily | Sync Oura, Google Health, Plex; purge notifications older than 30 days, and `sync_log` and `web_vitals` rows older than 90 | `GET /api/cron/sync` |
+| 07:30 local, daily | Morning summary push: weather, recovery, today's workout, planned meals, due tasks | `scripts/check_morning_summary.py` |
+| 09:00 and 17:00 local, daily | Task due and overdue reminders, deduplicated per task for 24 h | `scripts/check_task_due_alerts.py` |
+| 19:00 local, daily | Journal reminder, only if nothing was journaled today | `scripts/check_journal_reminder.py` |
+| 08:00 local, daily | Birthday reminders from Google Calendar | `scripts/check_birthday_notif.py` |
 | 06:00 daily | Create the next occurrences of recurring tasks | `scripts/spawn_task_occurrences.py` |
 | 06:30 daily | Delete tasks completed more than 90 days ago | `scripts/purge_completed_tasks.py` |
 | every 6 h | Fail a heartbeat when a job or data source has gone stale | `scripts/check_stale_signals.py` |
-| Sun, Tue, Thu 03:00; Mon 01:00 | Coach nudges: missed session, weekly planning | `scripts/coach_check.py` |
-| Mon 15:00 | Recipe-library audit; pushes only when findings changed | `GET /api/cron/audit-recipes` |
-| Mon 16:00 | Warn about recurring series about to run out | `scripts/check_series_expiring.py` |
+| Mon, Wed, Sat 20:00 local; Sun 18:00 local | Coach nudges: missed session, weekly planning | `scripts/coach_check.py` |
+| Mon 08:00 local | Recipe-library audit; pushes only when findings changed | `GET /api/cron/audit-recipes` |
+| Mon 09:00 local | Warn about recurring series about to run out | `scripts/check_series_expiring.py` |
 | Mon to Fri 10:30; hourly 12:30 to 17:30 | Job Scout: collect postings, then ingest the ranking agent's decisions | `scripts/job_scout.py collect` / `ingest` |
 | 03:30 daily | Database dump | the Supabase stack's backup script (deployment repo) |
 
