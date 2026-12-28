@@ -117,6 +117,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **A failed save says so, everywhere, and keeps what you typed (#792).** Meal edits, quick-log,
+  recipe and suggestion logging, meal delete, calendar delete, and the library's save, share,
+  session, import, rating and delete actions closed the form or went quiet when the write failed.
+  They now go through one helper ([`lib/mutate.ts`](web/src/lib/mutate.ts)), which treats a server
+  error, a dropped connection and an expired session as failures, and show the reason in place.
+  A failed "Stop sharing" keeps showing the link, because the page is still public. The habit
+  server actions throw on a database error instead of ignoring it.
+  The undo toast now sits above the mobile tab bar rather than over it.
+
+- **Dashboard habit check-ins are saved again.** The dashboard upserted on `(habit_id, date)`, a
+  unique key dropped in migration `20260417000001`, so Postgres rejected every check-in made there
+  while the box still showed a tick. `/habits` was not affected.
+
+- **Dragging a library item to a new position is saved.** The change check compared each item with
+  whatever used to sit in its new slot, so an already-numbered list never sent an update.
+
 - **Oura sync no longer blanks the first day of its window.** `/sleep` and `/daily_activity`
   leave out the `start_date` day, while the `daily_*` score endpoints include it. So the
   window's first day came back with readiness but no sleep or steps, and the upsert

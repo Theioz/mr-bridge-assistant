@@ -11,6 +11,7 @@ import {
   type ResolvedRow,
 } from "@/lib/import/media-csv";
 import type { BacklogItem } from "@/lib/types";
+import { mutate } from "@/lib/mutate";
 
 // Rows per resolve request. Small enough that a chunk returns quickly and the progress
 // bar moves; large enough that a 500-row export is 20 requests, not 500.
@@ -122,20 +123,18 @@ export default function ImportModal({
   const commit = async () => {
     setStage("committing");
     setError("");
-    const res = await fetch("/api/backlog/import", {
+    const res = await mutate<CommitResult>("/api/backlog/import", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: selected.map((r) => r.item) }),
+      body: { items: selected.map((r) => r.item) },
+      failure: "Import failed",
     });
     if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? `Import failed (${res.status})`);
+      setError(res.error);
       setStage("preview");
       return;
     }
-    const data = (await res.json()) as CommitResult;
-    setResult(data);
-    onImported(data.inserted);
+    setResult(res.data);
+    onImported(res.data.inserted);
     setStage("done");
   };
 

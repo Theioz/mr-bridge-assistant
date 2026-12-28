@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { HabitRegistry, HabitLog } from "@/lib/types";
 import { getHabitIcon } from "@/lib/habit-icons";
+import { InlineError } from "@/components/ui/inline-error";
 import HabitIconPicker from "./habit-icon-picker";
 
 interface Props {
@@ -39,25 +40,35 @@ export default function HabitToggle({
   const [editIconKey, setEditIconKey] = useState(habit.icon_key ?? "target");
   const [editPending, startEditTransition] = useTransition();
 
+  // Fixed text: Next redacts a server action's own error message in production.
+  const [error, setError] = useState<string | null>(null);
+
   const completed = optimistic ?? false;
   const pending = isPending || archivePending || editPending;
 
   function handleToggle() {
     const next = !completed;
     setOptimistic(next);
+    setError(null);
     startTransition(async () => {
       try {
         await toggleAction(habit.id, date, next);
       } catch {
         setOptimistic(completed);
+        setError("Couldn't save that check-in — try again.");
       }
     });
   }
 
   function handleArchive() {
     if (!archiveAction) return;
+    setError(null);
     startArchiveTransition(async () => {
-      await archiveAction(habit.id);
+      try {
+        await archiveAction(habit.id);
+      } catch {
+        setError("Couldn't archive this habit — try again.");
+      }
     });
   }
 
@@ -116,10 +127,15 @@ export default function HabitToggle({
           <button
             disabled={!editName.trim() || editPending}
             onClick={() => {
+              setError(null);
               startEditTransition(async () => {
-                // `emoji` arg preserved for server-action compatibility.
-                await updateAction?.(habit.id, editName, "", editCategory, editIconKey);
-                setEditing(false);
+                try {
+                  // `emoji` arg preserved for server-action compatibility.
+                  await updateAction?.(habit.id, editName, "", editCategory, editIconKey);
+                  setEditing(false);
+                } catch {
+                  setError("Couldn't save this habit — try again.");
+                }
               });
             }}
             className="cursor-pointer disabled:opacity-40"
@@ -140,6 +156,7 @@ export default function HabitToggle({
               setEditName(habit.name);
               setEditCategory(habit.category ?? "");
               setEditIconKey(habit.icon_key ?? "target");
+              setError(null);
               setEditing(false);
             }}
             className="cursor-pointer hover-text-brighten"
@@ -284,6 +301,10 @@ export default function HabitToggle({
           )}
         </>
       )}
+      <InlineError
+        message={error}
+        style={{ gridColumn: "1 / -1", paddingBottom: "var(--space-2)" }}
+      />
     </div>
   );
 }

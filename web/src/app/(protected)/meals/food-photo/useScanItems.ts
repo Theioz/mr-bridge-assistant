@@ -34,6 +34,7 @@ export function useScanItems() {
   // ── Per-item re-estimation ────────────────────────────────────────────────
   async function reestimateItem(id: string, ingredients: string) {
     setReestimatingId(id);
+    setRescanError(null);
     const item = items.find((i) => i.id === id);
     try {
       const res = await fetch("/api/meals/estimate-macros", {
@@ -44,8 +45,9 @@ export function useScanItems() {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error ?? "Re-estimation failed");
       setItems((prev) => prev.map((it) => (it.id !== id ? it : applyEstimate(it, data))));
-    } catch {
-      // non-fatal — keep existing values
+    } catch (err) {
+      // Existing values stay — but say so, or unchanged macros read as a fresh estimate.
+      setRescanError({ id, msg: err instanceof Error ? err.message : "Re-estimation failed" });
     } finally {
       setReestimatingId(null);
     }

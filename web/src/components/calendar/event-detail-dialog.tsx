@@ -4,6 +4,8 @@ import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, MapPin, Calendar, Clock, Edit2, Trash2 } from "lucide-react";
 import type { CalendarRangeEvent } from "@/lib/calendar-types";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 
 interface EventDetailDialogProps {
   event: CalendarRangeEvent | null;
@@ -57,6 +59,8 @@ export default function EventDetailDialog({
 }: EventDetailDialogProps) {
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Keyed by event: this component stays mounted while the parent swaps the event under it.
+  const [error, setError] = useState<{ eventId: string; msg: string } | null>(null);
 
   if (!event) return null;
 
@@ -65,24 +69,28 @@ export default function EventDetailDialog({
       setConfirmDelete(true);
       return;
     }
+    const { eventId } = event!;
     setDeleting(true);
-    try {
-      await fetch(`/api/google/calendar/events/${event!.eventId}`, { method: "DELETE" });
-      onDeleted();
-      onOpenChange(false);
-    } catch {
-      // silently reset — user can retry
-    } finally {
-      setDeleting(false);
-      setConfirmDelete(false);
-    }
+    setError(null);
+    const res = await mutate(`/api/google/calendar/events/${eventId}`, {
+      method: "DELETE",
+      failure: "Couldn't delete that event",
+    });
+    setDeleting(false);
+    setConfirmDelete(false);
+    if (!res.ok) return setError({ eventId, msg: res.error });
+    onDeleted();
+    onOpenChange(false);
   }
 
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(v) => {
-        if (!v) setConfirmDelete(false);
+        if (!v) {
+          setConfirmDelete(false);
+          setError(null);
+        }
         onOpenChange(v);
       }}
     >
@@ -208,6 +216,11 @@ export default function EventDetailDialog({
               )}
             </div>
           </div>
+
+          <InlineError
+            message={error?.eventId === event.eventId ? error.msg : null}
+            style={{ padding: "0 var(--space-4) var(--space-3)" }}
+          />
 
           {/* Actions */}
           <div

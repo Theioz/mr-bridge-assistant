@@ -25,7 +25,7 @@ async function toggleHabit(habitId: string, date: string, completed: boolean) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return;
+  if (!user) throw new Error("Not signed in");
   if (completed) {
     const { error } = await supabase
       .from("habits")
@@ -54,21 +54,29 @@ async function addHabit(name: string, emoji: string, category: string, iconKey: 
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase.from("habit_registry").insert({
+  if (!user) throw new Error("Not signed in");
+  const { error } = await supabase.from("habit_registry").insert({
     user_id: user.id,
     name: name.trim(),
     emoji: emoji.trim() || null,
     category: category.trim() || null,
     icon_key: iconKey || null,
   });
+  if (error) throw new Error(error.message);
   revalidatePath("/habits");
 }
 
 async function archiveHabit(habitId: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("habit_registry").update({ active: false }).eq("id", habitId);
+  // .single() turns "matched no row" into an error; a bare update reports that as success.
+  const { error } = await supabase
+    .from("habit_registry")
+    .update({ active: false })
+    .eq("id", habitId)
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
   revalidatePath("/habits");
   revalidatePath("/dashboard");
 }
@@ -85,8 +93,8 @@ async function updateHabit(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase
+  if (!user) throw new Error("Not signed in");
+  const { error } = await supabase
     .from("habit_registry")
     .update({
       name: name.trim(),
@@ -95,7 +103,10 @@ async function updateHabit(
       icon_key: iconKey || null,
     })
     .eq("id", id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
   revalidatePath("/habits");
 }
 

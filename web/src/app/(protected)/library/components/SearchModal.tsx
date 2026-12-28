@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { Search, X } from "lucide-react";
 import type { BacklogItem, BacklogStatus, MediaType, MetadataSearchResult } from "@/lib/types";
+import { InlineError } from "@/components/ui/inline-error";
 import { STATUS_COLORS, type ImportExtras } from "../shared";
 
 // ── Search modal ──────────────────────────────────────────────────────────────
@@ -25,7 +26,7 @@ export default function SearchModal({
 }: {
   type: MediaType;
   onClose: () => void;
-  onImport: (result: MetadataSearchResult, extras: ImportExtras) => Promise<void>;
+  onImport: (result: MetadataSearchResult, extras: ImportExtras) => Promise<string | null>;
   existingItems: BacklogItem[];
 }) {
   const [query, setQuery] = useState("");
@@ -46,6 +47,7 @@ export default function SearchModal({
   const [preFinished, setPreFinished] = useState("");
   const [preNotes, setPreNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const existingMap = new Map(
     existingItems.filter((i) => i.external_id).map((i) => [i.external_id!, i.id]),
@@ -93,13 +95,15 @@ export default function SearchModal({
     setPreStarted("");
     setPreFinished("");
     setPreNotes("");
+    setSubmitError(null);
     setStep(2);
   };
 
   const submitPreAdd = async () => {
     if (!selected) return;
     setSubmitting(true);
-    await onImport(selected, {
+    setSubmitError(null);
+    const failure = await onImport(selected, {
       status: preStatus,
       rating: preRating ? parseFloat(preRating) : null,
       review: preReview || null,
@@ -115,6 +119,7 @@ export default function SearchModal({
           : null,
     });
     setSubmitting(false);
+    setSubmitError(failure);
   };
 
   const inputStyle = {
@@ -605,6 +610,7 @@ export default function SearchModal({
 
             {/* Submit */}
             <div style={{ padding: "12px 16px", borderTop: "1px solid var(--rule-soft)" }}>
+              <InlineError message={submitError} style={{ marginBottom: 8 }} />
               <button
                 disabled={submitting}
                 onClick={submitPreAdd}

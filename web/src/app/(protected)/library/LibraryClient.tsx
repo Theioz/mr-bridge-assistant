@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, LayoutGrid, List, Upload } from "lucide-react";
 import type { BacklogItem, MediaType, AllCounts } from "@/lib/types";
+import { InlineError } from "@/components/ui/inline-error";
 import ImportModal from "./ImportModal";
 import { TABS, type ViewMode } from "./shared";
 import { useLibraryItems } from "./useLibraryItems";
@@ -69,6 +70,7 @@ export default function LibraryClient({
     handleDragStart,
     handleDragOver,
     handleDrop,
+    reorderError,
     handleDeleteItem,
     clearFilters,
   } = useLibraryItems({ initialItems, initialCounts, searchMediaType });
@@ -335,6 +337,8 @@ export default function LibraryClient({
           </button>
         </div>
       )}
+
+      <InlineError message={reorderError} style={{ marginBottom: 8 }} />
 
       {/* Item list */}
       {!tabLoading && sortedDisplayedItems.length > 0 && (

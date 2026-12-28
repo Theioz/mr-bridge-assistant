@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { GripVertical, Trash2 } from "lucide-react";
 import type { BacklogItem } from "@/lib/types";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 import { MEDIA_LABELS, STATUS_COLORS, STATUS_LABELS, getGenres } from "../shared";
 
 function StatusBadge({ status }: { status: string }) {
@@ -86,6 +88,7 @@ export default function ItemRow({
   onDelete: (id: string) => void;
 }) {
   const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const genres = getGenres(item);
 
   const handleDelete = async (e: React.MouseEvent) => {
@@ -93,9 +96,14 @@ export default function ItemRow({
     e.stopPropagation();
     if (!confirm(`Remove "${item.title}" from your library?`)) return;
     setDeleting(true);
-    const res = await fetch(`/api/backlog/${item.id}`, { method: "DELETE" });
-    if (res.ok) onDelete(item.id);
-    else setDeleting(false);
+    setError(null);
+    const res = await mutate(`/api/backlog/${item.id}`, {
+      method: "DELETE",
+      failure: "Couldn't remove that",
+    });
+    if (res.ok) return onDelete(item.id);
+    setDeleting(false);
+    setError(res.error);
   };
 
   return (
@@ -115,6 +123,7 @@ export default function ItemRow({
       style={{
         display: "flex",
         alignItems: "center",
+        flexWrap: "wrap",
         gap: 10,
         padding: "10px 0",
         borderBottom: "1px solid var(--rule-soft)",
@@ -246,6 +255,7 @@ export default function ItemRow({
           <Trash2 size={14} />
         </button>
       </div>
+      <InlineError message={error} style={{ flexBasis: "100%" }} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { UndoToastProvider, useUndoToast } from "@/components/ui/undo-toast";
+import { mutate } from "@/lib/mutate";
 import { sumMacroTotals, type MacroGoals, type MacroTotals } from "@/lib/nutrition/daily-macros";
 import {
   ctaStyle,
@@ -113,27 +114,19 @@ function MealsClientInner({
 
   const commitDelete = useCallback(
     async (id: string) => {
-      try {
-        const res = await fetch("/api/meals/log", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
-        });
-        if (res.ok) {
-          // router.refresh() will replace todayMeals/pastMeals from the server,
-          // and the now-deleted row will be gone — clear the pending entry so
-          // displayedMacroTotals falls back to the SSR-computed value.
-          removeFromPending(id);
-          router.refresh();
-        } else {
-          // Server kept the row — restore it to the visible list.
-          removeFromPending(id);
-        }
-      } catch {
-        removeFromPending(id);
-      }
+      const res = await mutate("/api/meals/log", {
+        method: "DELETE",
+        body: { id },
+        failure: "Couldn't delete that meal, so it is back in the list",
+      });
+      // Either way the pending entry goes: on success router.refresh() drops the row from the
+      // server data and displayedMacroTotals falls back to the SSR value; on failure the server
+      // still has the row, so it reappears — and says why, or it looks like the tap was ignored.
+      removeFromPending(id);
+      if (res.ok) router.refresh();
+      else toast.showError(res.error);
     },
-    [router, removeFromPending],
+    [router, removeFromPending, toast],
   );
 
   const handleDelete = useCallback(

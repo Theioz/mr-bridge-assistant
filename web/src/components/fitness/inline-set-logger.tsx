@@ -162,6 +162,7 @@ export function InlineSetLogger({
   }
 
   async function removeSet(setId: string) {
+    setErr(null);
     setPending(true);
     try {
       const res = await fetch(`/api/strength-sessions?set_id=${encodeURIComponent(setId)}`, {
@@ -173,6 +174,8 @@ export function InlineSetLogger({
         return;
       }
       router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Network error");
     } finally {
       setPending(false);
     }

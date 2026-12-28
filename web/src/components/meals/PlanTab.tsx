@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Loader2 } from "lucide-react";
 import type { MacroGoals, MacroTotals } from "@/lib/nutrition/daily-macros";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 import { MEAL_TYPES, ctaStyle, inputStyle, type MealType } from "./meals-shared";
 
 interface Suggestion {
@@ -32,7 +34,7 @@ export function PlanTab({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [error, setError] = useState("");
   const [logStates, setLogStates] = useState<
-    Record<number, { open: boolean; mealType: MealType; logging: boolean }>
+    Record<number, { open: boolean; mealType: MealType; logging: boolean; error?: string | null }>
   >({});
 
   async function handleSuggest() {
@@ -76,39 +78,37 @@ export function PlanTab({
 
   function setLogState(
     i: number,
-    update: Partial<{ open: boolean; mealType: MealType; logging: boolean }>,
+    update: Partial<{ open: boolean; mealType: MealType; logging: boolean; error?: string | null }>,
   ) {
+    // Merge onto `prev`, not the render's copy: the call after an await would otherwise restore
+    // whatever the row held when the request started.
     setLogStates((prev) => ({
       ...prev,
-      [i]: { ...getLogState(i), ...update },
+      [i]: { ...(prev[i] ?? getLogState(i)), ...update },
     }));
   }
 
   async function handleLog(i: number, suggestion: Suggestion) {
     const state = getLogState(i);
-    setLogState(i, { logging: true });
-    try {
-      const body: Record<string, string | number> = {
-        meal_type: state.mealType,
-        notes: suggestion.name,
-        calories: suggestion.calories,
-        protein_g: suggestion.protein_g,
-        carbs_g: suggestion.carbs_g,
-        fat_g: suggestion.fat_g,
-      };
-      if (suggestion.recipeId) body.recipe_id = suggestion.recipeId;
+    const body: Record<string, string | number> = {
+      meal_type: state.mealType,
+      notes: suggestion.name,
+      calories: suggestion.calories,
+      protein_g: suggestion.protein_g,
+      carbs_g: suggestion.carbs_g,
+      fat_g: suggestion.fat_g,
+    };
+    if (suggestion.recipeId) body.recipe_id = suggestion.recipeId;
 
-      const res = await fetch("/api/meals/log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error("Failed to log meal");
-      setLogState(i, { open: false, logging: false });
-      router.refresh();
-    } catch {
-      setLogState(i, { logging: false });
-    }
+    setLogState(i, { logging: true, error: null });
+    const res = await mutate("/api/meals/log", {
+      method: "POST",
+      body,
+      failure: "Couldn't log that meal",
+    });
+    if (!res.ok) return setLogState(i, { logging: false, error: res.error });
+    setLogState(i, { open: false, logging: false });
+    router.refresh();
   }
 
   const remainingCal =
@@ -267,7 +267,7 @@ export function PlanTab({
                         {state.logging ? <Loader2 size={14} className="animate-spin" /> : "Log"}
                       </button>
                       <button
-                        onClick={() => setLogState(i, { open: false })}
+                        onClick={() => setLogState(i, { open: false, error: null })}
                         style={{
                           fontSize: "var(--t-micro)",
                           color: "var(--color-text-muted)",
@@ -279,6 +279,7 @@ export function PlanTab({
                       >
                         Cancel
                       </button>
+                      <InlineError message={state.error ?? null} style={{ flexBasis: "100%" }} />
                     </div>
                   ) : (
                     <button

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Share2, X, Trash2 } from "lucide-react";
 import type { BacklogItem, BacklogSession, BacklogStatus } from "@/lib/types";
 import { itemShareUrl } from "@/lib/share-url";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 
 const STATUSES: BacklogStatus[] = ["backlog", "active", "paused", "finished", "dropped"];
 
@@ -42,6 +44,7 @@ function SessionRow({
   onDelete: (id: string) => void;
 }) {
   const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fmt = (ts: string | null) => {
     if (!ts) return "—";
@@ -55,11 +58,14 @@ function SessionRow({
 
   const handleDelete = async () => {
     setDeleting(true);
-    const res = await fetch(`/api/backlog/${session.item_id}/sessions/${session.id}`, {
+    setError(null);
+    const res = await mutate(`/api/backlog/${session.item_id}/sessions/${session.id}`, {
       method: "DELETE",
+      failure: "Couldn't delete that session",
     });
-    if (res.ok) onDelete(session.id);
-    else setDeleting(false);
+    if (res.ok) return onDelete(session.id);
+    setDeleting(false);
+    setError(res.error);
   };
 
   return (
@@ -67,6 +73,7 @@ function SessionRow({
       style={{
         display: "flex",
         gap: 12,
+        flexWrap: "wrap",
         padding: "8px 0",
         borderBottom: "1px solid var(--rule-soft)",
         fontSize: 13,
@@ -99,6 +106,7 @@ function SessionRow({
       >
         <Trash2 size={13} />
       </button>
+      <InlineError message={error} style={{ flexBasis: "100%" }} />
     </div>
   );
 }
@@ -116,28 +124,23 @@ function AddSessionForm({
   const [finishedAt, setFinishedAt] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
     setSaving(true);
-    setError("");
-    const res = await fetch(`/api/backlog/${itemId}/sessions`, {
+    setError(null);
+    const res = await mutate<BacklogSession>(`/api/backlog/${itemId}/sessions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: {
         started_at: startedAt || null,
         finished_at: finishedAt || null,
         notes: notes || null,
-      }),
+      },
+      failure: "Couldn't log that session",
     });
     setSaving(false);
-    if (!res.ok) {
-      const d = await res.json();
-      setError(d.error ?? "Failed to add session");
-      return;
-    }
-    const session = await res.json();
-    onAdded(session as BacklogSession);
+    if (!res.ok) return setError(res.error);
+    onAdded(res.data);
     setStartedAt("");
     setFinishedAt("");
     setNotes("");
@@ -189,7 +192,7 @@ function AddSessionForm({
         onChange={(e) => setNotes(e.target.value)}
         style={{ ...inputStyle, width: "100%" }}
       />
-      {error && <p style={{ color: "var(--color-danger)", fontSize: 13 }}>{error}</p>}
+      <InlineError message={error} />
       <button
         disabled={saving}
         onClick={submit}
@@ -244,6 +247,9 @@ export default function LibraryDetailClient({
   );
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const parsedDraftRating =
     draftRating === "" || draftRating === "0" ? null : parseFloat(draftRating);
@@ -259,21 +265,22 @@ export default function LibraryDetailClient({
 
   const patch = async (fields: Partial<BacklogItem>) => {
     setSaving(true);
-    const res = await fetch(`/api/backlog/${item.id}`, {
+    setSaveError(null);
+    const res = await mutate<BacklogItem>(`/api/backlog/${item.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(fields),
+      body: fields,
+      failure: "Couldn't save your changes",
     });
     setSaving(false);
-    if (res.ok) {
-      const updated = (await res.json()) as BacklogItem;
-      setItem(updated);
-      setDraftStatus(updated.status);
-      setDraftRating(updated.rating != null ? String(updated.rating) : "0");
-      setDraftReview(updated.review ?? "");
-      setDraftPaidPrice(String((updated.metadata as Record<string, unknown>)?.paid_price ?? ""));
-      setDraftPlayedOn(String((updated.metadata as Record<string, unknown>)?.played_on ?? ""));
-    }
+    // Drafts are left alone on failure, so the Save bar stays up with the edits in it.
+    if (!res.ok) return setSaveError(res.error);
+    const updated = res.data;
+    setItem(updated);
+    setDraftStatus(updated.status);
+    setDraftRating(updated.rating != null ? String(updated.rating) : "0");
+    setDraftReview(updated.review ?? "");
+    setDraftPaidPrice(String((updated.metadata as Record<string, unknown>)?.paid_price ?? ""));
+    setDraftPlayedOn(String((updated.metadata as Record<string, unknown>)?.played_on ?? ""));
   };
 
   const saveChanges = async () => {
@@ -292,6 +299,7 @@ export default function LibraryDetailClient({
   };
 
   const revertChanges = () => {
+    setSaveError(null);
     setDraftStatus(item.status);
     setDraftRating(item.rating != null ? String(item.rating) : "0");
     setDraftReview(item.review ?? "");
@@ -300,20 +308,25 @@ export default function LibraryDetailClient({
   };
 
   const generateShare = async () => {
-    const res = await fetch(`/api/backlog/${item.id}/share`, { method: "POST" });
-    if (res.ok) {
-      // Built by the same itemShareUrl() on the server, so it matches the initial render.
-      const { share_url, share_token } = (await res.json()) as {
-        share_url: string;
-        share_token: string;
-      };
-      setShareUrl(share_url);
-      setItem((prev) => ({ ...prev, share_token }));
-    }
+    setShareError(null);
+    // Built by the same itemShareUrl() on the server, so it matches the initial render.
+    const res = await mutate<{ share_url: string; share_token: string }>(
+      `/api/backlog/${item.id}/share`,
+      { method: "POST", failure: "Couldn't create a share link" },
+    );
+    if (!res.ok) return setShareError(res.error);
+    setShareUrl(res.data.share_url);
+    setItem((prev) => ({ ...prev, share_token: res.data.share_token }));
   };
 
   const revokeShare = async () => {
-    await fetch(`/api/backlog/${item.id}/share`, { method: "DELETE" });
+    setShareError(null);
+    const res = await mutate(`/api/backlog/${item.id}/share`, {
+      method: "DELETE",
+      failure: "Couldn't stop sharing, so the link still works",
+    });
+    // Keep showing the link: hiding it would claim a public page is gone when it is not.
+    if (!res.ok) return setShareError(res.error);
     setShareUrl("");
     setItem((prev) => ({ ...prev, share_token: null }));
   };
@@ -328,7 +341,15 @@ export default function LibraryDetailClient({
   const deleteItem = async () => {
     if (!confirm(`Delete "${item.title}" from your library?`)) return;
     setDeleting(true);
-    await fetch(`/api/backlog/${item.id}`, { method: "DELETE" });
+    setDeleteError(null);
+    const res = await mutate(`/api/backlog/${item.id}`, {
+      method: "DELETE",
+      failure: "Couldn't delete this item",
+    });
+    if (!res.ok) {
+      setDeleting(false);
+      return setDeleteError(res.error);
+    }
     router.push("/library");
   };
 
@@ -430,6 +451,7 @@ export default function LibraryDetailClient({
             >
               <Trash2 size={12} /> {deleting ? "Deleting…" : "Delete"}
             </button>
+            <InlineError message={deleteError} style={{ marginTop: 6 }} />
           </div>
         </div>
       </div>
@@ -678,6 +700,7 @@ export default function LibraryDetailClient({
           >
             Revert
           </button>
+          <InlineError message={saveError} style={{ flex: 1, minWidth: 0 }} />
         </div>
       )}
 
@@ -784,6 +807,7 @@ export default function LibraryDetailClient({
             <Share2 size={15} /> Generate share link
           </button>
         )}
+        <InlineError message={shareError} style={{ marginTop: 8 }} />
       </section>
     </div>
   );

@@ -114,13 +114,14 @@ async function toggleHabit(habitId: string, date: string, completed: boolean) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase
-    .from("habits")
-    .upsert(
-      { user_id: user.id, habit_id: habitId, date, completed },
-      { onConflict: "habit_id,date" },
-    );
+  if (!user) throw new Error("Not signed in");
+  const { error } = await supabase.from("habits").upsert(
+    { user_id: user.id, habit_id: habitId, date, completed },
+    // Must name the table's actual unique key. The two-column key this used to name was dropped
+    // in 20260417000001, after which Postgres rejected every check-in made from here (#792).
+    { onConflict: "user_id,habit_id,date" },
+  );
+  if (error) throw new Error(error.message);
   revalidatePath("/dashboard");
   revalidatePath("/habits");
   revalidatePath("/weekly");
