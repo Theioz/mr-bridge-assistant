@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Dashboard",
-  description: "Daily check-in — food, workout, habits, health, schedule, tasks, markets.",
+  description: "Daily check-in — food, workout, habits, health, schedule, tasks.",
 };
 import { Suspense, type ComponentProps, type ReactNode } from "react";
 import { revalidatePath } from "next/cache";
@@ -27,8 +27,6 @@ import HabitsCheckin from "@/components/dashboard/habits-checkin";
 import UpcomingBirthdayWidget from "@/components/dashboard/upcoming-birthday";
 import ScheduleToday from "@/components/dashboard/schedule-today";
 import TasksSummary from "@/components/dashboard/tasks-summary";
-import { WatchlistWidget } from "@/components/dashboard/watchlist-widget";
-import { SportsCard } from "@/components/dashboard/sports-card";
 import { WindowSelector } from "@/components/ui/window-selector";
 import ReentryCard, { REENTRY_DISMISS_COOKIE } from "@/components/dashboard/reentry-card";
 import TravelNote from "@/components/dashboard/travel-note";
@@ -45,69 +43,7 @@ import { MEAL_PLAN_SELECT, pickNextPlannedMeal } from "@/lib/nutrition/next-meal
 import { getHandLoggingSignal } from "@/lib/reentry-query";
 import { getCurrentStay } from "@/lib/travel/current-stay";
 import { stayCity, type Stay } from "@/lib/travel/stay";
-import { syncStocks } from "@/lib/sync/stocks";
-import { syncSports, type SportsFavorite } from "@/lib/sync/sports";
-import type {
-  HabitLog,
-  HabitRegistry,
-  RecoveryMetrics,
-  Task,
-  StocksCache,
-  SportsCache,
-} from "@/lib/types";
-
-async function refreshStocks(): Promise<{ rateLimited: boolean }> {
-  "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { rateLimited: false };
-
-  const { data: profileRow } = await supabase
-    .from("profile")
-    .select("value")
-    .eq("user_id", user.id)
-    .eq("key", "stock_watchlist")
-    .single();
-
-  const tickers: string[] = profileRow?.value ? (JSON.parse(profileRow.value) as string[]) : [];
-
-  let rateLimited = false;
-  if (tickers.length > 0) {
-    const result = await syncStocks(supabase, user.id, tickers);
-    rateLimited = !!result.rateLimited;
-  }
-
-  revalidatePath("/dashboard");
-  return { rateLimited };
-}
-
-async function refreshSports() {
-  "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-
-  const { data: profileRow } = await supabase
-    .from("profile")
-    .select("value")
-    .eq("user_id", user.id)
-    .eq("key", "sports_favorites")
-    .single();
-
-  const favorites: SportsFavorite[] = profileRow?.value
-    ? (JSON.parse(profileRow.value) as SportsFavorite[])
-    : [];
-
-  if (favorites.length > 0) {
-    await syncSports(supabase, user.id, favorites);
-  }
-
-  revalidatePath("/dashboard");
-}
+import type { HabitLog, HabitRegistry, RecoveryMetrics, Task } from "@/lib/types";
 
 async function toggleHabit(habitId: string, date: string, completed: boolean) {
   "use server";
@@ -172,9 +108,6 @@ export default async function DashboardPage() {
     habitStreaksRes,
     profileRes,
     tasksRes,
-    stocksRes,
-    sportsRes,
-    sportsFavoritesRes,
     todayPlansRes,
     todayMealLogRes,
     todayWorkoutRes,
@@ -227,9 +160,6 @@ export default async function DashboardPage() {
       .is("parent_id", null)
       .eq("status", "active")
       .order("created_at", { ascending: false }),
-    supabase.from("stocks_cache").select("*").order("ticker", { ascending: true }),
-    supabase.from("sports_cache").select("*"),
-    supabase.from("profile").select("value").eq("key", "sports_favorites").maybeSingle(),
     // ── Today's food: today's plan rows (same shape KitchenPanel reads) and what's been logged.
     supabase.from("meal_plans").select(MEAL_PLAN_SELECT).eq("date", today),
     supabase
@@ -269,12 +199,6 @@ export default async function DashboardPage() {
       (({ high: 0, medium: 1, low: 2 })[a.priority ?? "low"] ?? 2) -
       ({ high: 0, medium: 1, low: 2 }[b.priority ?? "low"] ?? 2),
   );
-
-  const stocksRows = (stocksRes.data ?? []) as StocksCache[];
-  const sportsRows = (sportsRes.data ?? []) as SportsCache[];
-  const sportsFavorites: SportsFavorite[] = sportsFavoritesRes.data?.value
-    ? (JSON.parse(sportsFavoritesRes.data.value) as SportsFavorite[])
-    : [];
 
   const nameRows = (profileRes.data ?? []) as { key: string; value: string }[];
   const userName =
@@ -336,12 +260,7 @@ export default async function DashboardPage() {
     <div className="flex flex-col print:flex-col" style={{ gap: "var(--space-7)" }}>
       {/* ── Masthead: brand + date + window selector + refresh (desktop) ── */}
       <div className="print:order-1" data-reveal data-stagger="0">
-        <DashboardMasthead
-          dateStr={dateStr}
-          windowKey={windowKey}
-          refreshStocks={refreshStocks}
-          refreshSports={refreshSports}
-        />
+        <DashboardMasthead dateStr={dateStr} windowKey={windowKey} />
       </div>
 
       {/* ── Greeting ─────────────────────────────────────────────────── */}
@@ -448,7 +367,7 @@ export default async function DashboardPage() {
       {/* ── Schedule (+ birthday) + Tasks ────────────────────────────── */}
       <div
         className="grid grid-cols-1 lg:grid-cols-2 print:order-4"
-        style={rowStyle}
+        style={rowStyleLast}
         data-reveal
         data-stagger="5"
       >
@@ -457,31 +376,6 @@ export default async function DashboardPage() {
           <UpcomingBirthdayWidget />
         </div>
         <TasksSummary tasks={tasks} />
-      </div>
-
-      {/* ── Watchlist + Sports — last (last row, no trailing rule) ───── */}
-      <div
-        className="grid grid-cols-1 lg:grid-cols-2 print:order-8"
-        style={rowStyleLast}
-        data-reveal
-        data-stagger="6"
-      >
-        <WatchlistWidget
-          rows={stocksRows}
-          hasApiKey={!!process.env.POLYGON_API_KEY}
-          refreshAction={refreshStocks}
-        />
-        <SportsCard
-          rows={sportsRows}
-          favorites={sportsFavorites.map((f) => ({
-            team_id: f.team_id,
-            name: f.name,
-            league: f.league,
-            badge: f.badge,
-            color: f.color,
-          }))}
-          refreshAction={refreshSports}
-        />
       </div>
     </div>
   );

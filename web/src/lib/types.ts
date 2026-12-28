@@ -323,26 +323,6 @@ export interface StrengthSessionWithSets extends StrengthSession {
   sets: StrengthSessionSet[];
 }
 
-export interface StocksCache {
-  id: string;
-  user_id: string;
-  ticker: string;
-  price: number | null;
-  change_abs: number | null;
-  change_pct: number | null;
-  sparkline: { date: string; close: number }[] | null;
-  fetched_at: string;
-}
-
-export interface SportsCache {
-  id: string;
-  user_id: string;
-  team_id: string;
-  league: string;
-  data: import("./sync/sports/provider").SportsCacheData;
-  fetched_at: string;
-}
-
 // ── Backlog ──────────────────────────────────────────────────────────────────
 
 export type MediaType = "game" | "show" | "movie" | "book";

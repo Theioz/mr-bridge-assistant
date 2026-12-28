@@ -821,13 +821,6 @@ body {
   }
 }
 
-/* watchlist-widget.tsx: hide sparklines on narrow viewports */
-@media (max-width: 480px) {
-  .watchlist-spark {
-    display: none;
-  }
-}
-
 /* ─── /jobs database tables (components/jobs/*): Notion-style view, Mr. Bridge tokens ─────── */
 .jobs-viewbar {
   display: flex;

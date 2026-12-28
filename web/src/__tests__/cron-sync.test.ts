@@ -39,8 +39,6 @@ function deps(over: Partial<Record<keyof CronSyncDeps, unknown>> = {}) {
     syncOura: () => ({ ok: "oura" }),
     syncGoogleHealth: () => ({ ok: "google_health" }),
     syncPlex: () => ({ ok: "plex" }),
-    syncStocks: () => ({ ok: "stocks" }),
-    syncSports: () => ({ ok: "sports" }),
   };
   const d = Object.fromEntries(
     Object.entries({ ...base, ...over }).map(([k, impl]) => [
@@ -106,12 +104,7 @@ describe("cron params", () => {
 
 describe("runCronSync", () => {
   it("runs every configured source", async () => {
-    const db = new FakeSupabase({
-      profile: [
-        { user_id: OWNER, key: "stock_watchlist", value: '["AAPL"]' },
-        { user_id: OWNER, key: "sports_favorites", value: '[{"team_id":"1"}]' },
-      ],
-    });
+    const db = new FakeSupabase();
     const { deps: d, calls } = deps();
 
     const results = await run(db, d);
@@ -119,10 +112,7 @@ describe("runCronSync", () => {
     assert.deepEqual(results.oura, { usersSynced: 1, usersFailed: 0, errors: [] });
     assert.deepEqual(results.googleHealth, { usersSynced: 1, usersFailed: 0, errors: [] });
     assert.deepEqual(results.plex, { ok: "plex" });
-    assert.deepEqual(results.stocks, { ok: "stocks" });
-    assert.deepEqual(results.sports, { ok: "sports" });
     assert.deepEqual(calls.syncPlex, [[OWNER]]);
-    assert.deepEqual(calls.syncStocks, [[OWNER, ["AAPL"]]]);
     assert.deepEqual(calls.syncOura, [[OWNER]], "no days arg without a backfill");
   });
 
@@ -139,9 +129,7 @@ describe("runCronSync", () => {
   });
 
   it("reports a Plex failure without losing the other sources' results", async () => {
-    const db = new FakeSupabase({
-      profile: [{ user_id: OWNER, key: "stock_watchlist", value: '["AAPL"]' }],
-    });
+    const db = new FakeSupabase();
     const { deps: d } = deps({
       syncPlex: () => {
         throw new Error("Plex /identity returned 401");
@@ -153,8 +141,6 @@ describe("runCronSync", () => {
     assert.deepEqual(results.plex, { error: "Plex /identity returned 401" });
     assert.deepEqual(results.oura, { usersSynced: 1, usersFailed: 0, errors: [] });
     assert.deepEqual(results.googleHealth, { usersSynced: 1, usersFailed: 0, errors: [] });
-    assert.deepEqual(results.stocks, { ok: "stocks" });
-    assert.deepEqual(results.sports, { skipped: true, reason: "no favorites" });
   });
 
   it("isolates a failing user within a provider", async () => {

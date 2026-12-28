@@ -16,7 +16,7 @@ The app is a Next.js standalone build in one Docker container on a home server, 
 
 | Area | Route | What is there |
 |---|---|---|
-| Dashboard | `/dashboard` | A phone check-in: weather, today's food with a one-tap "Ate this" on the next planned meal, today's workout, habits, Oura recovery, calendar, active tasks, stock watchlist, sports. Re-entry mode after 3+ days with nothing logged; travel mode while a "Stay at ..." calendar event covers today |
+| Dashboard | `/dashboard` | A phone check-in: weather, today's food with a one-tap "Ate this" on the next planned meal, today's workout, habits, Oura recovery, calendar, active tasks. Re-entry mode after 3+ days with nothing logged; travel mode while a "Stay at ..." calendar event covers today |
 | Habits | `/habits` | Daily check-in, streaks, a rolling 7-day completion line, 90-day history |
 | Tasks | `/tasks` | Lists, subtasks, priorities and due dates; recurring series; one task can block another; completed tasks are kept 90 days, then deleted |
 | Fitness | `/fitness` | Body-composition and workout charts, the weekly workout plan, set-by-set strength logging with a rest timer, personal records, exercise technique notes |
@@ -28,12 +28,12 @@ The app is a Next.js standalone build in one Docker container on a home server, 
 | Library | `/library` | Games, shows, movies and books: status, sessions, rating, review; metadata from TMDB, IGDB, Open Library and Google Books; CSV import; optional Plex watch sync; read-only share links for one item or the whole library |
 | Jobs | `/jobs` | Job Scout: a daily report of new postings and a tracker table for roles being pursued |
 | Notifications | `/notifications` | The last 30 days of pushes, filtered by All / Today / Tasks / Training / Journal / Birthdays / System |
-| Settings | `/settings` | Profile and targets, integrations (Google, Google Health, Oura), equipment, watchlists, data export (JSON or CSV zip, excluding the encrypted OAuth tokens), and Status: every scheduled job with its last success |
+| Settings | `/settings` | Profile and targets, integrations (Google, Google Health, Oura), equipment, data export (JSON or CSV zip, excluding the encrypted OAuth tokens), and Status: every scheduled job with its last success |
 | Sign-in | `/login`, `/reset-password` | Email and password; password reset by email. Sign-up is disabled |
 
 Also:
 
-- **Claude Code (MCP).** `web/mcp/server.ts` exposes 51 tools to Claude Code or Claude Desktop: tasks and recurring series, habits, fitness and workouts, meals, cooks, the meal plan and grocery list, calendar, library, profile, equipment, stocks, sports, drink and body-measurement logging. It is a local stdio server, so it works on a laptop or desktop only; the web app is the phone client.
+- **Claude Code (MCP).** `web/mcp/server.ts` exposes 49 tools to Claude Code or Claude Desktop: tasks and recurring series, habits, fitness and workouts, meals, cooks, the meal plan and grocery list, calendar, library, profile, equipment, drink and body-measurement logging. It is a local stdio server, so it works on a laptop or desktop only; the web app is the phone client.
 - **Push notifications** through [ntfy.sh](https://ntfy.sh): a morning summary, task due-date reminders, a journal reminder, birthdays, coach nudges, a warning when a recurring series is about to run out, recipe-audit findings, and a weekly review nudge. Schedule: [docs/OPERATIONS.md](docs/OPERATIONS.md#schedule).
 - **Grocery flow.** `get_grocery_list` turns planned recipes into whole packs to buy, minus what is on hand; the `amazon-cart` skill fills an Amazon Fresh cart from that list and never checks out.
 - **Android shell.** `android/` is a Capacitor wrapper that opens the live app full screen; see [android/README.md](android/README.md).

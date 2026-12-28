@@ -5,16 +5,9 @@ import type { WindowKey } from "@/lib/window";
 type Props = {
   dateStr: string;
   windowKey: WindowKey;
-  refreshStocks: () => Promise<{ rateLimited: boolean }>;
-  refreshSports: () => Promise<void>;
 };
 
-export default function DashboardMasthead({
-  dateStr,
-  windowKey,
-  refreshStocks,
-  refreshSports,
-}: Props) {
+export default function DashboardMasthead({ dateStr, windowKey }: Props) {
   return (
     <header
       className="font-heading"
@@ -43,7 +36,7 @@ export default function DashboardMasthead({
           <WindowSelector current={windowKey} />
         </div>
         <div className="print:hidden">
-          <MastheadRefresh refreshStocks={refreshStocks} refreshSports={refreshSports} />
+          <MastheadRefresh />
         </div>
       </div>
     </header>

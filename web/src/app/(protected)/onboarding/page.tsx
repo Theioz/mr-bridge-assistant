@@ -6,7 +6,6 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { computeNutritionTargets } from "@/lib/nutrition/targets";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
-import type { SportsFavorite } from "@/lib/sync/sports";
 
 type NutritionTargets = {
   calories: number;
@@ -188,18 +187,6 @@ async function suggestNutritionTargets(
   });
 }
 
-async function saveWatchlist(tickers: string[]) {
-  "use server";
-  const user = await requireUser();
-  await saveRows(user.id, [{ key: "stock_watchlist", value: JSON.stringify(tickers) }]);
-}
-
-async function saveSportsFavorites(favorites: SportsFavorite[]) {
-  "use server";
-  const user = await requireUser();
-  await saveRows(user.id, [{ key: "sports_favorites", value: JSON.stringify(favorites) }]);
-}
-
 async function completeOnboarding() {
   "use server";
   const user = await requireUser();
@@ -239,8 +226,6 @@ export default async function OnboardingPage() {
         initialProteinTarget={v["protein_goal"] ?? ""}
         initialCarbTarget={v["carbs_goal"] ?? ""}
         initialFatTarget={v["fat_goal"] ?? ""}
-        initialWatchlist={JSON.parse(v["stock_watchlist"] ?? "[]") as string[]}
-        initialSportsFavorites={JSON.parse(v["sports_favorites"] ?? "[]") as SportsFavorite[]}
         saveNameAndLocationAction={saveNameAndLocation}
         saveBodyStatsAction={saveBodyStats}
         saveFocusAction={saveFocus}
@@ -248,8 +233,6 @@ export default async function OnboardingPage() {
         saveWorkoutPreferencesAction={saveWorkoutPreferences}
         saveNutritionTargetsAction={saveNutritionTargets}
         suggestNutritionTargetsAction={suggestNutritionTargets}
-        saveWatchlistAction={saveWatchlist}
-        saveSportsFavoritesAction={saveSportsFavorites}
         completeAction={completeOnboarding}
       />
     </div>
