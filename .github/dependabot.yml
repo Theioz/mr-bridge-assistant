@@ -17,6 +17,11 @@ updates:
       default-days: 7
     commit-message:
       prefix: chore
+    # TypeScript 7 has no JavaScript API, so typescript-eslint and eslint-config-next cap it below 6.1.
+    # Drop this rule once typescript-eslint works with 7 alone (typescript-eslint#13496).
+    ignore:
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
     # Minor and patch arrive as two PRs a week. Each major gets its own, to be read on its own.
     groups:
       production:
