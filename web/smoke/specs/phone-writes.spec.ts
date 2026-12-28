@@ -125,6 +125,8 @@ test("a session can be started on a day without a plan", async ({ signedInPage: 
   test.skip(!/\/\/(127\.0\.0\.1|localhost)[:/]/.test(url), "needs the throwaway stack");
   const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  // A session left by an earlier run is linked to the plan, and a set added to it completes the plan.
+  await db.from("strength_sessions").delete().eq("performed_on", today);
   const { data: plans, error } = await db
     .from("workout_plans")
     .update({ status: "cancelled" })

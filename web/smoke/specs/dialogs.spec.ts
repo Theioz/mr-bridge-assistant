@@ -43,6 +43,8 @@ test("every library dialog traps focus, closes on Escape and gives focus back", 
   await expectNoSeriousViolations(page);
   await page.keyboard.press("Escape");
   await expect(search).toHaveCount(0);
+  // The picker that led here is gone, so focus goes to what opened the picker.
+  await expect(add).toBeFocused();
 });
 
 test("arrow keys move along a tab bar", async ({ signedInPage: page }) => {

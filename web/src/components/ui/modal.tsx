@@ -4,6 +4,23 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+// The last thing outside any dialog that opened one.
+let lastOpener: HTMLElement | null = null;
+
+function rememberOpener(): HTMLElement | null {
+  const el = document.activeElement as HTMLElement | null;
+  if (el && el !== document.body && !el.closest('[role="dialog"]')) lastOpener = el;
+  return el;
+}
+
+/** Radix gives focus back to its own Trigger, and a dialog that opens by being mounted has none. */
+function returnFocus(opener: HTMLElement | null) {
+  // One dialog can lead to the next, which by now has the focus.
+  if (document.activeElement && document.activeElement !== document.body) return;
+  // Or it was opened from a dialog that has since gone.
+  (opener?.isConnected && opener !== document.body ? opener : lastOpener)?.focus();
+}
+
 /**
  * A dialog near the top of the screen. Mount it to open it. Escape and a click outside close it,
  * focus stays inside while it is open and goes back to where it was afterwards.
@@ -22,8 +39,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
-  // Radix gives focus back to its own Trigger, and a dialog that opens by being mounted has none.
-  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  const [opener] = useState(rememberOpener);
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -36,7 +52,7 @@ export function Modal({
           aria-describedby={undefined}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            opener?.focus();
+            returnFocus(opener);
           }}
           className="fixed z-50 flex flex-col"
           style={{
