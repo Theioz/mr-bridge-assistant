@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { UndoToastProvider, useUndoToast } from "@/components/ui/undo-toast";
 import { mutate } from "@/lib/mutate";
+import type { WindowKey } from "@/lib/window";
 import { sumMacroTotals, type MacroGoals, type MacroTotals } from "@/lib/nutrition/daily-macros";
 import {
   ctaStyle,
@@ -48,6 +49,11 @@ interface Props {
   macroGoals: MacroGoals;
   macroTotals: MacroTotals;
   macroTrends: DailyMacroTotals[];
+  /** The window Trends covers, shared with the other pages. */
+  windowKey: WindowKey;
+  /** How many days before today are listed, and how many the next step back lists. */
+  historyDays: number;
+  earlierHistoryDays: number | null;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -83,6 +89,9 @@ function MealsClientInner({
   macroGoals,
   macroTotals,
   macroTrends,
+  windowKey,
+  historyDays,
+  earlierHistoryDays,
 }: Props) {
   const router = useRouter();
   const toast = useUndoToast();
@@ -346,15 +355,20 @@ function MealsClientInner({
         <FoodPhotoAnalyzer onUnsavedItems={(count) => setUnsavedScanCount(count)} />
       )}
       {tab === "plan" && <PlanTab macroTotals={displayedMacroTotals} macroGoals={macroGoals} />}
-      {tab === "trends" && <TrendsTab macroTrends={macroTrends} macroGoals={macroGoals} />}
+      {tab === "trends" && (
+        <TrendsTab macroTrends={macroTrends} macroGoals={macroGoals} windowKey={windowKey} />
+      )}
 
       {/* Past meals — always visible below the tabs */}
-      {visiblePastMeals.length > 0 && (
+      {(visiblePastMeals.length > 0 || earlierHistoryDays !== null) && (
         <PastMeals
           pastMeals={visiblePastMeals}
           onDelete={handleDelete}
           onRelog={handleRelog}
           onAddToDay={handleAddToDay}
+          addableDays={pastDays}
+          days={historyDays}
+          earlierDays={earlierHistoryDays}
         />
       )}
     </div>

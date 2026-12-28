@@ -60,6 +60,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Waist trend, longer meal trends and older meals (#802).** Fitness charts the waist beside weight and body
+  fat, with its goal line, and the weekly scorecard shows the latest reading. Meal trends use the same 7-day
+  to 1-year window as the other pages; "30D" used to mean the last 30 days with a meal logged. "Show earlier
+  meals" goes back past the last six days.
+
 - **Shop and train from the phone (#803).** `/meals/groceries`, linked from the week plan, is the grocery list as
   a checklist: what to buy, what to check first, and what the kitchen has. Ticks stay on that device for the day.
   On a day with no workout, or a cancelled one, "Start a session" logs sets for any exercise. A planned
@@ -168,6 +173,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **A deploy shows on the next launch (#811).** The service worker could serve the previous build once after a
+  deploy. It cached only files the browser already caches, so it is gone; `sw.js` now clears the old caches and
+  removes itself. The installed app no longer locks to portrait, and Android gets a proper maskable icon.
+
 - **Two Oura syncs at once no longer break the connection (#816).** Oura's refresh token works once, and every
   sync spent one. The access token is now stored encrypted and reused until it nears expiry, exchanges take
   turns, and saving the new token is retried.
@@ -245,13 +254,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   and it did not fix them; the window-start fix does. Late steps data can now auto-complete
   the "10,000 Steps" habit up to 14 days back. As before, it never un-completes a day.
 
-### Removed
-
-- **The stocks watchlist and sports card are gone (#807).** Removed with their settings tab, setup step, nightly
-  sync, cache tables, API routes and two MCP tools (`get_stock_quote`, `get_sports_data`), so 49 tools remain.
-  `POLYGON_API_KEY` is no longer read. Apply `20261228200000_drop_stocks_and_sports.sql` **after** deploying.
-
 ### Changed
+
+- **Every check runs on every PR, so all of them can be required (#799).** Build, Lint and Unit tests lose their
+  path filters; the browser tests still skip a PR that touches neither the app nor the schema, and count as
+  passed. They now run as two parallel halves with shorter timeouts, so a run is quicker and a broken one
+  ends sooner. Workflows get a read-only token. The Python jobs' two packages are pinned, with monthly updates.
 
 - **Database queries are checked against the schema when the app compiles.** `npm run types` generates
   `web/src/lib/supabase/database.types.ts` from the migrations, and every Supabase client uses it. A
@@ -330,6 +338,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   stale terms, issue numbers from another repository, relative links and anchors, and real
   hostnames. The `docs` CI job runs when docs, `.claude/`, `scripts/`, `android/` or the env
   templates change.
+
+### Removed
+
+- **The stocks watchlist and sports card are gone (#807).** Removed with their settings tab, setup step, nightly
+  sync, cache tables, API routes and two MCP tools (`get_stock_quote`, `get_sports_data`), so 49 tools remain.
+  `POLYGON_API_KEY` is no longer read. Apply `20261228200000_drop_stocks_and_sports.sql` **after** deploying.
+
+- **Unused code (#810).** The sign-up form (sign-up is disabled on the auth server), the unrendered workout history
+  table, the personal-record backfill route, the in-app chat's leftover strict-mode flags and quota test, three
+  finished or uncalled scripts, an empty root `package-lock.json`, and the weekly review nudge workflow, which
+  GitHub had disabled for inactivity.
+
 
 ## [2.0.0] — 2026-10-12
 
@@ -2812,8 +2832,8 @@ attribute 'data'` and looked like a code failure / "no workouts this week" inste
 
 ### Fixed
 
-- **Strict mode disabled on all five mutating tools pending Anthropic compilation-limit investigation; schema tightenings kept (#343 rollback).** PR #359 enabled `strict: true` on five mutating tools (`create_calendar_event`, `update_calendar_event`, `assign_workout`, `update_workout_exercise`, `update_profile`) without first reproducing the full request path locally. Every chat request to Anthropic began failing with a 400, surfaced in the browser as the generic `Error — try again` banner on the first user message of every session. Local `npm run dev` would have caught it on the first turn; I skipped the smoke-start step from the plan, so the defect reached prod. Three distinct Anthropic strict-mode constraints surfaced in sequence as each one was addressed: (1) _every `object` schema must set `additionalProperties: false`_ — fixed by adding the flag at every level across the five strict tools; (2) _total optional parameters across all strict tools ≤ 24_ (we were at 32; `assign_workout`'s 3 × 4-optional-per-item exercise arrays alone contribute 12, plus 5 top-level optional = 17) — addressed by dropping `assign_workout` from the strict set, bringing the remaining four to 15 optional; (3) _"schema is too complex for compilation"_ — an undocumented ceiling that tripped even with the tightened four-tool set. Rather than iterate blind against a limit whose precise dimensions Anthropic doesn't document, all five `STRICT_TOOLS` flags are now `false` in [web/src/lib/tools/\_strict.ts](web/src/lib/tools/_strict.ts), which restores the chat to working state. The schema tightenings stay — `additionalProperties: false` on every object schema, full `items` property shapes on `assign_workout.warmup/workout/cooldown` (previously `items: { type: "object" }` with no properties), and `additionalProperties: false` on `update_workout_exercise.updates`. These are correctness improvements regardless of strict mode. The `#319` `{ ok, error? }` runtime contract, read-after-write verifications, and calendar pre-flight rules are all unaffected and remain the primary defence. #343 is reopened with full repro context and the three observed Anthropic constraints; the next attempt will test the compilation budget empirically against one strict tool at a time before re-enabling across the mutating surface.
-- **Chat reliability — `update_workout_exercise` error payload now cites real state, and five high-blast-radius mutating tools gate inputs at the provider boundary (#348, #343).** Two follow-ups on the #319 verified-success contract, shipped together. **#348:** the "not found" branch in [web/src/lib/tools/workouts.ts](web/src/lib/tools/workouts.ts) returned `Exercise "X" not found in warmup.` with no list of what _was_ in the plan — the same defence-gap #346/#347 closed for `log_habit`. Now it lists the phase's real exercise names and directs the model: `"Current warmup exercises: A, B, C. Suggest one of these, or propose adding a new exercise — do not invent names."` Zero extra queries (the phase array is already in scope from the row fetch above). In practice the system prompt saves us because Bridge pre-calls `get_workout_plan`; this is the second-layer guard for long turns, post-compaction turns, and direct "change X to Y" instructions that skip the pre-check. **#343:** AI SDK v6 added `strict: true` on `tool({ ... })` which rejects malformed input shapes at the provider boundary before `execute()` runs. Enabled on the five tools where a bad input shape would corrupt user data: `create_calendar_event` + `update_calendar_event` ([web/src/lib/tools/calendar.ts](web/src/lib/tools/calendar.ts)), `assign_workout` + `update_workout_exercise` ([web/src/lib/tools/workouts.ts](web/src/lib/tools/workouts.ts)), and `update_profile` ([web/src/lib/tools/profile.ts](web/src/lib/tools/profile.ts)). Read-only tools and low-blast-radius mutations (`log_habit`, `add_task`, `complete_task`, `log_meal_from_scan`) are deliberately excluded per the issue — measure before enabling. Per-tool toggles live in a single new config module [web/src/lib/tools/\_strict.ts](web/src/lib/tools/_strict.ts):
+- **Strict mode disabled on all five mutating tools pending Anthropic compilation-limit investigation; schema tightenings kept (#343 rollback).** PR #359 enabled `strict: true` on five mutating tools (`create_calendar_event`, `update_calendar_event`, `assign_workout`, `update_workout_exercise`, `update_profile`) without first reproducing the full request path locally. Every chat request to Anthropic began failing with a 400, surfaced in the browser as the generic `Error — try again` banner on the first user message of every session. Local `npm run dev` would have caught it on the first turn; I skipped the smoke-start step from the plan, so the defect reached prod. Three distinct Anthropic strict-mode constraints surfaced in sequence as each one was addressed: (1) _every `object` schema must set `additionalProperties: false`_ — fixed by adding the flag at every level across the five strict tools; (2) _total optional parameters across all strict tools ≤ 24_ (we were at 32; `assign_workout`'s 3 × 4-optional-per-item exercise arrays alone contribute 12, plus 5 top-level optional = 17) — addressed by dropping `assign_workout` from the strict set, bringing the remaining four to 15 optional; (3) _"schema is too complex for compilation"_ — an undocumented ceiling that tripped even with the tightened four-tool set. Rather than iterate blind against a limit whose precise dimensions Anthropic doesn't document, all five `STRICT_TOOLS` flags are now `false` in web/src/lib/tools/\_strict.ts, which restores the chat to working state. The schema tightenings stay — `additionalProperties: false` on every object schema, full `items` property shapes on `assign_workout.warmup/workout/cooldown` (previously `items: { type: "object" }` with no properties), and `additionalProperties: false` on `update_workout_exercise.updates`. These are correctness improvements regardless of strict mode. The `#319` `{ ok, error? }` runtime contract, read-after-write verifications, and calendar pre-flight rules are all unaffected and remain the primary defence. #343 is reopened with full repro context and the three observed Anthropic constraints; the next attempt will test the compilation budget empirically against one strict tool at a time before re-enabling across the mutating surface.
+- **Chat reliability — `update_workout_exercise` error payload now cites real state, and five high-blast-radius mutating tools gate inputs at the provider boundary (#348, #343).** Two follow-ups on the #319 verified-success contract, shipped together. **#348:** the "not found" branch in [web/src/lib/tools/workouts.ts](web/src/lib/tools/workouts.ts) returned `Exercise "X" not found in warmup.` with no list of what _was_ in the plan — the same defence-gap #346/#347 closed for `log_habit`. Now it lists the phase's real exercise names and directs the model: `"Current warmup exercises: A, B, C. Suggest one of these, or propose adding a new exercise — do not invent names."` Zero extra queries (the phase array is already in scope from the row fetch above). In practice the system prompt saves us because Bridge pre-calls `get_workout_plan`; this is the second-layer guard for long turns, post-compaction turns, and direct "change X to Y" instructions that skip the pre-check. **#343:** AI SDK v6 added `strict: true` on `tool({ ... })` which rejects malformed input shapes at the provider boundary before `execute()` runs. Enabled on the five tools where a bad input shape would corrupt user data: `create_calendar_event` + `update_calendar_event` ([web/src/lib/tools/calendar.ts](web/src/lib/tools/calendar.ts)), `assign_workout` + `update_workout_exercise` ([web/src/lib/tools/workouts.ts](web/src/lib/tools/workouts.ts)), and `update_profile` ([web/src/lib/tools/profile.ts](web/src/lib/tools/profile.ts)). Read-only tools and low-blast-radius mutations (`log_habit`, `add_task`, `complete_task`, `log_meal_from_scan`) are deliberately excluded per the issue — measure before enabling. Per-tool toggles live in a single new config module web/src/lib/tools/\_strict.ts:
   ```ts
   export const STRICT_TOOLS = {
     create_calendar_event: true,

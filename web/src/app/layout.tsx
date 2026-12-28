@@ -3,7 +3,6 @@ import { Mona_Sans, Hubot_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
-import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { AmbientBackground } from "@/components/ui/ambient-background";
 import { getServerThemePreference } from "@/lib/theme";
 
@@ -63,7 +62,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeProvider defaultTheme={themePref} nonce={nonce}>
           {children}
         </ThemeProvider>
-        <ServiceWorkerRegister />
       </body>
     </html>
   );

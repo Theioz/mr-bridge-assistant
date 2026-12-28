@@ -38,17 +38,21 @@ loadEnvFile(".env");
 // supplies all three. See docs/smoke-testing.md.
 export default defineConfig({
   testDir: "./smoke/specs",
-  timeout: 60_000,
-  expect: { timeout: 15_000 },
+  // The slowest test takes about 9 s in CI. A broken one should not take minutes to say so.
+  timeout: 40_000,
+  expect: { timeout: 10_000 },
   // The specs share one account: they save its theme, and signing out ends every session it has.
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Past this it is one cause, not many.
+  maxFailures: process.env.CI ? 5 : 0,
   reporter: [["list"], ["html", { open: "never", outputFolder: "smoke/playwright-report" }]],
   outputDir: "smoke/test-results",
   use: {
     baseURL: "http://localhost:3000",
+    actionTimeout: 10_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

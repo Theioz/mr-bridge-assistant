@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import Logo from "@/components/ui/logo";
 
-type Mode = "signin" | "signup" | "forgot";
+type Mode = "signin" | "forgot";
 type State = "idle" | "loading" | "error" | "pending";
 
 function ModeLink({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
@@ -35,7 +35,6 @@ function ModeLink({ onClick, children }: { onClick: () => void; children: React.
 function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [mode, setMode] = useState<Mode>("signin");
   const [state, setState] = useState<State>("idle");
@@ -53,7 +52,6 @@ function LoginForm() {
     setMode(next);
     setState("idle");
     setErrorMsg("");
-    setConfirmPassword("");
   }
 
   async function signIn(e: string, p: string) {
@@ -67,28 +65,6 @@ function LoginForm() {
     } else {
       router.refresh();
       router.push(redirectTo);
-    }
-  }
-
-  async function signUp(e: string, p: string) {
-    setState("loading");
-    setErrorMsg("");
-    const supabase = createClient();
-    const { data, error } = await supabase.auth.signUp({
-      email: e,
-      password: p,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-    if (error) {
-      setErrorMsg(error.message);
-      setState("error");
-    } else if (!data.session) {
-      setState("pending");
-    } else {
-      router.refresh();
-      router.push("/onboarding");
     }
   }
 
@@ -110,14 +86,7 @@ function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (mode === "signup") {
-      if (password !== confirmPassword) {
-        setErrorMsg("Passwords do not match.");
-        setState("error");
-        return;
-      }
-      await signUp(email, password);
-    } else if (mode === "forgot") {
+    if (mode === "forgot") {
       await sendResetEmail(email);
     } else {
       await signIn(email, password);
@@ -147,37 +116,18 @@ function LoginForm() {
 
   const emailInvalid = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const pwInvalid = !password.trim();
-  const confirmInvalid = mode === "signup" && confirmPassword !== password;
   const submitDisabled =
-    state === "loading" ||
-    state === "pending" ||
-    emailInvalid ||
-    (mode !== "forgot" && pwInvalid) ||
-    confirmInvalid;
+    state === "loading" || state === "pending" || emailInvalid || (mode !== "forgot" && pwInvalid);
 
   const disabledHint = emailInvalid
     ? "Enter a valid email"
     : mode !== "forgot" && pwInvalid
       ? "Enter your password"
-      : confirmInvalid
-        ? "Passwords must match"
-        : undefined;
+      : undefined;
 
-  const submitLabel =
-    state === "loading"
-      ? "…"
-      : mode === "signup"
-        ? "Create account"
-        : mode === "forgot"
-          ? "Send reset link"
-          : "Sign in";
+  const submitLabel = state === "loading" ? "…" : mode === "forgot" ? "Send reset link" : "Sign in";
 
-  const subtitle =
-    mode === "signup"
-      ? "Create your account"
-      : mode === "forgot"
-        ? "Reset your password"
-        : "Personal assistant";
+  const subtitle = mode === "forgot" ? "Reset your password" : "Personal assistant";
 
   return (
     <div
@@ -315,26 +265,6 @@ function LoginForm() {
             </div>
           )}
 
-          {mode === "signup" && (
-            <div>
-              <label htmlFor="confirm-password" style={labelStyle}>
-                Confirm password
-              </label>
-              <input
-                id="confirm-password"
-                type={showPassword ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                placeholder="••••••••"
-                aria-invalid={state === "error" && confirmInvalid}
-                aria-describedby={state === "error" ? "login-error" : undefined}
-                className="focus:outline-none input-focus-ring"
-                style={inputStyle}
-              />
-            </div>
-          )}
-
           {state === "pending" ? (
             <p
               role="status"
@@ -345,9 +275,7 @@ function LoginForm() {
                 margin: 0,
               }}
             >
-              {mode === "forgot"
-                ? `Check your inbox — we sent a reset link to ${email}.`
-                : `Check your inbox — we sent a confirmation link to ${email}.`}
+              {`Check your inbox — we sent a reset link to ${email}.`}
             </p>
           ) : state === "error" ? (
             <p
@@ -397,19 +325,7 @@ function LoginForm() {
             }}
           >
             {mode === "signin" && (
-              <>
-                <span>
-                  New here?{" "}
-                  <ModeLink onClick={() => switchMode("signup")}>Create an account</ModeLink>
-                </span>
-                <ModeLink onClick={() => switchMode("forgot")}>Forgot password?</ModeLink>
-              </>
-            )}
-            {mode === "signup" && (
-              <span>
-                Already have an account?{" "}
-                <ModeLink onClick={() => switchMode("signin")}>Sign in</ModeLink>
-              </span>
+              <ModeLink onClick={() => switchMode("forgot")}>Forgot password?</ModeLink>
             )}
             {mode === "forgot" && (
               <ModeLink onClick={() => switchMode("signin")}>Back to sign in</ModeLink>

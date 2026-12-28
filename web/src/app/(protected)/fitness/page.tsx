@@ -87,6 +87,7 @@ export default async function FitnessPage() {
         "weekly_active_cal_goal",
         "weight_goal_lbs",
         "body_fat_goal_pct",
+        "waist_goal_in",
         "weight_unit",
         "rest_timer_enabled",
       ]),
@@ -111,7 +112,7 @@ export default async function FitnessPage() {
       .select("date,waist_in")
       .not("waist_in", "is", null)
       .order("date", { ascending: false })
-      .limit(1),
+      .limit(400),
     supabase.from("exercises").select("name"),
   ]);
 
@@ -151,6 +152,7 @@ export default async function FitnessPage() {
   const weeklyActiveCalGoal = goals["weekly_active_cal_goal"] ?? null;
   const weightGoal = goals["weight_goal_lbs"] ?? null;
   const bodyFatGoal = goals["body_fat_goal_pct"] ?? null;
+  const waistGoal = goals["waist_goal_in"] ?? null;
 
   const latest = fitnessData[fitnessData.length - 1] ?? null;
   const latestRecovery = recoveryAll[recoveryAll.length - 1] ?? null;
@@ -166,7 +168,10 @@ export default async function FitnessPage() {
   const recentSessions = strengthSessions.slice(0, 10);
   const topExercises = rankExercisesByVolume(strengthSessions, 3);
 
-  const latestWaist = (waistRes.data?.[0] ?? null) as WaistReading | null;
+  // Newest first. The form shows the latest reading even when it is older than the window.
+  const waistReadings = (waistRes.data ?? []) as WaistReading[];
+  const latestWaist = waistReadings[0] ?? null;
+  const waistTrend = waistReadings.filter((w) => w.date >= daysAgoString(days - 1)).reverse();
   const exercisePRs = (exercisePRsRes.data ?? []) as ExercisePR[];
 
   // One spelling per exercise. Names already logged win over the catalog's, since records key on them.
@@ -228,6 +233,7 @@ export default async function FitnessPage() {
         recentSessions={recentSessions}
         fitnessData={fitnessData}
         latestWaist={latestWaist}
+        waistTrend={waistTrend}
         allWorkouts={allWorkouts}
         recoveryAll={recoveryAll}
         activeCalWindow={activeCalWindow}
@@ -238,11 +244,11 @@ export default async function FitnessPage() {
         weeklyActiveCalGoal={weeklyActiveCalGoal}
         weightGoal={weightGoal}
         bodyFatGoal={bodyFatGoal}
+        waistGoal={waistGoal}
         windowKey={windowKey}
         days={days}
         weekCount={weekCount}
         exercisePRs={exercisePRs}
-        prCount={exercisePRs.length}
         restTimerEnabled={restTimerEnabled}
         exerciseNames={exerciseNames}
       />

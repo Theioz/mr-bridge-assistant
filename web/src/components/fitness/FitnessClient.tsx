@@ -19,7 +19,6 @@ import dynamic from "next/dynamic";
 import { WeeklyWorkoutPlan } from "./weekly-workout-plan";
 import { RecentSessionsList } from "./recent-sessions-list";
 import { ExerciseSparkline } from "./exercise-sparkline";
-import { WorkoutHistoryTable } from "./workout-history-table";
 
 const ChartSkeleton = ({ height = 200 }: { height?: number }) => (
   <div
@@ -70,11 +69,13 @@ interface Props {
   weeklyActiveCalGoal: number | null;
   weightGoal: number | null;
   bodyFatGoal: number | null;
+  waistGoal: number | null;
+  /** Waist readings in the window, oldest first. */
+  waistTrend: WaistReading[];
   windowKey: WindowKey;
   days: number;
   weekCount: number;
   exercisePRs: ExercisePR[];
-  prCount: number;
   restTimerEnabled: boolean;
   exerciseNames: string[];
 }
@@ -112,11 +113,12 @@ export function FitnessClient({
   weeklyActiveCalGoal,
   weightGoal,
   bodyFatGoal,
+  waistGoal,
+  waistTrend,
   windowKey,
   days,
   weekCount: _weekCount,
   exercisePRs,
-  prCount,
   restTimerEnabled,
   exerciseNames,
 }: Props) {
@@ -127,17 +129,6 @@ export function FitnessClient({
   for (const pr of exercisePRs) {
     prsByExercise[pr.exercise_name.toLowerCase()] = pr;
   }
-
-  useEffect(() => {
-    if (prCount > 0) return;
-    fetch("/api/exercise-prs/backfill", { method: "POST" })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.ok && data.sessions_processed > 0) router.refresh();
-      })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const hasMissingDescriptions = weeklyPlans.some((p) =>
     [...p.warmup, ...p.workout, ...p.cooldown].some((ex) => !ex.description),
@@ -205,6 +196,8 @@ export function FitnessClient({
               windowKey={windowKey}
               weightGoal={weightGoal}
               bodyFatGoal={bodyFatGoal}
+              waist={waistTrend}
+              waistGoal={waistGoal}
             />
             <WaistLog latest={latestWaist} />
           </section>

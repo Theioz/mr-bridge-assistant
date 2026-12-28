@@ -4,7 +4,6 @@ import { google } from "googleapis";
 import { getGoogleAuthClient } from "@/lib/google-auth";
 import { todayString, daysAgoString, addDays } from "@/lib/timezone";
 import { ok, err } from "./_contract";
-import { STRICT_TOOLS } from "./_strict";
 import type { ToolContext } from "./_context";
 import { cancelWorkout } from "@/lib/fitness/cancel-workout";
 import { rescheduleWorkout } from "@/lib/fitness/reschedule-workout";
@@ -215,7 +214,6 @@ export function buildWorkoutTools({ supabase, userId }: ToolContext) {
           },
         },
       }),
-      strict: STRICT_TOOLS.assign_workout,
       execute: async ({
         date,
         name,
@@ -404,7 +402,6 @@ export function buildWorkoutTools({ supabase, userId }: ToolContext) {
           },
         },
       }),
-      strict: STRICT_TOOLS.update_workout_exercise,
       execute: async ({ date, phase, exercise_name, updates }) => {
         if (!userId) return err("Not authenticated");
 
