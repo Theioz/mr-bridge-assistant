@@ -1,9 +1,7 @@
 import type { SupabaseClient } from "@/lib/supabase/types";
 import type { syncOura } from "./oura";
 import type { syncGoogleHealth } from "./google-health";
-import type { syncStocks } from "./stocks";
 import type { syncPlex } from "./plex";
-import type { syncSports, SportsFavorite } from "./sports";
 import type { lastSyncAgeSecs } from "./log";
 import type { listConnectedUsers } from "../integrations/tokens";
 
@@ -23,8 +21,6 @@ export interface CronSyncDeps {
   syncOura: typeof syncOura;
   syncGoogleHealth: typeof syncGoogleHealth;
   syncPlex: typeof syncPlex;
-  syncStocks: typeof syncStocks;
-  syncSports: typeof syncSports;
 }
 
 /** Vercel-style cron auth: `Authorization: Bearer $CRON_SECRET`. No secret → nobody. */
@@ -121,50 +117,6 @@ export async function runCronSync(
     }
   } else {
     results.plex = { skipped: true, ageSecs: Math.round(plexAge) };
-  }
-
-  // Stocks sync — no skip window; EOD data doesn't change intraday
-  const { data: watchlistRow } = await db
-    .from("profile")
-    .select("value")
-    .eq("user_id", ownerUserId)
-    .eq("key", "stock_watchlist")
-    .single();
-
-  const stockTickers: string[] = watchlistRow?.value
-    ? (JSON.parse(watchlistRow.value) as string[])
-    : [];
-
-  if (stockTickers.length > 0) {
-    try {
-      results.stocks = await deps.syncStocks(db, ownerUserId, stockTickers);
-    } catch (e) {
-      results.stocks = { error: (e as Error).message };
-    }
-  } else {
-    results.stocks = { skipped: true, reason: "empty watchlist" };
-  }
-
-  // Sports sync — no skip window; daily refresh of schedules + standings
-  const { data: sportsRow } = await db
-    .from("profile")
-    .select("value")
-    .eq("user_id", ownerUserId)
-    .eq("key", "sports_favorites")
-    .single();
-
-  const sportsFavorites: SportsFavorite[] = sportsRow?.value
-    ? (JSON.parse(sportsRow.value) as SportsFavorite[])
-    : [];
-
-  if (sportsFavorites.length > 0) {
-    try {
-      results.sports = await deps.syncSports(db, ownerUserId, sportsFavorites);
-    } catch (e) {
-      results.sports = { error: (e as Error).message };
-    }
-  } else {
-    results.sports = { skipped: true, reason: "no favorites" };
   }
 
   return results;

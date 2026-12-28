@@ -75,18 +75,6 @@ test("equipment: a failed add keeps the form, and a new item can be removed at o
   await expect(row).toHaveCount(0);
 });
 
-test("a failed watchlist add restores the ticker to the box", async ({ signedInPage: page }) => {
-  await page.route("**/api/stocks/validate**", (r) => r.fulfill({ json: { valid: true } }));
-  await page.goto("/settings?tab=watchlists");
-  await failServerActions(page);
-  const box = page.getByPlaceholder(/ticker/i);
-  await box.fill("ZZSMK");
-  await box.press("Enter");
-  await expect(alert(page, "Couldn't add ZZSMK")).toBeVisible();
-  await expect(box).toHaveValue("ZZSMK");
-  await expect(page.getByRole("button", { name: /Remove ZZSMK/ })).toHaveCount(0);
-});
-
 test("a theme that wasn't saved to the account says so", async ({ signedInPage: page }) => {
   await page.goto("/settings?tab=appearance");
   await failServerActions(page);

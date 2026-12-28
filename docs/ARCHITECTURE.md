@@ -14,7 +14,7 @@ Mr. Bridge is a **single-user, self-hosted** app: one owner, one Supabase instan
 | Conversation | MCP server (`web/mcp/`) → Claude Code | Runs on the owner's Claude subscription, with no API key. There is no in-app chat; it was deleted in the self-hosting migration |
 | Auth | Supabase Auth | JWT; SSR cookie-based via `@supabase/ssr` |
 | Hosting / Cron | Docker on a home server | Scheduled work runs from the **host's crontab**, plus one GitHub Actions schedule; the app schedules nothing itself. See [OPERATIONS.md](OPERATIONS.md#schedule) |
-| External APIs | Google Calendar, Google Health, Oura, USDA FoodData Central, Anthropic (optional), Polygon.io, ESPN, Open-Meteo, TMDB, IGDB, Open Library, Google Books, Plex, ntfy.sh | All server-side; credentials never reach the browser. The web app's Google grant is Calendar-only — it has no Gmail scope (#693). |
+| External APIs | Google Calendar, Google Health, Oura, USDA FoodData Central, Anthropic (optional), Open-Meteo, TMDB, IGDB, Open Library, Google Books, Plex, ntfy.sh | All server-side; credentials never reach the browser. The web app's Google grant is Calendar-only — it has no Gmail scope (#693). |
 
 ---
 
@@ -108,7 +108,7 @@ the model clients are `llm-provider.ts` and `llm-anthropic.ts`).
 
 ## The MCP server
 
-`web/mcp/server.ts` exposes **51 tools** to Claude Code / Claude Desktop, over the existing
+`web/mcp/server.ts` exposes **49 tools** to Claude Code / Claude Desktop, over the existing
 Claude subscription. `.mcp.json` launches it through `web/mcp/run.sh`, which reads its secrets
 from `~/.mrb-secrets/env` (outside the repo tree). It is a thin **adapter**, not a rewrite:
 `web/src/lib/tools/*` defines each tool as an AI SDK `tool()` with a plain JSON Schema and an
@@ -242,8 +242,6 @@ Every table in `public` has Row Level Security switched on (see [RLS Pattern](#r
 
 | Table | Purpose |
 |-------|---------|
-| `stocks_cache` | Stock quote + sparkline data from Polygon.io; refreshed by the daily cron and on demand when the dashboard renders stale data |
-| `sports_cache` | Sports scores/schedules from ESPN (TheSportsDB removed in #368); refreshed by the daily cron and on demand |
 | `web_vitals` | Real-user page-load metrics per route (#445), written via `POST /api/vitals` |
 
 ---
