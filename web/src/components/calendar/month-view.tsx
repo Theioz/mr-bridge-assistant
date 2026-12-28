@@ -137,6 +137,7 @@ export default function MonthView({
                 return (
                   <button
                     key={e.eventId}
+                    className="calendar-event"
                     title={e.title}
                     onClick={(ev) => {
                       ev.stopPropagation();

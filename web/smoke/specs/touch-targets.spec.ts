@@ -66,3 +66,26 @@ test("controls are big enough to tap", async ({ signedInPage: page }) => {
   }
   expect(small).toEqual([]);
 });
+
+test("a short calendar event does not cover the next one", async ({ signedInPage: page }) => {
+  // The smoke account has no Google connection, so the events are stubbed.
+  const day = new Date().toLocaleDateString("en-CA");
+  const event = (eventId: string, from: string, to: string) => ({
+    eventId,
+    title: eventId,
+    start: `${day}T${from}:00`,
+    end: `${day}T${to}:00`,
+    allDay: false,
+    calendarName: "Smoke",
+    calendarType: "primary",
+  });
+  await page.route("**/api/google/calendar/range**", (r) =>
+    r.fulfill({
+      json: { events: [event("First", "12:00", "12:30"), event("Second", "12:30", "13:00")] },
+    }),
+  );
+  await page.goto("/calendar");
+  const first = await page.getByRole("button", { name: "First" }).boundingBox();
+  const second = await page.getByRole("button", { name: "Second" }).boundingBox();
+  expect(first!.y + first!.height).toBeLessThanOrEqual(second!.y + 1);
+});

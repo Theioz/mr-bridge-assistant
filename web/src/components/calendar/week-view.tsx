@@ -243,6 +243,7 @@ export default function WeekView({
                   return (
                     <button
                       key={e.eventId}
+                      className="calendar-event"
                       onClick={() => onEventClick(e)}
                       style={{
                         background: bg,
@@ -370,6 +371,7 @@ export default function WeekView({
                   return (
                     <button
                       key={event.eventId}
+                      className="calendar-event"
                       onClick={(ev) => {
                         ev.stopPropagation();
                         onEventClick(event);
