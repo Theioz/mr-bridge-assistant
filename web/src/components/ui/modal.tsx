@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 /**
  * A dialog near the top of the screen. Mount it to open it. Escape and a click outside close it,
@@ -22,6 +22,9 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  // Radix gives focus back to its own Trigger, and a dialog that opens by being mounted has none.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+
   return (
     <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
       <Dialog.Portal>
@@ -31,6 +34,10 @@ export function Modal({
         />
         <Dialog.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener?.focus();
+          }}
           className="fixed z-50 flex flex-col"
           style={{
             top: "calc(60px + env(safe-area-inset-top))",

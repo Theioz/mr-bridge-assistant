@@ -44,7 +44,7 @@ test("a past day's Add and Log again fill the form", async ({ signedInPage: page
   const yesterday = await day.locator("option").nth(1).getAttribute("value");
 
   // From another tab: the form has to come back with the day chosen.
-  await page.getByRole("button", { name: "Trends", exact: true }).click();
+  await page.getByRole("tab", { name: "Trends" }).click();
   await page
     .getByRole("button", { name: /^Add a meal to/ })
     .first()
@@ -58,7 +58,7 @@ test("a past day's Add and Log again fill the form", async ({ signedInPage: page
   await expect(day).toHaveValue("");
 
   // Leaving the tab drops it.
-  await page.getByRole("button", { name: "Trends", exact: true }).click();
+  await page.getByRole("tab", { name: "Trends" }).click();
   await page.getByRole("tab", { name: "Today" }).click();
   await expect(input).toHaveValue("");
 });
