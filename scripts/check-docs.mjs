@@ -146,6 +146,7 @@ const PATH_ALLOW = new Set([
   "web/smoke/perf-report", // Lighthouse output, gitignored
   "web/smoke/test-results", // Playwright output, gitignored
   "web/smoke/playwright-report", // Playwright output, gitignored
+  "web/.env.smoke", // written by web/smoke/stack.sh, gitignored
   "web/node_modules", // npm install output
   "web/.next", // build output
   "android/native/app/build", // Gradle output
