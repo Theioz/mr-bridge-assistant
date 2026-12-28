@@ -217,22 +217,6 @@ test.describe("regression #258 — mobile dashboard header at 375px", () => {
   });
 });
 
-test.describe("regression #259 — sports card vertical stacking", () => {
-  test("dashboard sports grid is single-column at 375px", async ({ signedInPage: page }) => {
-    await page.setViewportSize(MOBILE_VP);
-    await page.goto("/dashboard");
-    await page.locator("h1").first().waitFor({ timeout: 20_000 });
-
-    // The sports/scores section uses grid-cols-1 at mobile, lg:grid-cols-2 at desktop.
-    // Verify there is no horizontal scroll (proxy for no side-by-side overflow).
-    const overflow = await hasNoHorizontalOverflow(page);
-    expect(
-      overflow,
-      "Dashboard has horizontal scroll at 375px (sports card may not be stacking)",
-    ).toBe(true);
-  });
-});
-
 test.describe("regression #264 — print styles", () => {
   for (const route of ["/dashboard", "/journal"]) {
     test(`${route} — print:hidden elements not visible in print media`, async ({

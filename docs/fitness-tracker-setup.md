@@ -1,6 +1,6 @@
 # Fitness Tracker Setup
 
-Both fitness integrations are synced by the app, in `web/src/lib/sync/`, and reached through the `/api/cron/sync` route (which also refreshes Plex, stocks and sports). The node's daily cron calls it; `scripts/run-syncs.py` calls the same endpoint for an on-demand refresh before a session. The standalone Python syncs were deleted in [#658](https://github.com/Theioz/mr-bridge-assistant/pull/658) — there is one implementation now, and it needs the app container running.
+Both fitness integrations are synced by the app, in `web/src/lib/sync/`, and reached through the `/api/cron/sync` route (which also refreshes Plex). The node's daily cron calls it; `scripts/run-syncs.py` calls the same endpoint for an on-demand refresh before a session. The standalone Python syncs were deleted in [#658](https://github.com/Theioz/mr-bridge-assistant/pull/658) — there is one implementation now, and it needs the app container running.
 
 ---
 

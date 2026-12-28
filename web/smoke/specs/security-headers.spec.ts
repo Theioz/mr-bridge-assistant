@@ -17,7 +17,6 @@ const REQUIRED_CSP_DIRECTIVES = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "https://a.espncdn.com",
   `connect-src 'self' ${SUPABASE_ORIGIN}`,
   "upgrade-insecure-requests",
 ];

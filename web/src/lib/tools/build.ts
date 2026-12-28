@@ -7,8 +7,6 @@ import { buildCalendarTools } from "@/lib/tools/calendar";
 import { buildMealsTools } from "@/lib/tools/meals";
 import { buildWorkoutTools } from "@/lib/tools/workouts";
 import { buildEquipmentTools } from "@/lib/tools/equipment";
-import { buildStocksTools } from "@/lib/tools/stocks";
-import { buildSportsTools } from "@/lib/tools/sports";
 import { buildBacklogTools } from "@/lib/tools/backlog";
 import { buildProgramTools } from "@/lib/tools/program";
 
@@ -31,8 +29,6 @@ export function buildChatTools(context: ToolContext) {
     ...buildMealsTools(context),
     ...buildWorkoutTools(context),
     ...buildEquipmentTools(context),
-    ...buildStocksTools(context),
-    ...buildSportsTools(context),
     ...buildBacklogTools(context),
     ...buildProgramTools(context),
   };

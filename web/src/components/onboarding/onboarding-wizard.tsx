@@ -3,12 +3,9 @@
 import { useState } from "react";
 import { InlineError } from "@/components/ui/inline-error";
 import { useSave } from "@/components/ui/useSave";
-import { WatchlistSettings } from "@/components/settings/watchlist-settings";
-import { SportsSettings } from "@/components/settings/sports-settings";
-import type { SportsFavorite } from "@/lib/sync/sports";
 import { todayString } from "@/lib/timezone";
 
-const TOTAL_STEPS = 8;
+const TOTAL_STEPS = 7;
 
 type NutritionSuggestion = {
   calories: number;
@@ -47,8 +44,6 @@ interface Props {
   initialProteinTarget: string;
   initialCarbTarget: string;
   initialFatTarget: string;
-  initialWatchlist: string[];
-  initialSportsFavorites: SportsFavorite[];
   saveNameAndLocationAction: (name: string, city: string) => Promise<void>;
   saveBodyStatsAction: (
     birthday: string,
@@ -73,8 +68,6 @@ interface Props {
   suggestNutritionTargetsAction: (
     overrides?: NutritionOverrides,
   ) => Promise<NutritionSuggestion | null>;
-  saveWatchlistAction: (tickers: string[]) => Promise<void>;
-  saveSportsFavoritesAction: (favorites: SportsFavorite[]) => Promise<void>;
   completeAction: () => Promise<void>;
 }
 
@@ -85,8 +78,6 @@ const FOCUS_OPTIONS = [
     description: "Tasks, habits, daily planning",
   },
   { id: "fitness", label: "Fitness & Nutrition", description: "Workouts, meals, recovery" },
-  { id: "markets", label: "Markets & Investments", description: "Stock watchlist, financial news" },
-  { id: "sports", label: "Sports", description: "Teams, scores, game tracking" },
 ];
 
 const FITNESS_GOALS = [
@@ -303,8 +294,6 @@ export function OnboardingWizard({
   initialProteinTarget,
   initialCarbTarget,
   initialFatTarget,
-  initialWatchlist,
-  initialSportsFavorites,
   saveNameAndLocationAction,
   saveBodyStatsAction,
   saveFocusAction,
@@ -312,8 +301,6 @@ export function OnboardingWizard({
   saveWorkoutPreferencesAction,
   saveNutritionTargetsAction,
   suggestNutritionTargetsAction,
-  saveWatchlistAction,
-  saveSportsFavoritesAction,
   completeAction,
 }: Props) {
   const [step, setStep] = useState(0);
@@ -1052,49 +1039,8 @@ export function OnboardingWizard({
         </section>
       )}
 
-      {/* Step 6: Watchlist & Sports */}
+      {/* Step 6: Connect integrations */}
       {step === 6 && (
-        <section aria-labelledby={stepHeadingId}>
-          <h2
-            id={stepHeadingId}
-            className="db-section-label"
-            style={{ marginBottom: "var(--space-5)" }}
-          >
-            Watchlist &amp; sports
-          </h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-7)" }}>
-            <div>
-              <p style={{ ...labelStyle, marginBottom: "var(--space-3)" }}>Stock watchlist</p>
-              <WatchlistSettings
-                watchlist={initialWatchlist}
-                saveAction={saveWatchlistAction}
-                hasApiKey={true}
-              />
-            </div>
-            <div
-              style={{
-                borderTop: "1px solid var(--rule-soft)",
-                paddingTop: "var(--space-6)",
-              }}
-            >
-              <p style={{ ...labelStyle, marginBottom: "var(--space-3)" }}>Sports favorites</p>
-              <SportsSettings
-                favorites={initialSportsFavorites}
-                saveAction={saveSportsFavoritesAction}
-              />
-            </div>
-          </div>
-          <NavButtons
-            onSkip={advance}
-            onContinue={advance}
-            continueLabel="Continue"
-            isPending={false}
-          />
-        </section>
-      )}
-
-      {/* Step 7: Connect integrations */}
-      {step === 7 && (
         <section aria-labelledby={stepHeadingId}>
           <h2
             id={stepHeadingId}
