@@ -70,6 +70,9 @@ interface Props {
   weeklyActiveCalGoal: number | null;
   weightGoal: number | null;
   bodyFatGoal: number | null;
+  waistGoal: number | null;
+  /** Waist readings in the window, oldest first. */
+  waistTrend: WaistReading[];
   windowKey: WindowKey;
   days: number;
   weekCount: number;
@@ -112,6 +115,8 @@ export function FitnessClient({
   weeklyActiveCalGoal,
   weightGoal,
   bodyFatGoal,
+  waistGoal,
+  waistTrend,
   windowKey,
   days,
   weekCount: _weekCount,
@@ -205,6 +210,8 @@ export function FitnessClient({
               windowKey={windowKey}
               weightGoal={weightGoal}
               bodyFatGoal={bodyFatGoal}
+              waist={waistTrend}
+              waistGoal={waistGoal}
             />
             <WaistLog latest={latestWaist} />
           </section>

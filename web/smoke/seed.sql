@@ -7,7 +7,8 @@ select (now() at time zone 'America/Los_Angeles')::date as today \gset
 insert into profile (user_id, key, value) values
   (:'uid', 'name', 'Sam Example'),
   (:'uid', 'weight_goal_lbs', '165'),
-  (:'uid', 'weekly_workout_goal', '3');
+  (:'uid', 'weekly_workout_goal', '3'),
+  (:'uid', 'waist_goal_in', '33');
 
 insert into tasks (user_id, title, priority, status, due_date, category) values
   (:'uid', 'Renew library card', 'high', 'active', :'today'::date - 2, 'errands'),
@@ -35,6 +36,8 @@ insert into habits (user_id, habit_id, date, completed)
 insert into fitness_log (user_id, date, weight_lb, body_fat_pct, bmi, muscle_mass_lb, source)
   select :'uid', :'today'::date - d, 170 + d * 0.1, 20 + d * 0.05, 24, 130, 'manual'
   from generate_series(0, 40, 2) d;
+insert into body_measurements (user_id, date, waist_in)
+  select :'uid', :'today'::date - d, 34 + d * 0.05 from generate_series(5, 40, 7) d;
 insert into recovery_metrics (user_id, date, bedtime, total_sleep_hrs, deep_hrs, rem_hrs, light_hrs,
     awake_hrs, avg_hrv, resting_hr, readiness, sleep_score, activity_score, active_cal, steps, source)
   select :'uid', :'today'::date - d, '23:10', 7 + (d % 3) * 0.4, 1.2, 1.6, 4.2, 0.4, 45 + d % 9,
@@ -69,6 +72,9 @@ insert into meal_log (user_id, date, meal_type, notes, calories, protein_g, carb
   select :'uid', :'today'::date - d, m.t, m.n, m.c, 25, 50, 12, 8, 'manual'
   from generate_series(0, 6) d,
     (values ('breakfast', 'Porridge with berries', 380), ('dinner', 'Lentil soup', 620)) m(t, n, c);
+-- Older than the week Meals opens with, after a gap.
+insert into meal_log (user_id, date, meal_type, notes, calories, protein_g, carbs_g, fat_g, source)
+  values (:'uid', :'today'::date - 25, 'lunch', 'Leek and potato pie', 700, 20, 80, 30, 'manual');
 insert into cooks (user_id, recipe_id, name, cooked_on, portions, portions_remaining, calories, protein_g, carbs_g, fat_g)
   select user_id, id, name, :'today'::date - 1, 4, 3, 420, 22, 60, 9 from recipes;
 insert into meal_plans (user_id, date, meal_type, cook_id, status)

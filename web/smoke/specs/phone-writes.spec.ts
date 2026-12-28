@@ -53,6 +53,8 @@ test("a waist measurement can be logged and corrected", async ({ signedInPage: p
   await page.goto("/fitness");
   const waist = page.getByLabel("Waist", { exact: true });
   const save = page.getByRole("button", { name: "Save today's waist" });
+  // The trend above the form shows the same reading.
+  const form = page.locator("form").filter({ has: save });
 
   await waist.fill("340");
   await save.click();
@@ -61,12 +63,12 @@ test("a waist measurement can be logged and corrected", async ({ signedInPage: p
 
   await waist.fill("34.5");
   await save.click();
-  await expect(page.getByText(/^34\.5 in · /)).toBeVisible();
+  await expect(form.getByText(/^34\.5 in · /)).toBeVisible();
   await expect(waist).toHaveValue("");
 
   await waist.fill("34,2");
   await save.click();
-  await expect(page.getByText(/^34\.2 in · /)).toBeVisible();
+  await expect(form.getByText(/^34\.2 in · /)).toBeVisible();
 });
 
 test("the grocery list can be ticked off, and a tick survives a reload", async ({

@@ -56,6 +56,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Waist trend, longer meal trends and older meals (#802).** Fitness charts the waist beside weight and body
+  fat, with its goal line, and the weekly scorecard shows the latest reading. Meal trends use the same 7-day
+  to 1-year window as the other pages; "30D" used to mean the last 30 days with a meal logged. "Show earlier
+  meals" goes back past the last six days.
+
 - **Shop and train from the phone (#803).** `/meals/groceries`, linked from the week plan, is the grocery list as
   a checklist: what to buy, what to check first, and what the kitchen has. Ticks stay on that device for the day.
   On a day with no workout, or a cancelled one, "Start a session" logs sets for any exercise. A planned

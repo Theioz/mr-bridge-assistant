@@ -3,7 +3,9 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import { profileMap } from "@/lib/profile-map";
 import { PLAN_DAYS } from "@/lib/nutrition/plan-recipe";
+import { allRows, historyDays, nextHistoryDays } from "@/lib/nutrition/meal-history";
 import { createClient } from "@/lib/supabase/server";
+import { getWindow } from "@/lib/window";
 import {
   daysAgoString,
   daysAheadString,
@@ -32,7 +34,13 @@ export const metadata: Metadata = {
   description: "Meal log, macro totals, and recipes.",
 };
 
-export default async function MealsPage() {
+export default async function MealsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const history = historyDays((await searchParams).history);
+  const { key: windowKey, days: windowDays } = await getWindow();
   const supabase = await createClient();
 
   // Wave 1 — meal_log and profile don't need user.id; run with getUser in parallel.
@@ -40,25 +48,40 @@ export default async function MealsPage() {
     {
       data: { user },
     },
-    { data: mealsData },
+    mealsData,
     { data: profileData },
-    { data: trendsData },
+    trendsData,
+    { data: earlierData },
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase
-      .from("meal_log")
-      .select(
-        "id, date, meal_type, notes, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, recipes(name), cooks(name)",
-      )
-      .gte("date", daysAgoString(6))
-      .order("date", { ascending: false })
-      .order("meal_type", { ascending: true }),
+    allRows((from, to) =>
+      supabase
+        .from("meal_log")
+        .select(
+          "id, date, meal_type, notes, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, recipes(name), cooks(name)",
+        )
+        .gte("date", daysAgoString(history))
+        .order("date", { ascending: false })
+        .order("meal_type", { ascending: true })
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("profile").select("key, value"),
+    allRows((from, to) =>
+      supabase
+        .from("meal_log")
+        .select("date, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g")
+        .gte("date", daysAgoString(windowDays - 1))
+        .order("date", { ascending: true })
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("meal_log")
-      .select("date, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g")
-      .gte("date", daysAgoString(29))
-      .order("date", { ascending: true }),
+      .select("date")
+      .lt("date", daysAgoString(history))
+      .order("date", { ascending: false })
+      .limit(1),
   ]);
 
   // Wave 2 — these all need user.id from Wave 1.
@@ -97,7 +120,7 @@ export default async function MealsPage() {
       : Promise.resolve({ data: [] }),
   ]);
 
-  const meals = (mealsData ?? []) as MealRow[];
+  const meals = mealsData as MealRow[];
   const recipes = (recipesData ?? []) as RecipeRow[];
   const weekPlan = (planData ?? []) as KitchenPlannedMeal[];
 
@@ -106,6 +129,7 @@ export default async function MealsPage() {
 
   // Split meals into today vs past
   const today = todayString();
+  const latestEarlier = earlierData?.[0]?.date;
   const planDays = getNextNDays(PLAN_DAYS);
   const todayMeals = meals.filter((m) => m.date === today);
   const pastMeals = meals.filter((m) => m.date !== today);
@@ -129,7 +153,7 @@ export default async function MealsPage() {
       sugarAny: boolean;
     }
   >();
-  for (const row of trendsData ?? []) {
+  for (const row of trendsData) {
     const key = row.date as string;
     if (!trendAccum.has(key)) {
       trendAccum.set(key, {
@@ -211,6 +235,9 @@ export default async function MealsPage() {
         macroGoals={macroGoals}
         macroTotals={macroTotals}
         macroTrends={macroTrends}
+        windowKey={windowKey}
+        historyDays={history}
+        earlierHistoryDays={latestEarlier ? nextHistoryDays(today, latestEarlier) : null}
       />
     </div>
   );

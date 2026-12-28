@@ -8,6 +8,7 @@ import { todayString, getLast7Days, startOfDayRFC3339, addDays } from "@/lib/tim
 import { computeScorecard, PROJECTION_WINDOW_DAYS, type Scorecard } from "@/lib/scorecard";
 import { HABIT_STREAK_SELECT, habitStreaks, type HabitStreakRow } from "@/lib/streaks";
 import { getHabitIcon } from "@/lib/habit-icons";
+import type { WaistReading } from "@/components/fitness/waist-log";
 import { weeklyCompletion } from "@/lib/habits/weekly-completion";
 
 export const metadata: Metadata = {
@@ -120,30 +121,39 @@ async function ScorecardRow({ today }: { today: string }) {
   // 28 days covers the landing projection and, inside it, the prior-week weight mean.
   const fitnessStart = addDays(today, -(PROJECTION_WINDOW_DAYS - 1));
 
-  const [profileRes, fitnessRes, sessionsRes, recoveryRes, mealsRes, plansRes] = await Promise.all([
-    supabase.from("profile").select("key,value"),
-    supabase
-      .from("fitness_log")
-      .select("date,weight_lb")
-      .not("weight_lb", "is", null)
-      .gte("date", fitnessStart)
-      .lte("date", today),
-    // Programmed sessions only: walk pull-ups are logged as strength_sessions with no plan id
-    // and would otherwise count as lifting days.
-    supabase
-      .from("strength_sessions")
-      .select("performed_on")
-      .not("workout_plan_id", "is", null)
-      .gte("performed_on", start)
-      .lte("performed_on", today),
-    supabase.from("recovery_metrics").select("date,steps").gte("date", start).lte("date", today),
-    supabase
-      .from("meal_log")
-      .select("date,calories,protein_g,standard_drinks,origin")
-      .gte("date", start)
-      .lte("date", today),
-    supabase.from("meal_plans").select("date,is_cheat").gte("date", start).lte("date", today),
-  ]);
+  const [profileRes, fitnessRes, sessionsRes, recoveryRes, mealsRes, plansRes, waistRes] =
+    await Promise.all([
+      supabase.from("profile").select("key,value"),
+      supabase
+        .from("fitness_log")
+        .select("date,weight_lb")
+        .not("weight_lb", "is", null)
+        .gte("date", fitnessStart)
+        .lte("date", today),
+      // Programmed sessions only: walk pull-ups are logged as strength_sessions with no plan id
+      // and would otherwise count as lifting days.
+      supabase
+        .from("strength_sessions")
+        .select("performed_on")
+        .not("workout_plan_id", "is", null)
+        .gte("performed_on", start)
+        .lte("performed_on", today),
+      supabase.from("recovery_metrics").select("date,steps").gte("date", start).lte("date", today),
+      supabase
+        .from("meal_log")
+        .select("date,calories,protein_g,standard_drinks,origin")
+        .gte("date", start)
+        .lte("date", today),
+      supabase.from("meal_plans").select("date,is_cheat").gte("date", start).lte("date", today),
+      // Measured now and then, so the latest reading rather than this week's.
+      supabase
+        .from("body_measurements")
+        .select("date,waist_in")
+        .not("waist_in", "is", null)
+        .lte("date", today)
+        .order("date", { ascending: false })
+        .limit(1),
+    ]);
 
   const profile = profileMap(profileRes.data);
 
@@ -157,7 +167,14 @@ async function ScorecardRow({ today }: { today: string }) {
     plans: plansRes.data ?? [],
   });
 
-  return <ScorecardPanels card={card} />;
+  const goal = Number(profile.waist_goal_in);
+  return (
+    <ScorecardPanels
+      card={card}
+      waist={(waistRes.data?.[0] ?? null) as WaistReading | null}
+      waistGoal={goal > 0 ? goal : null}
+    />
+  );
 }
 
 function fmtLimit(value: string, limit: number | null, prefix = "/"): React.ReactNode {
@@ -200,7 +217,15 @@ function Row({ name, children }: { name: string; children: React.ReactNode }) {
   );
 }
 
-function ScorecardPanels({ card }: { card: Scorecard }) {
+function ScorecardPanels({
+  card,
+  waist,
+  waistGoal,
+}: {
+  card: Scorecard;
+  waist: WaistReading | null;
+  waistGoal: number | null;
+}) {
   const breached = new Set(card.breaches);
   const over = (b: Scorecard["breaches"][number]): React.CSSProperties | undefined =>
     breached.has(b) ? { color: "var(--accent-text)" } : undefined;
@@ -237,6 +262,9 @@ function ScorecardPanels({ card }: { card: Scorecard }) {
                   : card.weight7 != null
                     ? "not trending down"
                     : "—"}
+            </Row>
+            <Row name={waist ? `Waist, ${fmtDate(waist.date)}` : "Waist"}>
+              {waist ? fmtLimit(`${waist.waist_in} in`, waistGoal, "· goal") : "—"}
             </Row>
             <Row name="Lifting sessions">
               {fmtLimit(String(card.sessions), card.sessionsTarget)}

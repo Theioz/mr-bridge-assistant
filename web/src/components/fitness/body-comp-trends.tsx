@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { FitnessLog } from "@/lib/types";
+import type { WaistReading } from "./waist-log";
 import type { WindowKey } from "@/lib/window";
 import { formatDate } from "@/lib/chart-utils";
 import { todayString } from "@/lib/timezone";
@@ -9,74 +10,32 @@ import { ChartFrame, TrendLine } from "@/components/charts/primitives";
 
 interface Props {
   data: FitnessLog[];
+  waist: WaistReading[];
   windowKey: WindowKey;
   weightGoal: number | null;
   bodyFatGoal: number | null;
+  waistGoal: number | null;
 }
 
-export function BodyCompTrends({ data, windowKey, weightGoal, bodyFatGoal }: Props) {
-  const today = todayString();
+interface Point {
+  date: string;
+  value: number;
+}
 
-  const weightPoints = data
-    .filter((d) => d.weight_lb != null)
-    .map((d) => ({ date: d.date, value: d.weight_lb as number }));
-  const bfPoints = data
-    .filter((d) => d.body_fat_pct != null)
-    .map((d) => ({ date: d.date, value: d.body_fat_pct as number }));
-
-  const weightLabels = weightPoints.map((p) => formatDate(p.date));
-  const bfLabels = bfPoints.map((p) => formatDate(p.date));
-  const weightValues = weightPoints.map((p) => p.value);
-  const bfValues = bfPoints.map((p) => p.value);
-
-  const weightLatest = weightPoints[weightPoints.length - 1] ?? null;
-  const bfLatest = bfPoints[bfPoints.length - 1] ?? null;
-
-  const weightTodayIndex = weightLatest?.date === today ? weightValues.length - 1 : -1;
-  const bfTodayIndex = bfLatest?.date === today ? bfValues.length - 1 : -1;
-
+export function BodyCompTrends({
+  data,
+  waist,
+  windowKey,
+  weightGoal,
+  bodyFatGoal,
+  waistGoal,
+}: Props) {
   const windowLabel = windowKey.toUpperCase();
-
-  function weightMeta(): string {
-    if (!weightLatest) return "—";
-    const parts = [`${weightLatest.value.toFixed(1)} lb`];
-    if (weightGoal != null && weightGoal > 0) {
-      const diff = weightLatest.value - weightGoal;
-      parts.push(
-        diff > 0
-          ? `+${diff.toFixed(1)} vs goal`
-          : diff < -0.05
-            ? `${diff.toFixed(1)} vs goal`
-            : "at goal",
-      );
-    }
-    return parts.join(" · ");
-  }
-
-  function bfMeta(): string {
-    if (!bfLatest) return "—";
-    const parts = [`${bfLatest.value.toFixed(1)}%`];
-    if (bodyFatGoal != null && bodyFatGoal > 0) {
-      const diff = bfLatest.value - bodyFatGoal;
-      parts.push(
-        diff > 0
-          ? `+${diff.toFixed(1)} vs goal`
-          : diff < -0.05
-            ? `${diff.toFixed(1)} vs goal`
-            : "at goal",
-      );
-    }
-    return parts.join(" · ");
-  }
-
-  const weightRef =
-    weightGoal != null && weightGoal > 0
-      ? [{ y: weightGoal, label: `Goal ${weightGoal} lb`, dashed: true }]
-      : [];
-  const bfRef =
-    bodyFatGoal != null && bodyFatGoal > 0
-      ? [{ y: bodyFatGoal, label: `Goal ${bodyFatGoal}%`, dashed: true }]
-      : [];
+  const points = (value: (d: FitnessLog) => number | null): Point[] =>
+    data.flatMap((d) => {
+      const v = value(d);
+      return v == null ? [] : [{ date: d.date, value: v }];
+    });
 
   return (
     <section className="flex flex-col" style={{ gap: "var(--space-6)", minWidth: 0 }}>
@@ -106,50 +65,84 @@ export function BodyCompTrends({ data, windowKey, weightGoal, bodyFatGoal }: Pro
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: "var(--space-7)" }}>
-        <ChartFrame
-          label={`Weight · ${windowLabel}`}
-          value={weightMeta()}
-          note={weightGoal == null ? <LinkToSettings /> : undefined}
-        >
-          {weightValues.length === 0 ? (
-            <EmptyRow />
-          ) : (
-            <TrendLine
-              labels={weightLabels}
-              values={weightValues}
-              todayIndex={weightTodayIndex}
-              refLines={weightRef}
-              formatValue={(v) => `${v.toFixed(1)} lb`}
-              ariaLabel={`Weight ${windowLabel}`}
-              endpointRight={
-                weightTodayIndex >= 0 ? "Today" : weightLabels[weightLabels.length - 1]
-              }
-            />
-          )}
-        </ChartFrame>
-
-        <ChartFrame
-          label={`Body fat · ${windowLabel}`}
-          value={bfMeta()}
-          note={bodyFatGoal == null ? <LinkToSettings /> : undefined}
-        >
-          {bfValues.length === 0 ? (
-            <EmptyRow />
-          ) : (
-            <TrendLine
-              labels={bfLabels}
-              values={bfValues}
-              todayIndex={bfTodayIndex}
-              refLines={bfRef}
-              formatValue={(v) => `${v.toFixed(1)}%`}
-              ariaLabel={`Body fat ${windowLabel}`}
-              endpointRight={bfTodayIndex >= 0 ? "Today" : bfLabels[bfLabels.length - 1]}
-            />
-          )}
-        </ChartFrame>
+      <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: "var(--space-7)" }}>
+        <GoalTrend
+          name="Weight"
+          points={points((d) => d.weight_lb)}
+          goal={weightGoal}
+          unit=" lb"
+          windowLabel={windowLabel}
+        />
+        <GoalTrend
+          name="Body fat"
+          points={points((d) => d.body_fat_pct)}
+          goal={bodyFatGoal}
+          unit="%"
+          windowLabel={windowLabel}
+        />
+        <GoalTrend
+          name="Waist"
+          points={waist.map((w) => ({ date: w.date, value: w.waist_in }))}
+          goal={waistGoal}
+          unit=" in"
+          windowLabel={windowLabel}
+        />
       </div>
     </section>
+  );
+}
+
+/** One measure over the window, with its goal as a dashed line. */
+function GoalTrend({
+  name,
+  points,
+  goal: rawGoal,
+  unit,
+  windowLabel,
+}: {
+  name: string;
+  points: Point[];
+  goal: number | null;
+  unit: string;
+  windowLabel: string;
+}) {
+  const goal = rawGoal != null && rawGoal > 0 ? rawGoal : null;
+  const labels = points.map((p) => formatDate(p.date));
+  const latest = points[points.length - 1] ?? null;
+  const isToday = latest?.date === todayString();
+
+  let summary = "—";
+  if (latest) {
+    summary = `${latest.value.toFixed(1)}${unit}`;
+    if (goal != null) {
+      const diff = latest.value - goal;
+      summary +=
+        Math.abs(diff) < 0.05
+          ? " · at goal"
+          : ` · ${diff > 0 ? "+" : ""}${diff.toFixed(1)} vs goal`;
+    }
+  }
+
+  return (
+    <ChartFrame
+      label={`${name} · ${windowLabel}`}
+      value={summary}
+      note={goal == null ? <LinkToSettings /> : undefined}
+    >
+      {points.length === 0 ? (
+        <EmptyRow />
+      ) : (
+        <TrendLine
+          labels={labels}
+          values={points.map((p) => p.value)}
+          todayIndex={isToday ? points.length - 1 : -1}
+          refLines={goal != null ? [{ y: goal, label: `Goal ${goal}${unit}`, dashed: true }] : []}
+          formatValue={(v) => `${v.toFixed(1)}${unit}`}
+          ariaLabel={`${name} ${windowLabel}`}
+          endpointRight={isToday ? "Today" : labels[labels.length - 1]}
+        />
+      )}
+    </ChartFrame>
   );
 }
 
