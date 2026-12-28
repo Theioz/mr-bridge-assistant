@@ -160,6 +160,6 @@ export async function proxy(request: NextRequest) {
 // a page (and redirected to /login when signed out).
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|icon-192\\.png$|icon-512\\.png$|manifest\\.json$|sw\\.js$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable-512\\.png$|manifest\\.json$|sw\\.js$).*)",
   ],
 };

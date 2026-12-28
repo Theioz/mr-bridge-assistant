@@ -16,3 +16,32 @@ test("calendar without a Google connection points to Settings", async ({
   ).toHaveAttribute("href", "/settings");
   expect(consoleErrors).toHaveLength(0);
 });
+
+test("the calendar shows events and cannot change them", async ({ signedInPage: page }) => {
+  const day = new Date().toLocaleDateString("en-CA");
+  await page.route("**/api/google/calendar/range**", (r) =>
+    r.fulfill({
+      json: {
+        events: [
+          {
+            eventId: "smoke-808",
+            title: "Smoke 808 event",
+            start: day,
+            end: day,
+            allDay: true,
+            calendarName: "Smoke",
+            calendarType: "primary",
+            location: "Room 1",
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/calendar");
+  await page.getByText("Smoke 808 event").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Room 1")).toBeVisible();
+  await expect(dialog.getByRole("button")).toHaveCount(1); // Close
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: "+ Event" })).toHaveCount(0);
+});

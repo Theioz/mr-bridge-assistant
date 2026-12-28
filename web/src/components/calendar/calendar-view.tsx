@@ -6,7 +6,6 @@ import type { CalendarRangeEvent, CalendarRangeResponse } from "@/lib/calendar-t
 import { localDateString } from "@/lib/timezone";
 import WeekView from "./week-view";
 import MonthView from "./month-view";
-import EventModal from "./event-modal";
 import EventDetailDialog from "./event-detail-dialog";
 
 // ── Types & helpers ───────────────────────────────────────────────────────────
@@ -101,14 +100,8 @@ export default function CalendarView() {
   const [events, setEvents] = useState<CalendarRangeEvent[] | null>(null);
   const [notConnected, setNotConnected] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  // Increment to force a refetch without changing view/current (after save/delete)
+  // Increment to force a refetch without changing view/current
   const [refreshKey, setRefreshKey] = useState(0);
-
-  // Modal state
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createDate, setCreateDate] = useState("");
-  const [createTime, setCreateTime] = useState("");
-  const [editEvent, setEditEvent] = useState<CalendarRangeEvent | null>(null);
 
   // Detail dialog state
   const [detailEvent, setDetailEvent] = useState<CalendarRangeEvent | null>(null);
@@ -151,32 +144,10 @@ export default function CalendarView() {
     setEvents(null);
   }
 
-  function handleSlotClick(date: string, time: string) {
-    setCreateDate(date);
-    setCreateTime(time);
-    setEditEvent(null);
-    setCreateOpen(true);
-  }
-
   function handleEventClick(event: CalendarRangeEvent) {
     setDetailEvent(event);
     setDetailOpen(true);
   }
-
-  function handleEdit(event: CalendarRangeEvent) {
-    setEditEvent(event);
-    setCreateOpen(true);
-  }
-
-  function handleSaved() {
-    setRefreshKey((k) => k + 1);
-  }
-
-  function handleDeleted() {
-    setRefreshKey((k) => k + 1);
-  }
-
-  const today = new Date();
 
   return (
     <>
@@ -264,26 +235,6 @@ export default function CalendarView() {
             </button>
           ))}
         </div>
-
-        {/* Add event */}
-        <button
-          onClick={() => {
-            setCreateDate(localDateString(today));
-            setCreateTime("09:00");
-            setEditEvent(null);
-            setCreateOpen(true);
-          }}
-          style={{
-            ...btnBase,
-            background: "var(--accent)",
-            border: "none",
-            color: "var(--color-text-on-cta)",
-            fontWeight: 500,
-            padding: "var(--space-2) var(--space-3)",
-          }}
-        >
-          + Event
-        </button>
       </div>
 
       {/* ── Not connected banner ─────────────────────────────────────────── */}
@@ -354,38 +305,16 @@ export default function CalendarView() {
           events={events}
           currentDate={current}
           view={view}
-          onSlotClick={handleSlotClick}
           onEventClick={handleEventClick}
         />
       )}
 
       {events !== null && view === "month" && (
-        <MonthView
-          events={events}
-          currentDate={current}
-          onSlotClick={handleSlotClick}
-          onEventClick={handleEventClick}
-        />
+        <MonthView events={events} currentDate={current} onEventClick={handleEventClick} />
       )}
 
-      {/* ── Modals ───────────────────────────────────────────────────────── */}
-      <EventModal
-        key={editEvent ? `edit-${editEvent.eventId}` : `create-${createDate}-${createTime}`}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        initialDate={createDate}
-        initialTime={createTime}
-        editEvent={editEvent}
-        onSaved={handleSaved}
-      />
-
-      <EventDetailDialog
-        event={detailEvent}
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        onEdit={handleEdit}
-        onDeleted={handleDeleted}
-      />
+      {/* ── Details ──────────────────────────────────────────────────────── */}
+      <EventDetailDialog event={detailEvent} open={detailOpen} onOpenChange={setDetailOpen} />
     </>
   );
 }

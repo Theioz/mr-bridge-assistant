@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { UndoToastProvider, useUndoToast } from "@/components/ui/undo-toast";
-import { mutate } from "@/lib/mutate";
+import { useUndoToast } from "@/components/ui/undo-toast";
+import { sendDelete } from "@/lib/mutate";
 import type { WindowKey } from "@/lib/window";
+import { useTabParam } from "@/lib/use-tab-param";
 import { sumMacroTotals, type MacroGoals, type MacroTotals } from "@/lib/nutrition/daily-macros";
 import {
   ctaStyle,
@@ -17,7 +17,7 @@ import {
 } from "./meals-shared";
 import { QUICK_LOG_ID, TodayTab } from "./TodayTab";
 import { RecipesTab } from "./RecipesTab";
-import { PlanTab } from "./PlanTab";
+import { IdeasTab } from "./IdeasTab";
 import { TrendsTab } from "./TrendsTab";
 import { PastMeals } from "./PastMeals";
 
@@ -43,6 +43,8 @@ interface Props {
   pastMeals: MealRow[];
   pastDays: string[];
   recipes: RecipeRow[];
+  /** Names of the food in the kitchen, soonest to expire first. */
+  onHand: string[];
   /** The days a recipe can be planned for, today first, and what they already hold. */
   planDays: string[];
   planSlots: PlanSlot[];
@@ -58,32 +60,25 @@ interface Props {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-type Tab = "today" | "recipes" | "scanner" | "plan" | "trends";
+type Tab = "today" | "recipes" | "scanner" | "ideas" | "trends";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "today", label: "Today" },
   { id: "recipes", label: "Recipes" },
   { id: "scanner", label: "Scanner" },
-  { id: "plan", label: "Plan" },
+  { id: "ideas", label: "Ideas" },
   { id: "trends", label: "Trends" },
 ];
 
 // ─── Root component ───────────────────────────────────────────────────────────
 
-export default function MealsClient(props: Props) {
-  return (
-    <UndoToastProvider>
-      <MealsClientInner {...props} />
-    </UndoToastProvider>
-  );
-}
-
-function MealsClientInner({
+export default function MealsClient({
   todayLead,
   todayMeals,
   pastMeals,
   pastDays,
   recipes,
+  onHand,
   planDays,
   planSlots,
   macroGoals,
@@ -93,111 +88,39 @@ function MealsClientInner({
   historyDays,
   earlierHistoryDays,
 }: Props) {
-  const router = useRouter();
-  const toast = useUndoToast();
-  const [tab, setTab] = useState<Tab>("today");
+  const { deferDelete, hidden } = useUndoToast();
+  const [tab, setTab] = useTabParam(TABS);
   const [unsavedScanCount, setUnsavedScanCount] = useState(0);
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
   const [logDate, setLogDate] = useState<string | null>(null);
   const [relog, setRelog] = useState<{ meal: MealRow; key: number } | null>(null);
 
-  // IDs of meals the user has tapped delete on but whose DELETE has not yet
-  // been committed to the server (still inside the 5s undo window). Filtered
-  // out of every rendered list and excluded from totals.
-  const [pendingDeletes, setPendingDeletes] = useState<Set<string>>(() => new Set());
-  const pendingTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-
+  // Meals inside their undo window are left out of every list and of the totals.
   const visibleTodayMeals = useMemo(
-    () => todayMeals.filter((m) => !pendingDeletes.has(m.id)),
-    [todayMeals, pendingDeletes],
+    () => todayMeals.filter((m) => !hidden.has(m.id)),
+    [todayMeals, hidden],
   );
   const visiblePastMeals = useMemo(
-    () => pastMeals.filter((m) => !pendingDeletes.has(m.id)),
-    [pastMeals, pendingDeletes],
+    () => pastMeals.filter((m) => !hidden.has(m.id)),
+    [pastMeals, hidden],
   );
-  // SSR-computed `macroTotals` is the initial paint; once any row is pending
-  // delete, recompute from the visible set so the UI updates immediately.
   const displayedMacroTotals = useMemo<MacroTotals>(
-    () => (pendingDeletes.size === 0 ? macroTotals : sumMacroTotals(visibleTodayMeals)),
-    [pendingDeletes.size, macroTotals, visibleTodayMeals],
+    () =>
+      visibleTodayMeals.length === todayMeals.length
+        ? macroTotals
+        : sumMacroTotals(visibleTodayMeals),
+    [todayMeals, macroTotals, visibleTodayMeals],
   );
 
-  const removeFromPending = useCallback((id: string) => {
-    setPendingDeletes((prev) => {
-      if (!prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
+  function handleDelete(id: string) {
+    const failure = "Couldn't delete that meal, so it is back in the list";
+    deferDelete({
+      id,
+      message: "Meal deleted",
+      failure,
+      commit: () => sendDelete("/api/meals/log", failure, { id }),
     });
-  }, []);
-
-  const commitDelete = useCallback(
-    async (id: string) => {
-      const res = await mutate("/api/meals/log", {
-        method: "DELETE",
-        body: { id },
-        failure: "Couldn't delete that meal, so it is back in the list",
-      });
-      // Either way the pending entry goes: on success router.refresh() drops the row from the
-      // server data and displayedMacroTotals falls back to the SSR value; on failure the server
-      // still has the row, so it reappears — and says why, or it looks like the tap was ignored.
-      removeFromPending(id);
-      if (res.ok) router.refresh();
-      else toast.showError(res.error);
-    },
-    [router, removeFromPending, toast],
-  );
-
-  const handleDelete = useCallback(
-    (id: string) => {
-      setPendingDeletes((prev) => {
-        if (prev.has(id)) return prev;
-        const next = new Set(prev);
-        next.add(id);
-        return next;
-      });
-
-      const timer = setTimeout(() => {
-        pendingTimers.current.delete(id);
-        commitDelete(id);
-      }, 5000);
-      pendingTimers.current.set(id, timer);
-
-      toast.show(
-        "Meal deleted",
-        () => {
-          const t = pendingTimers.current.get(id);
-          if (t) {
-            clearTimeout(t);
-            pendingTimers.current.delete(id);
-          }
-          removeFromPending(id);
-        },
-        5000,
-      );
-    },
-    [toast, commitDelete, removeFromPending],
-  );
-
-  // On unmount (route change / tab close), flush any still-pending deletes so
-  // the user doesn't have to babysit the toast for the delete to take effect.
-  useEffect(() => {
-    const timers = pendingTimers.current;
-    return () => {
-      for (const [id, timer] of timers) {
-        clearTimeout(timer);
-        // Fire-and-forget — the request leaves the browser even if the page
-        // tears down before the response lands. Acceptable per #330.
-        fetch("/api/meals/log", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
-          keepalive: true,
-        }).catch(() => {});
-      }
-      timers.clear();
-    };
-  }, []);
+  }
 
   function handleTabClick(id: Tab) {
     if (id !== "scanner" && tab === "scanner" && unsavedScanCount > 0) {
@@ -354,7 +277,9 @@ function MealsClientInner({
       {tab === "scanner" && (
         <FoodPhotoAnalyzer onUnsavedItems={(count) => setUnsavedScanCount(count)} />
       )}
-      {tab === "plan" && <PlanTab macroTotals={displayedMacroTotals} macroGoals={macroGoals} />}
+      {tab === "ideas" && (
+        <IdeasTab macroTotals={displayedMacroTotals} macroGoals={macroGoals} onHand={onHand} />
+      )}
       {tab === "trends" && (
         <TrendsTab macroTrends={macroTrends} macroGoals={macroGoals} windowKey={windowKey} />
       )}

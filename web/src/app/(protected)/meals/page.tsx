@@ -86,7 +86,12 @@ export default async function MealsPage({
 
   // Wave 2 — these all need user.id from Wave 1.
   const userId = user?.id;
-  const [{ data: recipesData }, { data: leftoversData }, { data: planData }] = await Promise.all([
+  const [
+    { data: recipesData },
+    { data: leftoversData },
+    { data: planData },
+    { data: inventoryData },
+  ] = await Promise.all([
     userId
       ? supabase
           .from("recipes")
@@ -117,6 +122,16 @@ export default async function MealsPage({
           .gte("date", todayString())
           .lte("date", daysAheadString(PLAN_DAYS - 1))
           .order("date", { ascending: true })
+      : Promise.resolve({ data: [] }),
+    // What the Ideas tab cooks from: everything on hand that has not expired.
+    userId
+      ? supabase
+          .from("inventory_items")
+          .select("name")
+          .eq("user_id", userId)
+          .or(`expires_on.is.null,expires_on.gte.${todayString()}`)
+          .order("expires_on", { ascending: true, nullsFirst: false })
+          .order("name")
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -224,6 +239,7 @@ export default async function MealsPage({
         pastMeals={pastMeals}
         pastDays={getLastNDays(7).slice(0, -1).reverse()}
         recipes={recipes}
+        onHand={[...new Set((inventoryData ?? []).map((i) => i.name))]}
         planDays={planDays}
         planSlots={weekPlan.map((p) => ({
           id: p.id,

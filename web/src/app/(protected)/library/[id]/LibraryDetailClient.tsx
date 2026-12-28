@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Share2, X, Trash2 } from "lucide-react";
 import type { BacklogItem, BacklogSession, BacklogStatus } from "@/lib/types";
 import { itemShareUrl } from "@/lib/share-url";
-import { mutate } from "@/lib/mutate";
+import { mutate, sendDelete } from "@/lib/mutate";
 import { InlineError } from "@/components/ui/inline-error";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 const STATUSES: BacklogStatus[] = ["backlog", "active", "paused", "finished", "dropped"];
 
@@ -36,15 +37,8 @@ const TYPE_LABEL: Record<string, string> = {
 
 // ── Session row ───────────────────────────────────────────────────────────────
 
-function SessionRow({
-  session,
-  onDelete,
-}: {
-  session: BacklogSession;
-  onDelete: (id: string) => void;
-}) {
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+function SessionRow({ session }: { session: BacklogSession }) {
+  const { deferDelete } = useUndoToast();
 
   const fmt = (ts: string | null) => {
     if (!ts) return "—";
@@ -56,16 +50,14 @@ function SessionRow({
     });
   };
 
-  const handleDelete = async () => {
-    setDeleting(true);
-    setError(null);
-    const res = await mutate(`/api/backlog/${session.item_id}/sessions/${session.id}`, {
-      method: "DELETE",
-      failure: "Couldn't delete that session",
+  const handleDelete = () => {
+    const failure = "Couldn't delete that session";
+    deferDelete({
+      id: session.id,
+      message: "Session deleted",
+      failure,
+      commit: () => sendDelete(`/api/backlog/${session.item_id}/sessions/${session.id}`, failure),
     });
-    if (res.ok) return onDelete(session.id);
-    setDeleting(false);
-    setError(res.error);
   };
 
   return (
@@ -90,15 +82,14 @@ function SessionRow({
       <span style={{ flex: 1, color: "var(--color-text)" }}>{session.notes ?? ""}</span>
       <button
         onClick={handleDelete}
-        disabled={deleting}
         title="Delete session"
         style={{
           background: "none",
           border: "none",
-          cursor: deleting ? "not-allowed" : "pointer",
+          cursor: "pointer",
           color: "var(--color-text-muted)",
           padding: "2px 4px",
-          opacity: deleting ? 0.4 : 0.6,
+          opacity: 0.6,
           flexShrink: 0,
           display: "flex",
           alignItems: "center",
@@ -106,7 +97,6 @@ function SessionRow({
       >
         <Trash2 size={13} />
       </button>
-      <InlineError message={error} style={{ flexBasis: "100%" }} />
     </div>
   );
 }
@@ -229,7 +219,7 @@ export default function LibraryDetailClient({
 }) {
   const router = useRouter();
   const [item, setItem] = useState(initialItem);
-  const [sessions, setSessions] = useState(initialSessions);
+  const [allSessions, setSessions] = useState(initialSessions);
   const [saving, setSaving] = useState(false);
   const [draftStatus, setDraftStatus] = useState(initialItem.status);
   const [draftRating, setDraftRating] = useState(
@@ -246,10 +236,10 @@ export default function LibraryDetailClient({
     item.share_token ? itemShareUrl(item.share_token, shareBase) : "",
   );
   const [copied, setCopied] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const { deferDelete, hidden } = useUndoToast();
+  const sessions = allSessions.filter((s) => !hidden.has(s.id));
   const [saveError, setSaveError] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const parsedDraftRating =
     draftRating === "" || draftRating === "0" ? null : parseFloat(draftRating);
@@ -338,18 +328,14 @@ export default function LibraryDetailClient({
     });
   };
 
-  const deleteItem = async () => {
-    if (!confirm(`Delete "${item.title}" from your library?`)) return;
-    setDeleting(true);
-    setDeleteError(null);
-    const res = await mutate(`/api/backlog/${item.id}`, {
-      method: "DELETE",
-      failure: "Couldn't delete this item",
+  const deleteItem = () => {
+    const failure = `Couldn't delete "${item.title}"`;
+    deferDelete({
+      id: item.id,
+      message: `"${item.title}" deleted`,
+      failure,
+      commit: () => sendDelete(`/api/backlog/${item.id}`, failure),
     });
-    if (!res.ok) {
-      setDeleting(false);
-      return setDeleteError(res.error);
-    }
     router.push("/library");
   };
 
@@ -435,13 +421,12 @@ export default function LibraryDetailClient({
           <div style={{ marginTop: 10 }}>
             <button
               onClick={deleteItem}
-              disabled={deleting}
               style={{
                 background: "none",
                 border: "1px solid var(--rule-soft)",
                 borderRadius: 6,
                 padding: "4px 10px",
-                cursor: deleting ? "not-allowed" : "pointer",
+                cursor: "pointer",
                 color: "var(--color-danger)",
                 fontSize: 12,
                 display: "flex",
@@ -449,9 +434,8 @@ export default function LibraryDetailClient({
                 gap: 4,
               }}
             >
-              <Trash2 size={12} /> {deleting ? "Deleting…" : "Delete"}
+              <Trash2 size={12} /> Delete
             </button>
-            <InlineError message={deleteError} style={{ marginTop: 6 }} />
           </div>
         </div>
       </div>
@@ -712,11 +696,7 @@ export default function LibraryDetailClient({
         {sessions.length > 0 && (
           <div style={{ marginBottom: 12 }}>
             {sessions.map((s) => (
-              <SessionRow
-                key={s.id}
-                session={s}
-                onDelete={(id) => setSessions((prev) => prev.filter((x) => x.id !== id))}
-              />
+              <SessionRow key={s.id} session={s} />
             ))}
           </div>
         )}

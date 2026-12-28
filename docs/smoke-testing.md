@@ -14,9 +14,11 @@ smoke) and the multi-hour #323 pre-release verification.
   touch targets, print styles and nav smoke across 10 routes (`/dashboard`,
   `/journal`, `/tasks`, `/habits`, `/meals`, `/meals/groceries`, `/fitness`, `/weekly`,
   `/notifications`, `/settings`, `/login`).
-- Plus targeted specs: `calendar-smoke`, `dashboard-hydration`, `export`,
+- `smoke/specs/touch-targets.spec.ts`: on an emulated phone, every button, tab and picker on 25 views is at
+  least 44x44 and no page is wider than the screen.
+- Plus targeted specs: `calendar-smoke`, `deep-links`, `undo`, `dashboard-hydration`, `export`,
   `login-smoke`, `security-headers`, `tasks-mutation-errors`,
-  `mutation-errors` (meals, calendar, library, habits).
+  `mutation-errors` (meals, library, habits).
 - `smoke/perf/lighthouse.mts` — Lighthouse Core Web Vitals sweep across
   10 routes (`/dashboard`, `/fitness`, `/habits`, `/tasks`, `/weekly`,
   `/journal`, `/meals`, `/notifications`, `/settings`, `/login`), mobile + desktop presets, median of 3 runs per

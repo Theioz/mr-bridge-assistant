@@ -1,18 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X, MapPin, Calendar, Clock, Edit2, Trash2 } from "lucide-react";
+import { X, MapPin, Calendar, Clock } from "lucide-react";
 import type { CalendarRangeEvent } from "@/lib/calendar-types";
-import { mutate } from "@/lib/mutate";
-import { InlineError } from "@/components/ui/inline-error";
 
 interface EventDetailDialogProps {
   event: CalendarRangeEvent | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onEdit: (event: CalendarRangeEvent) => void;
-  onDeleted: () => void;
 }
 
 function formatDateTime(event: CalendarRangeEvent): string {
@@ -50,50 +45,11 @@ const TYPE_LABEL: Record<string, string> = {
   other: "Other",
 };
 
-export default function EventDetailDialog({
-  event,
-  open,
-  onOpenChange,
-  onEdit,
-  onDeleted,
-}: EventDetailDialogProps) {
-  const [deleting, setDeleting] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  // Keyed by event: this component stays mounted while the parent swaps the event under it.
-  const [error, setError] = useState<{ eventId: string; msg: string } | null>(null);
-
+export default function EventDetailDialog({ event, open, onOpenChange }: EventDetailDialogProps) {
   if (!event) return null;
 
-  async function handleDelete() {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    const { eventId } = event!;
-    setDeleting(true);
-    setError(null);
-    const res = await mutate(`/api/google/calendar/events/${eventId}`, {
-      method: "DELETE",
-      failure: "Couldn't delete that event",
-    });
-    setDeleting(false);
-    setConfirmDelete(false);
-    if (!res.ok) return setError({ eventId, msg: res.error });
-    onDeleted();
-    onOpenChange(false);
-  }
-
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(v) => {
-        if (!v) {
-          setConfirmDelete(false);
-          setError(null);
-        }
-        onOpenChange(v);
-      }}
-    >
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay
           style={{
@@ -142,6 +98,7 @@ export default function EventDetailDialog({
               {event.title}
             </Dialog.Title>
             <Dialog.Close
+              aria-label="Close"
               style={{
                 background: "transparent",
                 border: "none",
@@ -215,70 +172,6 @@ export default function EventDetailDialog({
                 </>
               )}
             </div>
-          </div>
-
-          <InlineError
-            message={error?.eventId === event.eventId ? error.msg : null}
-            style={{ padding: "0 var(--space-4) var(--space-3)" }}
-          />
-
-          {/* Actions */}
-          <div
-            style={{
-              display: "flex",
-              gap: "var(--space-2)",
-              padding: "var(--space-3) var(--space-4) var(--space-4)",
-              borderTop: "1px solid var(--rule-soft)",
-            }}
-          >
-            <button
-              onClick={() => {
-                onOpenChange(false);
-                onEdit(event);
-              }}
-              style={{
-                flex: 1,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "var(--space-2)",
-                background: "var(--color-surface-raised)",
-                border: "1px solid var(--color-border)",
-                borderRadius: "var(--r-2)",
-                color: "var(--color-text)",
-                fontSize: "var(--t-meta)",
-                padding: "var(--space-2)",
-                cursor: "pointer",
-              }}
-            >
-              <Edit2 size={14} />
-              Edit
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              style={{
-                flex: 1,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "var(--space-2)",
-                background: confirmDelete
-                  ? "oklch(30% 0.08 25 / 0.5)"
-                  : "var(--color-surface-raised)",
-                border: `1px solid ${confirmDelete ? "oklch(55% 0.18 25)" : "var(--color-border)"}`,
-                borderRadius: "var(--r-2)",
-                color: confirmDelete ? "oklch(75% 0.15 25)" : "var(--color-text-muted)",
-                fontSize: "var(--t-meta)",
-                padding: "var(--space-2)",
-                cursor: deleting ? "default" : "pointer",
-                opacity: deleting ? 0.6 : 1,
-                transition: "background 0.15s, border-color 0.15s, color 0.15s",
-              }}
-            >
-              <Trash2 size={14} />
-              {deleting ? "Deleting…" : confirmDelete ? "Confirm?" : "Delete"}
-            </button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

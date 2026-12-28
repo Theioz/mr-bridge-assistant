@@ -60,6 +60,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Journal search (#806).** The History tab has a search box that covers every entry, not only the month it
+  lists. It finds entries containing all the words, in any order, and shows the matching part.
+
+- **Links and shortcuts open the right screen (#804).** The Meals and Fitness tabs are now in the address
+  (`/meals?tab=scanner`, `/fitness?tab=workouts`). On a training day the morning notification has a
+  "Today's workout" button. Long-pressing the app icon offers Scan food, Today's workout, Groceries and Tasks.
+
+- **Share a photo to Mr. Bridge (#804).** The Android app (1.1) is in the share sheet for photos and opens them
+  in the scanner. It can also open Mr. Bridge links from notifications, once that is allowed in the app's
+  settings. Both need the new APK; see `android/README.md`. The installed web app has the shortcuts but not
+  sharing.
+
 - **Waist trend, longer meal trends and older meals (#802).** Fitness charts the waist beside weight and body
   fat, with its goal line, and the weekly scorecard shows the latest reading. Meal trends use the same 7-day
   to 1-year window as the other pages; "30D" used to mean the last 30 days with a meal logged. "Show earlier
@@ -173,6 +185,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **Buttons are big enough to tap on every page (#795).** The 44px minimum on touch screens applied to
+  `/tasks` only. It now covers buttons, tabs, dropdowns and date, time and number fields on every page.
+  Mouse layouts do not change. Two pages were wider than a phone and now fit: the Library header wraps, and
+  the workout times in Settings → Fitness use three columns. A new browser test checks 25 views.
+
+- **The home-screen icon added in #859 loads.** It was missing from the proxy's list of public files, so the
+  request was sent to the login page.
+
 - **A deploy shows on the next launch (#811).** The service worker could serve the previous build once after a
   deploy. It cached only files the browser already caches, so it is gone; `sw.js` now clears the old caches and
   removes itself. The installed app no longer locks to portrait, and Android gets a proper maskable icon.
@@ -255,6 +275,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the "10,000 Steps" habit up to 14 days back. As before, it never un-completes a day.
 
 ### Changed
+
+- **Every delete can be undone (#806).** Removing a library item or session, a kitchen or catalog item, a planned
+  meal, a logged set, a checklist item, a task list or equipment, archiving a task or habit, and cancelling a
+  workout now work as deleting a meal did: the row goes at once, and Undo stays for five seconds. The
+  "are you sure?" boxes are gone. The delete is sent when the five seconds pass or the app is left, and Undo
+  follows you to another page. If a second delete follows within the five seconds, only that one can be undone.
+
+- **The calendar is view-only (#808).** The dialogs that created, edited and deleted events are gone, with their
+  API routes. Tapping an event still shows its details. The calendar tools for Claude are unchanged.
+
+- **Meals → Plan is now Ideas (#808).** It fills in what is in your inventory, soonest to expire first and
+  without expired food, instead of starting empty. The list can be edited before asking for suggestions.
 
 - **Every check runs on every PR, so all of them can be required (#799).** Build, Lint and Unit tests lose their
   path filters; the browser tests still skip a PR that touches neither the app nor the schema, and count as

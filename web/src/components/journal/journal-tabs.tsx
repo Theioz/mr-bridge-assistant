@@ -3,6 +3,7 @@
 import { useState } from "react";
 import JournalEditor from "./journal-editor";
 import JournalHistory from "./journal-history";
+import JournalSearch from "./journal-search";
 import type { JournalEntry, JournalResponses } from "@/lib/types";
 import type { JournalPrompt } from "@/lib/journal/prompts";
 
@@ -19,6 +20,7 @@ interface Props {
     responses: JournalResponses,
     freeWrite: string,
   ) => Promise<{ error?: string }>;
+  searchAction: (query: string) => Promise<{ entries: JournalEntry[] }>;
 }
 
 export default function JournalTabs({
@@ -28,6 +30,7 @@ export default function JournalTabs({
   allEntries,
   prompts,
   saveAction,
+  searchAction,
 }: Props) {
   const [tab, setTab] = useState<OuterTab>("write");
   const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
@@ -151,7 +154,9 @@ export default function JournalTabs({
 
       {/* History tab */}
       {tab === "history" && (
-        <JournalHistory entries={allEntries} today={today} onEdit={handleEditEntry} />
+        <JournalSearch searchAction={searchAction} today={today} onEdit={handleEditEntry}>
+          <JournalHistory entries={allEntries} today={today} onEdit={handleEditEntry} />
+        </JournalSearch>
       )}
     </div>
   );

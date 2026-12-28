@@ -34,16 +34,10 @@ const MAX_VISIBLE = 2;
 interface MonthViewProps {
   events: CalendarRangeEvent[];
   currentDate: Date;
-  onSlotClick: (date: string, time: string) => void;
   onEventClick: (event: CalendarRangeEvent) => void;
 }
 
-export default function MonthView({
-  events,
-  currentDate,
-  onSlotClick,
-  onEventClick,
-}: MonthViewProps) {
+export default function MonthView({ events, currentDate, onEventClick }: MonthViewProps) {
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const days = buildMonthGrid(year, month);
@@ -84,12 +78,10 @@ export default function MonthView({
           return (
             <div
               key={idx}
-              onClick={() => onSlotClick(key, "09:00")}
               style={{
                 borderTop: "1px solid var(--rule-soft)",
                 borderLeft: dow === 0 ? "none" : "1px solid var(--rule-soft)",
                 padding: "var(--space-1)",
-                cursor: "default",
                 opacity: isCurrentMonth ? 1 : 0.35,
                 display: "flex",
                 flexDirection: "column",
@@ -137,11 +129,9 @@ export default function MonthView({
                 return (
                   <button
                     key={e.eventId}
+                    className="calendar-event"
                     title={e.title}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      onEventClick(e);
-                    }}
+                    onClick={() => onEventClick(e)}
                     style={{
                       background: bg,
                       color: text,

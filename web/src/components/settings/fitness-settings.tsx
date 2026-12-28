@@ -441,13 +441,7 @@ export function FitnessSettings({
           </div>
           <div>
             <p style={subLabelStyle}>Preferred workout time by day</p>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(7, 1fr)",
-                gap: "var(--space-2)",
-              }}
-            >
+            <div className="grid grid-cols-3 sm:grid-cols-7" style={{ gap: "var(--space-2)" }}>
               {(
                 [
                   "monday",

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { JournalEntry } from "@/lib/types";
+import { matchSnippet } from "@/lib/journal/search";
 
 const PROMPT_LABELS: Record<string, string> = {
   best_moment: "Best moment",
@@ -20,9 +21,11 @@ interface Props {
   entries: JournalEntry[];
   today?: string;
   onEdit?: (entry: JournalEntry) => void;
+  /** Set for search results: previews show the match, and dates show the year. */
+  query?: string;
 }
 
-export default function JournalHistory({ entries, today, onEdit }: Props) {
+export default function JournalHistory({ entries, today, onEdit, query }: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [previewExpanded, setPreviewExpanded] = useState<Set<string>>(new Set());
 
@@ -61,12 +64,13 @@ export default function JournalHistory({ entries, today, onEdit }: Props) {
           weekday: "short",
           month: "short",
           day: "numeric",
+          year: query ? "numeric" : undefined,
         });
         const yearLabel = date.toLocaleDateString("en-US", { year: "numeric" });
 
         // Preview: first filled reflect response or first line of free write
         const preview =
-          entry.responses.best_moment?.trim() ??
+          ((query && matchSnippet(entry, query)) || entry.responses.best_moment?.trim()) ??
           entry.responses.challenge?.trim() ??
           entry.free_write?.trim() ??
           "";

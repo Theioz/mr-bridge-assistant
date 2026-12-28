@@ -1,4 +1,5 @@
 {
+  "id": "/dashboard",
   "name": "Mr. Bridge",
   "short_name": "Mr. Bridge",
   "description": "Personal assistant dashboard",
@@ -17,5 +18,11 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    { "name": "Scan food", "url": "/meals?tab=scanner" },
+    { "name": "Today's workout", "url": "/fitness?tab=workouts" },
+    { "name": "Groceries", "url": "/meals/groceries" },
+    { "name": "Tasks", "url": "/tasks" }
   ]
 }

@@ -96,35 +96,6 @@ test("a failed meal edit keeps the form open; a failed delete restores the row",
   await page.request.delete("/api/meals/log", { data: { id } });
 });
 
-test("a failed calendar delete keeps the event and says so", async ({ signedInPage: page }) => {
-  // The smoke account has no Google connection, so the event is stubbed.
-  const day = new Date().toLocaleDateString("en-CA");
-  await page.route("**/api/google/calendar/range**", (r) =>
-    r.fulfill({
-      json: {
-        events: [
-          {
-            eventId: "smoke-792",
-            title: "Smoke 792 event",
-            start: day,
-            end: day,
-            allDay: true,
-            calendarName: "Smoke",
-            calendarType: "primary",
-          },
-        ],
-      },
-    }),
-  );
-  await failRequests(page, "**/api/google/calendar/events/**", "DELETE");
-  await page.goto("/calendar");
-  await page.getByText("Smoke 792 event").first().click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Delete" }).click();
-  await dialog.getByRole("button", { name: "Confirm?" }).click();
-  await expect(dialog.getByRole("alert")).toHaveText(/Couldn't delete that event/);
-});
-
 test("library failures keep the draft, the share link and the item", async ({
   signedInPage: page,
 }) => {
@@ -151,10 +122,13 @@ test("library failures keep the draft, the share link and the item", async ({
   await expect(stop).toBeVisible();
 
   await failRequests(page, `**/api/backlog/${id}`, "DELETE");
-  page.on("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(alert(page, "Couldn't delete this item")).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/library/${id}$`));
+  await expect(page).toHaveURL(/\/library$/);
+  const item = page.getByText(`smoke-792-book-${stamp}`, { exact: true });
+  await expect(item).toHaveCount(0);
+  // Sent when the undo window closes; the item comes back with the reason.
+  await expect(alert(page, `Couldn't delete "smoke-792-book-${stamp}"`)).toBeVisible();
+  await expect(item).toBeVisible();
 
   await page.request.delete(`/api/backlog/${id}`);
 });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, X, Loader2 } from "lucide-react";
 import { InlineError } from "@/components/ui/inline-error";
 import { useSave } from "@/components/ui/useSave";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 export interface EquipmentItem {
   id: string;
@@ -60,6 +61,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
   const [notes, setNotes] = useState("");
   const { isPending, error: saveError, save } = useSave();
   const [error, setError] = useState<string | null>(null);
+  const { deferDelete, undoDelete, hidden } = useUndoToast();
 
   const effectiveType = type === "_custom" ? customType.trim() : type;
   const isWeightBased = ["dumbbell pair", "barbell", "plate set", "kettlebell"].includes(
@@ -95,6 +97,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
     // The saved row, not a placeholder: removing it needs its real id. Adding an item that is
     // already listed updates that row, so replace rather than repeat it.
     const row = added;
+    undoDelete(row.id); // Adding back what was just removed keeps it.
     setList((prev) =>
       prev.some((i) => i.id === row.id)
         ? prev.map((i) => (i.id === row.id ? row : i))
@@ -106,20 +109,16 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
     setCount("1");
   }
 
-  async function handleRemove(id: string) {
-    const index = list.findIndex((i) => i.id === id);
-    const item = list[index];
-    if (!item) return;
-    setList((prev) => prev.filter((i) => i.id !== id));
-    const ok = await save("Couldn't remove that equipment — try again.", () => removeAction(id));
-    if (!ok) {
-      setList((prev) =>
-        prev.some((i) => i.id === id)
-          ? prev
-          : [...prev.slice(0, index), item, ...prev.slice(index)],
-      );
-    }
+  function handleRemove(item: EquipmentItem) {
+    deferDelete({
+      id: item.id,
+      message: "Equipment removed",
+      failure: "Couldn't remove that equipment — try again.",
+      commit: () => removeAction(item.id),
+    });
   }
+
+  const shown = list.filter((i) => !hidden.has(i.id));
 
   return (
     <section
@@ -311,7 +310,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
       </div>
 
       {/* Equipment list */}
-      {list.length === 0 ? (
+      {shown.length === 0 ? (
         <p
           style={{
             fontSize: "var(--t-micro)",
@@ -323,7 +322,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
         </p>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {list.map((item, i) => (
+          {shown.map((item, i) => (
             <li
               key={item.id}
               className="flex items-center justify-between"
@@ -357,7 +356,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
                 )}
               </span>
               <button
-                onClick={() => handleRemove(item.id)}
+                onClick={() => handleRemove(item)}
                 disabled={isPending || item.id.startsWith("pending-")}
                 className="flex items-center justify-center cursor-pointer disabled:opacity-40 hover-text-danger"
                 style={{

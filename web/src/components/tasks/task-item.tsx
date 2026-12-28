@@ -20,6 +20,7 @@ import { todayString } from "@/lib/timezone";
 import TimeSelect from "./time-select";
 import { isBlocked } from "@/lib/tasks/blockers";
 import OverflowMenu, { type OverflowMenuItem } from "@/components/ui/overflow-menu";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 function relativeDue(dateStr: string): { label: string; urgent: boolean } {
   const today = todayString();
@@ -170,6 +171,7 @@ function SubtaskRow({
     fields: { title?: string; due_date?: string | null; priority?: string | null },
   ) => Promise<{ error?: string }>;
 }) {
+  const { deferDelete } = useUndoToast();
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(subtask.title);
@@ -271,8 +273,11 @@ function SubtaskRow({
         {!done && (
           <button
             onClick={() =>
-              startTransition(async () => {
-                await runAction(() => deleteSubtaskAction(subtask.id), setRowError);
+              deferDelete({
+                id: subtask.id,
+                message: `"${subtask.title}" removed`,
+                failure: "Couldn't remove that item",
+                commit: () => deleteSubtaskAction(subtask.id),
               })
             }
             disabled={isPending}
@@ -312,6 +317,7 @@ export default function TaskItem({
   detachAction,
   updateSeriesAction,
 }: Props) {
+  const { deferDelete, hidden } = useUndoToast();
   // Two-step so "stop repeating" can't be a single misclick — it removes future occurrences.
   const [confirmStop, setConfirmStop] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -323,7 +329,7 @@ export default function TaskItem({
   const [editTitle, setEditTitle] = useState(task.title);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const subtasks = task.subtasks ?? [];
+  const subtasks = (task.subtasks ?? []).filter((s) => !hidden.has(s.id));
   const defaultExpanded = subtasks.length <= 3;
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [addInput, setAddInput] = useState("");
@@ -421,8 +427,12 @@ export default function TaskItem({
   }
 
   function handleArchive() {
-    startTransition(async () => {
-      await runAction(() => archiveAction(task.id), setRowError);
+    deferDelete({
+      id: task.id,
+      message: `"${task.title}" archived`,
+      failure: "Couldn't archive that task",
+      commit: () => archiveAction(task.id),
+      restorable: true,
     });
   }
 
@@ -594,6 +604,8 @@ export default function TaskItem({
       onSelect: handleArchive,
     },
   ];
+
+  if (hidden.has(task.id)) return null;
 
   return (
     <div

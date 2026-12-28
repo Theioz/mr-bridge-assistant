@@ -41,7 +41,6 @@ test("a recipe can be planned, replaced and removed", async ({ signedInPage: pag
     await page.getByRole("button", { name: "Today", exact: true }).click();
     await week.getByRole("button", { name: /breakfast/ }).click();
     await week.getByRole("button", { name: "Remove from plan" }).click();
-    await week.getByRole("button", { name: /^Yes, remove/ }).click();
     await expect(week.getByRole("button", { name: /breakfast/ })).toHaveCount(0);
   } finally {
     await page.request.delete("/api/meal-plan", { data: { id: meal.id } });

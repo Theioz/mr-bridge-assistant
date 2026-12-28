@@ -4,4 +4,8 @@
     <string name="title_activity_main">Mr. Bridge</string>
     <string name="package_name">com.jlinfralab.mrbridge</string>
     <string name="custom_url_scheme">com.jlinfralab.mrbridge</string>
+    <string name="shortcut_scan">Scan food</string>
+    <string name="shortcut_workout">Today\'s workout</string>
+    <string name="shortcut_groceries">Groceries</string>
+    <string name="shortcut_tasks">Tasks</string>
 </resources>

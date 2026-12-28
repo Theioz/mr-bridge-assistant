@@ -1,4 +1,5 @@
 import Nav from "@/components/nav";
+import { UndoToastProvider } from "@/components/ui/undo-toast";
 import RefreshOnResume from "@/components/refresh-on-resume";
 import WebVitalsReporter from "@/components/web-vitals-reporter";
 import { USER_TZ } from "@/lib/timezone";
@@ -36,7 +37,9 @@ export default async function ProtectedLayout({ children }: { children: React.Re
         id="main-content"
         className="flex-1 ml-0 lg:ml-60 px-5 lg:px-8 pt-[calc(2rem+env(safe-area-inset-top))] lg:pt-8 pb-[calc(56px+env(safe-area-inset-bottom)+16px)] lg:pb-8 min-w-0"
       >
-        <div className="max-w-6xl mx-auto">{children}</div>
+        <div className="max-w-6xl mx-auto">
+          <UndoToastProvider>{children}</UndoToastProvider>
+        </div>
       </main>
     </div>
   );

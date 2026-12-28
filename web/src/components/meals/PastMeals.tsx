@@ -117,9 +117,11 @@ export function PastMeals({
           disabled={loading}
           onClick={() =>
             // In the URL, so the page reloads the same days after an edit or a delete.
-            startTransition(() =>
-              router.replace(`/meals?history=${earlierDays}`, { scroll: false }),
-            )
+            startTransition(() => {
+              const params = new URLSearchParams(window.location.search);
+              params.set("history", String(earlierDays));
+              router.replace(`/meals?${params}`, { scroll: false });
+            })
           }
           style={{ ...ghostStyle, minHeight: 44, marginTop: "var(--space-4)" }}
         >
