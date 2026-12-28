@@ -1,4 +1,5 @@
 import { tool, jsonSchema } from "ai";
+import type { Update } from "@/lib/supabase/types";
 import { ok, err } from "./_contract";
 import type { ToolContext } from "./_context";
 
@@ -142,7 +143,7 @@ export function buildBacklogTools({ supabase, userId }: ToolContext) {
         },
       }),
       execute: async ({ id, status, rating, review, started_at, finished_at }) => {
-        const patch: Record<string, unknown> = {};
+        const patch: Update<"backlog_items"> = {};
         if (status !== undefined) patch.status = status;
         if (rating !== undefined) patch.rating = Math.round(rating * 10) / 10;
         if (review !== undefined) patch.review = review;

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 
 function requireEncryptionKey(): string {
   const key = process.env.ENCRYPTION_KEY;

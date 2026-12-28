@@ -1,5 +1,5 @@
 import { google } from "googleapis";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { getGoogleAuthClient } from "@/lib/google-auth";
 
 // Task ↔ Google Calendar, copying the workout_plans pattern (web/src/lib/tools/workouts.ts):

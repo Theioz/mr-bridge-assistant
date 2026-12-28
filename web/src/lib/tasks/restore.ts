@@ -3,7 +3,7 @@
  * `restore_task` MCP tool so the two cannot drift.
  */
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 
 export interface RestoreResult {
   ok: boolean;

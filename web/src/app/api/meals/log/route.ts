@@ -1,4 +1,5 @@
 import { recordPick } from "@/lib/nutrition/pick-cache";
+import type { Update } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 import { todayString } from "@/lib/timezone";
 import { parseLogDate } from "@/lib/log-date";
@@ -166,7 +167,7 @@ export async function PATCH(req: Request) {
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const updates: Record<string, unknown> = {};
+  const updates: Update<"meal_log"> = {};
   if (body.notes !== undefined) updates.notes = body.notes;
   if (body.meal_type !== undefined) updates.meal_type = body.meal_type;
   if (body.calories !== undefined) updates.calories = body.calories;

@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
+import { profileMap } from "@/lib/profile-map";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { computeNutritionTargets } from "@/lib/nutrition/targets";
@@ -142,8 +143,7 @@ async function suggestNutritionTargets(
   if (!user) return null;
 
   const { data: rows } = await supabase.from("profile").select("key,value").eq("user_id", user.id);
-  const v: Record<string, string> = {};
-  for (const r of rows ?? []) v[r.key] = r.value;
+  const v = profileMap(rows);
 
   // Prefer live fitness_log weight over onboarding baseline
   const { data: latestWeightRow } = await supabase
@@ -215,8 +215,7 @@ export default async function OnboardingPage() {
   if (!user) redirect("/login");
 
   const { data: rows } = await supabase.from("profile").select("key,value").eq("user_id", user.id);
-  const v: Record<string, string> = {};
-  for (const row of rows ?? []) v[row.key] = row.value;
+  const v = profileMap(rows);
 
   if (v["onboarding_completed"] === "true") redirect("/dashboard");
 

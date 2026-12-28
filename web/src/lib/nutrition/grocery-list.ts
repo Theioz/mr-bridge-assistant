@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import type { RecipeIngredient } from "@/lib/types";
 import {
   STOCK_SELECT,
@@ -368,7 +368,7 @@ export async function getGroceryList(
     recipeCount: recipes.length,
     ...computeGroceryList(
       recipes,
-      (stockRows ?? []) as unknown as StockRow[],
+      (stockRows ?? []) as StockRow[],
       (productRows ?? []) as GroceryProduct[],
     ),
   };

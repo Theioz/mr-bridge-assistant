@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { Suspense } from "react";
+import { profileMap } from "@/lib/profile-map";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
@@ -279,10 +280,7 @@ async function SettingsContent({
 
   const [{ data }, { data: equipmentData }] = await Promise.all([profilePromise, equipmentPromise]);
 
-  const values: Record<string, string> = {};
-  for (const row of data ?? []) {
-    values[row.key] = row.value;
-  }
+  const values = profileMap(data);
 
   if (activeTab === "profile") {
     return (

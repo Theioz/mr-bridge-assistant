@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Insert, SupabaseClient } from "@/lib/supabase/types";
 import { logSync } from "./log";
 import { filterNewWorkouts, type StoredWorkout } from "./workout-dedupe";
 import { todayString, daysAgoString, addDays } from "@/lib/timezone";
@@ -289,10 +289,10 @@ export async function syncGoogleHealth(
     byDate.set(date, { ...byDate.get(date), fatPct: pct });
   }
 
-  const bodyRows: Record<string, unknown>[] = [];
+  const bodyRows: Omit<Insert<"fitness_log">, "user_id">[] = [];
   for (const [date, m] of byDate) {
     if (m.weightKg == null) continue;
-    const row: Record<string, unknown> = {
+    const row: Omit<Insert<"fitness_log">, "user_id"> = {
       date,
       weight_lb: Math.round(m.weightKg * 2.20462 * 10) / 10,
       source: "google_health",
@@ -326,7 +326,7 @@ export async function syncGoogleHealth(
     ]);
 
     const newRows = bodyRows
-      .filter((r) => !skip.has(r.date as string))
+      .filter((r) => !skip.has(r.date))
       .map((r) => ({ ...r, user_id: userId }));
     if (newRows.length) {
       const { error } = await db.from("fitness_log").insert(newRows);
@@ -337,7 +337,7 @@ export async function syncGoogleHealth(
 
   // ── Workouts ──────────────────────────────────────────────────────────────
 
-  const workoutRows: Record<string, unknown>[] = [];
+  const workoutRows: (Omit<Insert<"workout_sessions">, "user_id"> & { _key: string })[] = [];
   for (const p of exercisePoints) {
     const ex = p.exercise;
     if (!ex) continue;

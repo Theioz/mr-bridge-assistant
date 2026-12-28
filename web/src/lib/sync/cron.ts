@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import type { syncOura } from "./oura";
 import type { syncGoogleHealth } from "./google-health";
 import type { syncStocks } from "./stocks";

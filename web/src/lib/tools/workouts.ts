@@ -1,4 +1,5 @@
 import { tool, jsonSchema } from "ai";
+import type { Update } from "@/lib/supabase/types";
 import { google } from "googleapis";
 import { getGoogleAuthClient } from "@/lib/google-auth";
 import { todayString, daysAgoString, addDays } from "@/lib/timezone";
@@ -452,9 +453,11 @@ export function buildWorkoutTools({ supabase, userId }: ToolContext) {
         const expectedExercise = { ...arr[idx], ...updates };
         arr[idx] = expectedExercise;
 
+        const change: Update<"workout_plans"> = { updated_at: new Date().toISOString() };
+        change[phase] = arr;
         const { data: updated, error: upErr } = await supabase
           .from("workout_plans")
-          .update({ [phase]: arr, updated_at: new Date().toISOString() })
+          .update(change)
           .eq("user_id", userId)
           .eq("date", date)
           .select()

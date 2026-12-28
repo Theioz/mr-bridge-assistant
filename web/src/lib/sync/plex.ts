@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, Update } from "@/lib/supabase/types";
 // Relative .ts imports so the bundler-free node test runner can load this module (#761).
 import { logSync } from "./log.ts";
 import { fetchTmdbById, fetchTvDetail } from "../backlog/tmdb.ts";
@@ -389,7 +389,7 @@ async function syncShow(
   }
 
   const progress = { ...(await showProgress(plex, showKey)), last_watched_at: iso(span.last) };
-  const patch: Record<string, unknown> = {
+  const patch: Update<"backlog_items"> = {
     metadata: { ...(item.metadata ?? {}), plex_progress: progress },
   };
 
@@ -399,8 +399,9 @@ async function syncShow(
     patch.started_at = item.started_at ?? iso(span.first);
     await ensureOpenSession(db, userId, item.id, iso(span.first), result);
     if (progress.watched >= progress.total) {
-      Object.assign(patch, await completionPatch(db, userId, item, progress));
-      if (patch.status === "finished") result.showsFinished++;
+      const completion = await completionPatch(db, userId, item, progress);
+      Object.assign(patch, completion);
+      if (completion.status === "finished") result.showsFinished++;
     }
   }
 
@@ -444,7 +445,7 @@ async function completionPatch(
   userId: string,
   item: Item,
   progress: ShowProgress,
-): Promise<Record<string, unknown>> {
+): Promise<Update<"backlog_items">> {
   const tmdb = await fetchTvDetail(Number(item.external_id));
   const metadata = {
     ...(item.metadata ?? {}),

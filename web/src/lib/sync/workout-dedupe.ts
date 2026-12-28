@@ -110,10 +110,10 @@ function finiteDuration(v: unknown): number | null {
  * KNOWN LIMITATION, unchanged and still asserted in the tests: pass 3's index is keyed by date
  * only, not date+activity, so two *different* activities starting within 5 min collapse.
  */
-export function filterNewWorkouts(
+export function filterNewWorkouts<T extends Record<string, unknown>>(
   stored: StoredWorkout[],
-  incoming: Record<string, unknown>[],
-): Record<string, unknown>[] {
+  incoming: T[],
+): T[] {
   const storedKeys = new Set(stored.map((r) => `${r.date}|${r.start_time}|${r.activity}`));
   const exactNew = incoming.filter((r) => !storedKeys.has(r._key as string));
 
@@ -128,7 +128,7 @@ export function filterNewWorkouts(
   const dateIndex = new Map<string, StoredWorkout[]>();
   for (const r of stored) dateIndex.set(r.date, [...(dateIndex.get(r.date) ?? []), r]);
 
-  const accepted: Record<string, unknown>[] = [];
+  const accepted: T[] = [];
   for (const row of ordered) {
     const newMins = timeToMins(row.start_time as string | null);
     const date = row.date as string;

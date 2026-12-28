@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { estimateFromText } from "./estimate";
 import { chooseCookToSpend } from "./leftover-choice";
 import type { SpendableCook } from "./leftover-choice";

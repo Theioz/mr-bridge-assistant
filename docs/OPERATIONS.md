@@ -73,6 +73,7 @@ docker exec supabase-db psql -U postgres -d postgres -c "NOTIFY pgrst, 'reload s
 
 - Without the reload, PostgREST keeps serving the old schema and a new table or column returns an error through the API while working in `psql`.
 - `postgres` is not the superuser in the Supabase image; `supabase_admin` is. Use `-U supabase_admin` when a migration alters an object that role owns or creates an event trigger. `select tableowner from pg_tables where tablename = '<table>'` shows the owner.
+- A migration that changes the schema needs `npm run types` in the same PR (with the [smoke stack](smoke-testing.md#running-locally) up). Without Docker, push the migration: the Smoke workflow fails and attaches the right file as the `database-types` artifact.
 - A new table in `public` starts with row-level security on and no policy (an event trigger does this), so it returns no rows to the app until the migration adds a policy. See [ARCHITECTURE.md](ARCHITECTURE.md#rls-pattern).
 - List what the pull request applies in its description; the PR template has a line for it.
 

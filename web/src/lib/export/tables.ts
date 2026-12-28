@@ -1,3 +1,5 @@
+import type { Row, TableName } from "@/lib/supabase/types";
+
 // Declarative registry of tables included in the user-facing data export.
 //
 // Deliberately excluded (#67):
@@ -8,13 +10,16 @@
 //   - user_integrations              — pgp_sym_encrypt'd OAuth refresh tokens
 //   - sync_log                       — internal observability
 
+// One variant per table, so each entry's columns are checked against its own table.
 export type ExportTable = {
-  name: string;
-  columns: string[];
-  dateColumn: string | null;
-  fileBasename: string;
-  scopedByRls: boolean;
-};
+  [T in TableName]: {
+    name: T;
+    columns: (keyof Row<T> & string)[];
+    dateColumn: (keyof Row<T> & string) | null;
+    fileBasename: string;
+    scopedByRls: boolean;
+  };
+}[TableName];
 
 export const EXPORT_TABLES: ExportTable[] = [
   {

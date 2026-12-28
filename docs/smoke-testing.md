@@ -55,6 +55,7 @@ From `web/`:
 npm run smoke:up        # start the throwaway database (~1 min; needs Docker running)
 npm run smoke           # the full suite (~2 min; builds and serves the app itself on port 3000)
 npm run smoke:a11y      # only the axe sweep
+npm run types           # after a schema change: regenerate the database types from it
 npm run smoke:down      # stop the database and delete its data
 ```
 

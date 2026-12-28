@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { logSync } from "./log";
 import { todayString, daysAgoString } from "@/lib/timezone";
 import { loadIntegration, persistRotatedToken } from "@/lib/integrations/tokens";
@@ -190,7 +190,24 @@ export async function syncOura(
     ouraGet("vo2_max", fetchStart, endStr, token, false),
   ]);
 
-  type SleepDetail = Record<string, number | string | null>;
+  type SleepDetail = Partial<
+    Record<"bedtime" | "bedtime_end", string | null> &
+      Record<
+        | "total_sleep_hrs"
+        | "light_hrs"
+        | "deep_hrs"
+        | "rem_hrs"
+        | "awake_hrs"
+        | "avg_hrv"
+        | "resting_hr"
+        | "avg_hr_sleep"
+        | "avg_breath"
+        | "efficiency"
+        | "latency_mins"
+        | "restless_periods",
+        number | null
+      >
+  >;
   const sleepDetail: Record<string, SleepDetail> = {};
   for (const d of (sleepData?.data as Record<string, unknown>[] | undefined) ?? []) {
     if (d.type !== "long_sleep" || !d.day) continue;

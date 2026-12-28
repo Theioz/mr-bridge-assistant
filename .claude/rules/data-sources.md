@@ -4,7 +4,7 @@ All live data is in **self-hosted Supabase** on the home server (`supabase.<your
 `docs/ARCHITECTURE.md` (Deployment).
 
 There is **no in-app chat**. Conversation happens through the **MCP server**
-(`web/mcp/run.sh`), which exposes the same 52 tools to Claude Code. Where a row below
+(`web/mcp/run.sh`), which exposes the same 51 tools to Claude Code. Where a row below
 says "MCP tool", that tool is available to you directly in this session.
 
 | Supabase table | Source | How it's written |

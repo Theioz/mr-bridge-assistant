@@ -7,12 +7,11 @@
  * The meal_plans select that hydrates a KitchenPlannedMeal (components/meals/KitchenPanel.tsx):
  * the plan row plus the recipe or cook it points at. Shared by the Meals page and the dashboard.
  */
-export const MEAL_PLAN_SELECT =
-  "id, date, meal_type, portions, status, name, is_cheat, " +
-  "recipes(id, name, ingredients, instructions, ingredients_json, steps_json, " +
-  "calories, protein_g, carbs_g, fat_g, fiber_g, " +
-  "typical_portions, macros_confidence, macros_computed_at), " +
-  "cooks(id, name, portions, portions_remaining, calories, protein_g, carbs_g, fat_g, fiber_g)";
+export const MEAL_PLAN_SELECT = `id, date, meal_type, portions, status, name, is_cheat,
+      recipes(id, name, ingredients, instructions, ingredients_json, steps_json,
+      calories, protein_g, carbs_g, fat_g, fiber_g,
+      typical_portions, macros_confidence, macros_computed_at),
+      cooks(id, name, portions, portions_remaining, calories, protein_g, carbs_g, fat_g, fiber_g)`;
 
 /** Display/eating order of meal types. Matches KitchenPanel. */
 export const MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack"] as const;
