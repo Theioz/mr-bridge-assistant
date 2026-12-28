@@ -226,6 +226,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- **Every check runs on every PR, so all of them can be required (#799).** Build, Lint and Unit tests lose their
+  path filters; the browser tests still skip a PR that touches neither the app nor the schema, and count as
+  passed. Workflows get a read-only token. The Python jobs' two packages are pinned, with monthly updates.
+
 - **Database queries are checked against the schema when the app compiles.** `npm run types` generates
   `web/src/lib/supabase/database.types.ts` from the migrations, and every Supabase client uses it. A
   wrong table, selected column, `eq` filter, insert, update or function name now fails the typecheck.

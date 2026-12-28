@@ -10,10 +10,6 @@ name: Smoke
 
 on:
   pull_request:
-    paths:
-      - 'web/**'
-      - 'supabase/**'
-      - '.github/workflows/smoke.yml'
   workflow_dispatch:
     inputs:
       perf:
@@ -29,7 +25,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides here rather than in a path filter, because smoke is a required check: a skipped job
+  # counts as passed, a workflow that never started keeps the PR waiting (#799).
+  smoke-needed:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.diff.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        # On a PR the checkout is the merge commit, and its first parent is the base branch.
+        run: |
+          if [ "$EVENT" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- web supabase .github/workflows/smoke.yml; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   smoke:
+    needs: smoke-needed
+    if: needs.smoke-needed.outputs.run == 'true'
     # Not ubuntu-latest: Playwright 1.59 has no Chromium for Ubuntu 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 30

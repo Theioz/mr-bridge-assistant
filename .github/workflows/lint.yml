@@ -1,20 +1,11 @@
 name: Lint
 
+# No path filter: see build.yml.
 on:
   pull_request:
-    paths:
-      - 'web/**'
-      - 'scripts/**'
-      - 'supabase/migrations/**'
-      # Everything scripts/check-docs.mjs reads: a PR that deletes a script, renames a doc or
-      # adds an env var must run the docs job even when it touches nothing under web/.
-      - '**/*.md'
-      - 'docs/**'
-      - '.claude/**'
-      - 'android/**'
-      - '.env.example'
-      - 'web/.env.local.example'
-      - '.github/workflows/lint.yml'
+
+permissions:
+  contents: read
 
 jobs:
   lint-tokens:
