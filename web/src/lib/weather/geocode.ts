@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "../fetch-timeout.ts";
+
 /**
  * Open-Meteo place-name geocoding, shared by /api/weather's home location and travel mode.
  * Moved out of app/api/weather/route.ts unchanged (a route module may only export handlers).
@@ -29,7 +31,7 @@ export async function geocode(
 ): Promise<GeoResult | null> {
   const tryFetch = async (name: string) => {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=${preferCountry ? 10 : 1}&language=en&format=json`;
-    const res = await fetch(url, { next: { revalidate: 86400 } }); // cache 24h
+    const res = await fetchWithTimeout(url, { next: { revalidate: 86400 } }); // cache 24h
     const data = await res.json();
     return data.results as
       | Array<{

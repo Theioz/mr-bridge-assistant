@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "../fetch-timeout.ts";
 import type { SupabaseClient, Update } from "@/lib/supabase/types";
 // Relative .ts imports so the bundler-free node test runner can load this module (#761).
 import { logSync } from "./log.ts";
@@ -81,10 +82,9 @@ class PlexClient {
   async get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
     const url = new URL(path, this.baseUrl);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: { Accept: "application/json", "X-Plex-Token": this.token },
       cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw new Error(`Plex ${path} returned ${res.status}`);
     const body = (await res.json()) as { MediaContainer: T };

@@ -20,7 +20,7 @@ import {
   type EquipmentItemInput,
 } from "@/components/settings/equipment-settings";
 import { createServiceClient } from "@/lib/supabase/service";
-import { loadIntegration, deleteIntegration } from "@/lib/integrations/tokens";
+import { integrationSummary, deleteIntegration } from "@/lib/integrations/tokens";
 import { lastSyncStatus } from "@/lib/sync/log";
 import {
   loadMetricPreferences,
@@ -182,11 +182,9 @@ async function SettingsContent({
       googleHealthLastSync,
       metricPreferences,
     ] = await Promise.all([
-      user ? loadIntegration(db, user.id, "google").catch((): null => null) : Promise.resolve(null),
-      user ? loadIntegration(db, user.id, "oura").catch((): null => null) : Promise.resolve(null),
-      user
-        ? loadIntegration(db, user.id, "google_health").catch((): null => null)
-        : Promise.resolve(null),
+      user ? integrationSummary(db, user.id, "google") : null,
+      user ? integrationSummary(db, user.id, "oura") : null,
+      user ? integrationSummary(db, user.id, "google_health") : null,
       lastSyncStatus(db, "oura").catch((): null => null),
       lastSyncStatus(db, "google_health").catch((): null => null),
       user

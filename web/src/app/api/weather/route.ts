@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { NextResponse } from "next/server";
 import { profileMap } from "@/lib/profile-map";
 import { createClient } from "@/lib/supabase/server";
@@ -116,7 +117,7 @@ export async function GET() {
       forecast_days: "1",
     });
 
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
+    const res = await fetchWithTimeout(`https://api.open-meteo.com/v1/forecast?${params}`, {
       next: { revalidate: 1800 }, // cache 30 min
     });
     const data = await res.json();

@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
@@ -149,7 +150,7 @@ export async function GET(request: NextRequest) {
       for (const delayMs of [0, 2000, 5000]) {
         if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
         try {
-          const res = await fetch(`${base}/${topic}`, { method: "POST", headers, body });
+          const res = await fetchWithTimeout(`${base}/${topic}`, { method: "POST", headers, body });
           if (res.ok || !(res.status === 429 || res.status >= 500)) break;
         } catch {
           // Network error: try again. Push is best-effort; the JSON response and the in-app

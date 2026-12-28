@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
+- **Settings no longer sends OAuth tokens to the browser.** The Integrations tab passed the whole connection
+  record to a client component, so the page data held the decrypted Google and Oura refresh tokens. Only the
+  signed-in owner could load it. It now gets the connection date and scopes only.
+
 - **TypeScript 5.9 to 6.0.** TypeScript 7 waits until `typescript-eslint` and `eslint-config-next` support it;
   Dependabot skips it until then.
 
@@ -163,6 +167,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   reported as needing a photo on delivery.
 
 ### Fixed
+
+- **Two Oura syncs at once no longer break the connection (#816).** Oura's refresh token works once, and every
+  sync spent one. The access token is now stored encrypted and reused until it nears expiry, exchanges take
+  turns, and saving the new token is retried.
+
+- **A vendor that never answers no longer holds a page or the nightly sync (#798).** Outside calls give up after
+  15 seconds. A source that fails in the nightly sync no longer stops the ones after it, and `run-syncs.py`
+  reports a failed source as failed; it printed "ok".
+
+- **An unreadable Google connection is reported as that (#797).** A database outage or wrong key showed "not
+  connected" and offered to reconnect, which would not help. A new Google token that could not be saved is
+  now logged.
 
 - **An auth-server error no longer signs you out (#843).** The proxy treated "could not check the session"
   as "no session" and redirected to `/login`. It now answers 503 with a page that retries every 10 seconds
