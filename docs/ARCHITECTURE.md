@@ -128,6 +128,32 @@ logging, laptop for thinking.
 
 ---
 
+## API routes
+
+Every handler in `web/src/app/api/` follows the same order: check the session (or `CRON_SECRET`), read the
+body, do the work.
+
+- **Signed out is a 401.** The proxy answers it for `/api/*`, and each handler checks again, because many
+  of them go on to use the service client, which ignores row security. `api-routes.test.ts` calls every
+  exported handler signed out, so a new route is covered as soon as its file exists.
+- **The body goes through a schema.** `readBody` (`web/src/lib/api/request.ts`) returns the parsed body or
+  the 400 to send. Fields several routes accept are in `web/src/lib/api/schemas.ts`.
+- **The caller's mistakes are `InputError`s.** Library code throws one for a problem the user can fix;
+  `failed` turns it into a 4xx with that message. Anything else is logged and becomes a 500.
+- **Logs are JSON lines.** Server code logs through `web/src/lib/log.ts`, never `console`:
+  `docker logs mr-bridge 2>&1 | grep '^{' | jq 'select(.level == "error")'`.
+
+---
+
+## Logic that exists twice
+
+Some rules run in Python (the crons) and in TypeScript (the pages): the weekly scorecard, recurring dates,
+travel detection, completed-task retention and silent series. Their cases are in `tests/parity/*.json`, and
+`tests/test_parity.py` and `web/src/__tests__/parity.test.ts` both run them. To change a rule, change its
+case first; both suites fail until both sides follow.
+
+---
+
 ## Verified-Success Contract
 
 All state-mutating MCP tools return a typed result shape:
@@ -236,13 +262,13 @@ Every table in `public` has Row Level Security switched on (see [RLS Pattern](#r
 | Table | Purpose |
 |-------|---------|
 | `user_integrations` | Encrypted OAuth refresh tokens per provider (`google`, `google_health`, `oura`) — see [OAuth Token Encryption](#oauth-token-encryption) |
-| `sync_log` | Sync audit log and cron heartbeats: source, status, records written, error. Read by Settings → Status. No `user_id` — see [Shared tables](#shared-tables-sync_log-exercises-usda_food_picks) |
+| `sync_log` | Sync audit log and cron heartbeats: source, status, records written, error. Read by Settings → Status; rows older than 90 days are purged daily. No `user_id` — see [Shared tables](#shared-tables-sync_log-exercises-usda_food_picks) |
 
 ### System / Cache
 
 | Table | Purpose |
 |-------|---------|
-| `web_vitals` | Real-user page-load metrics per route (#445), written via `POST /api/vitals` |
+| `web_vitals` | Real-user page-load metrics per route (#445), written via `POST /api/vitals`; rows older than 90 days are purged daily |
 
 ---
 

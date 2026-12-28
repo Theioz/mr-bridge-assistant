@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { findByImdbIds } from "@/lib/backlog/tmdb";
 import type { ParsedImportRow, ResolvedRow, RowProblem } from "@/lib/import/media-csv";
 import type { MediaType } from "@/lib/types";
+import { z } from "zod";
+import { readBody } from "@/lib/api/request";
 
 // One chunk of a client-driven import (#690). The client parses the CSV, sends rows in
 // batches so the preview stays interactive, and this resolves each batch against TMDB
@@ -10,6 +12,15 @@ import type { MediaType } from "@/lib/types";
 export const maxDuration = 60;
 
 const MAX_ROWS = 50;
+
+// The rows come from our own CSV parser; these are the fields that are looked up.
+const Body = z.object({
+  rows: z
+    .array(z.looseObject({ external_ref: z.string().nullish(), problem: z.string().nullable() }), {
+      error: "rows must be an array",
+    })
+    .max(MAX_ROWS, `At most ${MAX_ROWS} rows per request`),
+});
 
 const PROBLEM_REASONS: Record<RowProblem, string> = {
   unsupported_type: "Not a movie or show",
@@ -25,14 +36,9 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const rows = body?.rows as ParsedImportRow[] | undefined;
-  if (!Array.isArray(rows)) {
-    return NextResponse.json({ error: "rows must be an array" }, { status: 400 });
-  }
-  if (rows.length > MAX_ROWS) {
-    return NextResponse.json({ error: `At most ${MAX_ROWS} rows per request` }, { status: 400 });
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
+  const rows = body.rows as unknown as ParsedImportRow[];
 
   // Rows the parser already rejected never reach TMDB.
   const resolvable = rows.filter((r) => r.problem === null && r.media_type && r.external_ref);

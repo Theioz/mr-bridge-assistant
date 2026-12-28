@@ -218,6 +218,7 @@ export default function CalendarView() {
           {(["day", "week", "month"] as View[]).map((v) => (
             <button
               key={v}
+              aria-pressed={view === v}
               onClick={() => changeView(v)}
               style={{
                 background: view === v ? "var(--accent-soft)" : "transparent",

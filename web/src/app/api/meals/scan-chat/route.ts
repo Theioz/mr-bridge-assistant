@@ -2,6 +2,9 @@ import { createClient } from "@/lib/supabase/server";
 import { chatJSON, MODEL_NUM_CTX } from "@/lib/nutrition/parse";
 import { estimateFromText } from "@/lib/nutrition/estimate";
 import { todayString } from "@/lib/timezone";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { mealType as mealTypeField } from "@/lib/api/schemas";
 
 /**
  * Conversational adjustment of a food scan before logging. Was the last Anthropic
@@ -27,25 +30,25 @@ import { todayString } from "@/lib/timezone";
  * structured response is deterministic and the client got simpler, not harder.
  */
 
-type MealType = "breakfast" | "lunch" | "dinner" | "snack";
+const ScanItem = z.object({
+  id: z.string().optional(),
+  label: z.string(),
+  calories: z.number(),
+  protein_g: z.number(),
+  carbs_g: z.number(),
+  fat_g: z.number(),
+  fiber_g: z.number().nullable(),
+  sugar_g: z.number().nullable(),
+  user_context: z.string().nullish(),
+});
 
-type ScanItemInput = {
-  id?: string;
-  label: string;
-  calories: number;
-  protein_g: number;
-  carbs_g: number;
-  fat_g: number;
-  fiber_g: number | null;
-  sugar_g: number | null;
-  user_context?: string | null;
-};
-
-interface ScanChatBody {
-  messages: { role: "user" | "assistant"; content: string }[];
-  scanItems: ScanItemInput[];
-  mealType: MealType;
-}
+const Body = z.object({
+  messages: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() }))
+    .default([]),
+  scanItems: z.array(ScanItem, { error: "scanItems is required" }),
+  mealType: mealTypeField,
+});
 
 /** What the model is allowed to decide. Note: no macros anywhere in here. */
 const INTENT_SCHEMA = {
@@ -78,17 +81,10 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: ScanChatBody;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
   const { messages, scanItems, mealType } = body;
-  if (!Array.isArray(scanItems)) {
-    return Response.json({ error: "scanItems is required" }, { status: 400 });
-  }
 
   const scanSummary = scanItems
     .map(
@@ -144,7 +140,7 @@ export async function POST(req: Request) {
     '  {"reply":"Logging it now.","intent":"log","additions":"","removals":[],"scale":null}',
   ].join("\n");
 
-  const convo = (messages ?? [])
+  const convo = messages
     .slice(-6)
     .map((m) => `${m.role}: ${m.content}`)
     .join("\n");
@@ -165,7 +161,7 @@ export async function POST(req: Request) {
     }
 
     // --- apply the adjustment, with USDA doing every calculation -------------
-    let items = scanItems.map((i) => ({ ...i }));
+    let items: z.output<typeof ScanItem>[] = scanItems.map((i) => ({ ...i }));
 
     if (out.removals?.length) {
       const drop = out.removals.map((r) => r.toLowerCase().trim());
@@ -238,10 +234,6 @@ export async function POST(req: Request) {
       },
     });
   } catch (err) {
-    console.error("[meals/scan-chat] failed:", err);
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Request failed" },
-      { status: 500 },
-    );
+    return failed("POST /api/meals/scan-chat", err, "Request failed");
   }
 }

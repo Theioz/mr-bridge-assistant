@@ -57,10 +57,8 @@ test("a dropped connection resolves to a failure instead of rejecting", async ()
   assert.match(res.ok ? "" : res.error, /^Couldn't save — check your connection/);
 });
 
-test("a followed redirect to /login is a failure, not a 200", async () => {
-  const page = new Response("<html>Sign in</html>", { status: 200 });
-  Object.defineProperty(page, "redirected", { value: true });
-  reply(page);
+test('a signed-out answer says so, instead of repeating "Unauthorized"', async () => {
+  reply(Response.json({ error: "Unauthorized" }, { status: 401 }));
   const res = await save();
   assert.match(res.ok ? "" : res.error, /session has expired/);
 });

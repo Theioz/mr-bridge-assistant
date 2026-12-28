@@ -6,6 +6,12 @@ import JournalHistory from "./journal-history";
 import JournalSearch from "./journal-search";
 import type { JournalEntry, JournalResponses } from "@/lib/types";
 import type { JournalPrompt } from "@/lib/journal/prompts";
+import { TabList } from "@/components/ui/tab-list";
+
+const TABS = [
+  { key: "write", label: "Write" },
+  { key: "history", label: "History" },
+] as const;
 
 type OuterTab = "write" | "history";
 
@@ -53,52 +59,32 @@ export default function JournalTabs({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
       {/* Outer tab bar — hairline rule with amber underline on active */}
-      <div
-        role="tablist"
-        aria-label="Journal view"
+      <TabList
+        label="Journal view"
+        tabs={TABS}
+        value={tab}
+        onChange={setTab}
         className="flex print:hidden"
-        style={{
-          gap: "var(--space-5)",
-          borderBottom: "1px solid var(--rule-soft)",
-        }}
-      >
-        {(
-          [
-            ["write", "Write"],
-            ["history", "History"],
-          ] as [OuterTab, string][]
-        ).map(([t, label]) => {
-          const isActive = tab === t;
-          return (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setTab(t)}
-              className="transition-colors"
-              style={{
-                minHeight: 44,
-                padding: "var(--space-2) var(--space-1)",
-                fontFamily: "var(--font-display), system-ui, sans-serif",
-                fontSize: "var(--t-micro)",
-                fontWeight: 600,
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                color: isActive ? "var(--accent-text)" : "var(--color-text-faint)",
-                background: "transparent",
-                border: "none",
-                borderBottom: isActive ? "2px solid var(--accent)" : "2px solid transparent",
-                marginBottom: -1,
-                transitionDuration: "var(--motion-fast)",
-                transitionTimingFunction: "var(--ease-out-quart)",
-                cursor: "pointer",
-              }}
-            >
-              {label}
-            </button>
-          );
+        style={{ gap: "var(--space-5)", borderBottom: "1px solid var(--rule-soft)" }}
+        tabClassName="transition-colors"
+        tabStyle={(active) => ({
+          minHeight: 44,
+          padding: "var(--space-2) var(--space-1)",
+          fontFamily: "var(--font-display), system-ui, sans-serif",
+          fontSize: "var(--t-micro)",
+          fontWeight: 600,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          color: active ? "var(--accent-text)" : "var(--color-text-faint)",
+          background: "transparent",
+          border: "none",
+          borderBottom: active ? "2px solid var(--accent)" : "2px solid transparent",
+          marginBottom: -1,
+          transitionDuration: "var(--motion-fast)",
+          transitionTimingFunction: "var(--ease-out-quart)",
+          cursor: "pointer",
         })}
-      </div>
+      />
 
       {/* Write tab */}
       {tab === "write" && (

@@ -5,6 +5,7 @@ import { getGoogleAuthClient, GoogleNotConnectedError } from "@/lib/google-auth"
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
 import { createClient } from "@/lib/supabase/server";
 import type { CalendarRangeEvent } from "@/lib/calendar-types";
+import { logError } from "@/lib/log";
 
 function parseDate(param: string | null, defaultDate: string): string {
   if (!param) return defaultDate;
@@ -86,7 +87,7 @@ export async function GET(req: NextRequest) {
     if (err instanceof GoogleNotConnectedError) {
       return NextResponse.json({ events: [], not_connected: true }, { status: 403 });
     }
-    console.error("[calendar/range] error:", err);
+    logError("calendar/range", "error", err);
     return NextResponse.json({ events: [], error: "Failed to fetch calendar events" });
   }
 }

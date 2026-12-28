@@ -10,7 +10,7 @@
 // no profile key is set on the way out, so there is nothing to forget to unset on the way back.
 //
 // Pure (no I/O): the caller supplies the events and today's date. The Python morning summary
-// mirrors this in scripts/_travel.py; tests on both sides pin the same cases.
+// mirrors this in scripts/_travel.py; both run the cases in tests/parity/travel.json.
 
 export const STAY_PREFIX = /^\s*stay at\s+/i;
 

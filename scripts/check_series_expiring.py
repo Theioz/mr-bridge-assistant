@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from _notifications import log_notification  # noqa: E402
-from _recurrence import describe_cadence  # noqa: E402
+from _recurrence import describe_cadence, warning_days  # noqa: E402
 from _dates import today_local  # noqa: E402
 from _supabase import get_client, get_owner_user_id  # noqa: E402
 from _push import send_ntfy  # noqa: E402
@@ -39,17 +39,7 @@ CACHE_KEY = "series_expiry_notif_cache"
 # One nudge per runway, not one per day. 7 days means a 14-day window yields ~2 pushes worst case
 # — enough that a missed one is not fatal, few enough to stay signal.
 DEDUP_HOURS = 24 * 7
-MIN_WARNING_DAYS = 14
 CLICK_PATH = "/tasks"
-
-# Rough days-per-unit, only used to scale the warning window. Month length does not need to be
-# exact for "warn me earlier about rarer things".
-_FREQ_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}
-
-
-def warning_days(freq: str, interval: int) -> int:
-    """How far ahead to warn: at least 14 days, more for a sparse cadence."""
-    return max(MIN_WARNING_DAYS, 3 * _FREQ_DAYS.get(freq, 1) * max(interval, 1))
 
 
 def get_profile_value(client, owner_user_id: str, key: str) -> str | None:

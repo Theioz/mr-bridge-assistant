@@ -1,7 +1,7 @@
 // Is a live recurring series silent? (#703)
 //
-// Mirrors scripts/_series_health.py — change both together. The cases are pinned in
-// src/__tests__/series-health.test.ts and tests/test_series_health.py.
+// Mirrors scripts/_series_health.py — change both together. Both run the cases in
+// tests/parity/series_health.json.
 //
 // A series is SILENT when its rule says the chore should be on the list right now and it is not:
 //   - the rule has at least one date in the spawn window [today, today + horizon],

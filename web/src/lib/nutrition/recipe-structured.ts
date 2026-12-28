@@ -1,4 +1,5 @@
 import type { RecipeIngredient, RecipeStep } from "../types";
+import { InputError } from "../input-error.ts";
 
 /**
  * Validation for the structured recipe columns.
@@ -14,7 +15,7 @@ import type { RecipeIngredient, RecipeStep } from "../types";
  * would hide that bug and store something the author never wrote.
  */
 
-export class RecipeShapeError extends Error {}
+export class RecipeShapeError extends InputError {}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -2,11 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolveRecipeMacros } from "@/lib/nutrition/recipe-macros";
-import {
-  RecipeShapeError,
-  parseIngredientRows,
-  parseStepRows,
-} from "@/lib/nutrition/recipe-structured";
+import { parseIngredientRows, parseStepRows } from "@/lib/nutrition/recipe-structured";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { optionalText, optionalUnknown } from "@/lib/api/schemas";
+
+const Body = z.object({
+  name: z.string({ error: "name is required" }).trim().min(1, "name is required"),
+  ingredients: optionalText,
+  instructions: optionalText,
+  // Checked row by row in lib/nutrition/recipe-structured.ts.
+  ingredients_json: optionalUnknown,
+  steps_json: optionalUnknown,
+  tags: z.array(z.string()).nullish(),
+  resolve: z.boolean().optional(),
+  link_plan_id: z.string().optional(),
+});
 
 /**
  * Create a recipe — and, when asked, resolve its macros and adopt a planned meal in one call.
@@ -28,25 +39,10 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: {
-    name?: string;
-    ingredients?: string;
-    instructions?: string;
-    ingredients_json?: unknown;
-    steps_json?: unknown;
-    tags?: string[];
-    resolve?: boolean;
-    link_plan_id?: string;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
-  const name = body.name?.trim();
-  if (!name) return NextResponse.json({ error: "name is required" }, { status: 400 });
-  const ingredients = body.ingredients?.trim() || null;
+  const { name, ingredients } = body;
 
   // Validated before the insert so a malformed payload is a 400 rather than a stored row that
   // silently drops ingredients out of a macro total later.
@@ -55,9 +51,7 @@ export async function POST(req: NextRequest) {
     ingredientsJson = parseIngredientRows(body.ingredients_json);
     stepsJson = parseStepRows(body.steps_json);
   } catch (e) {
-    if (e instanceof RecipeShapeError)
-      return NextResponse.json({ error: e.message }, { status: 400 });
-    throw e;
+    return failed("POST /api/recipes", e, "Failed to create recipe");
   }
   // Structured counts as having something to resolve, same as ingredient text.
   const resolvable = !!ingredientsJson?.length || !!ingredients;
@@ -70,7 +64,7 @@ export async function POST(req: NextRequest) {
         user_id: user.id,
         name,
         ingredients,
-        instructions: body.instructions?.trim() || null,
+        instructions: body.instructions,
         ingredients_json: ingredientsJson,
         steps_json: stepsJson,
         tags: body.tags ?? null,
@@ -106,8 +100,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ recipe, macrosResolved, macrosError });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to create recipe";
-    console.error("[POST /api/recipes]", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("POST /api/recipes", err, "Failed to create recipe");
   }
 }

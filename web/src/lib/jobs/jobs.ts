@@ -9,6 +9,7 @@
  * feedback clears it.
  */
 import type { Insert, Update } from "@/lib/supabase/types";
+import { InputError } from "../input-error.ts";
 
 export const FEEDBACK = ["want", "not_for_me", "wrong_reason"] as const;
 export type Feedback = (typeof FEEDBACK)[number];
@@ -120,27 +121,28 @@ type Body = Record<string, unknown>;
 
 function asObject(body: unknown): Body {
   if (!body || typeof body !== "object" || Array.isArray(body))
-    throw new Error("Body must be a JSON object");
+    throw new InputError("Body must be a JSON object");
   return body as Body;
 }
 
 function optText(v: unknown, field: string, max = TEXT_MAX): string | null {
   if (v == null) return null;
-  if (typeof v !== "string") throw new Error(`${field} must be text`);
+  if (typeof v !== "string") throw new InputError(`${field} must be text`);
   return v.trim().slice(0, max) || null;
 }
 
 function optDate(v: unknown, field: string): string | null {
   if (v == null || v === "") return null;
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v))
-    throw new Error(`${field} must be YYYY-MM-DD`);
+    throw new InputError(`${field} must be YYYY-MM-DD`);
   return v;
 }
 
 function optUrl(v: unknown, field = "url"): string | null {
   const s = optText(v, field, 1000);
   if (!s) return null;
-  if (!/^https?:\/\//i.test(s)) throw new Error(`${field} must start with http:// or https://`);
+  if (!/^https?:\/\//i.test(s))
+    throw new InputError(`${field} must start with http:// or https://`);
   return s.replace(/\/+$/, "");
 }
 
@@ -158,10 +160,10 @@ export type FeedbackUpdate = {
  */
 export function feedbackUpdate(body: unknown, nowIso: string): FeedbackUpdate {
   const b = asObject(body);
-  if (!("feedback" in b)) throw new Error("feedback is required (use null to clear)");
+  if (!("feedback" in b)) throw new InputError("feedback is required (use null to clear)");
   const fb = b.feedback;
   if (fb !== null && !FEEDBACK.includes(fb as Feedback)) {
-    throw new Error(`feedback must be one of ${FEEDBACK.join(", ")} or null`);
+    throw new InputError(`feedback must be one of ${FEEDBACK.join(", ")} or null`);
   }
   const note = optText(b.note, "note", NOTE_MAX);
   return {
@@ -198,19 +200,19 @@ export function trackerPatch(
   const out: Update<"jobs"> = {};
   if ("status" in b) {
     if (b.status !== null && !STATUSES.includes(b.status as Status))
-      throw new Error(`status must be one of ${STATUSES.join(", ")} or null`);
+      throw new InputError(`status must be one of ${STATUSES.join(", ")} or null`);
     out.status = b.status as Status | null;
   }
   if ("fit" in b) {
     if (b.fit !== null && !FITS.includes(b.fit as Fit))
-      throw new Error("fit must be high, medium or low");
+      throw new InputError("fit must be high, medium or low");
     out.fit = b.fit as Fit | null;
   }
   for (const k of TRACKER_TEXT) {
     if (k in b) {
       const text = optText(b[k], k);
       if (k === "company" || k === "title") {
-        if (!text) throw new Error(`${k} cannot be blank`);
+        if (!text) throw new InputError(`${k} cannot be blank`);
         out[k] = text;
       } else out[k] = text;
     }
@@ -224,7 +226,7 @@ export function trackerPatch(
     out.date_applied = today;
   if (out.status === "rejected" && !("date_rejected" in b) && !existing.date_rejected)
     out.date_rejected = today;
-  if (Object.keys(out).length === 0) throw new Error("Nothing to update");
+  if (Object.keys(out).length === 0) throw new InputError("Nothing to update");
   return out;
 }
 

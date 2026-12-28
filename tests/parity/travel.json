@@ -1,0 +1,532 @@
+{
+  "current_stay": [
+    {
+      "name": "an all-day stay covering today",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "today": "2026-10-12",
+      "tz": "UTC",
+      "expect": {
+        "name": "The Westin Melbourne",
+        "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+        "start": "2026-10-10",
+        "end": "2026-10-15"
+      }
+    },
+    {
+      "name": "the first day counts",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "today": "2026-10-10",
+      "tz": "UTC",
+      "expect": {
+        "name": "The Westin Melbourne",
+        "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+        "start": "2026-10-10",
+        "end": "2026-10-15"
+      }
+    },
+    {
+      "name": "the last day counts",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "today": "2026-10-15",
+      "tz": "UTC",
+      "expect": {
+        "name": "The Westin Melbourne",
+        "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+        "start": "2026-10-10",
+        "end": "2026-10-15"
+      }
+    },
+    {
+      "name": "Google's end date is exclusive",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "today": "2026-10-16",
+      "tz": "UTC",
+      "expect": null
+    },
+    {
+      "name": "the day before does not count",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "today": "2026-10-09",
+      "tz": "UTC",
+      "expect": null
+    },
+    {
+      "name": "the title is matched in any case",
+      "events": [
+        {
+          "start": {
+            "date": "2026-10-12"
+          },
+          "end": {
+            "date": "2026-10-13"
+          },
+          "summary": "stay at Hotel Kyoto"
+        }
+      ],
+      "today": "2026-10-12",
+      "tz": "UTC",
+      "expect": {
+        "name": "Hotel Kyoto",
+        "location": null,
+        "start": "2026-10-12",
+        "end": "2026-10-12"
+      }
+    },
+    {
+      "name": "the title must start with Stay at",
+      "events": [
+        {
+          "start": {
+            "date": "2026-10-12"
+          },
+          "end": {
+            "date": "2026-10-13"
+          },
+          "summary": "Dinner at the Stay at Home Café"
+        }
+      ],
+      "today": "2026-10-12",
+      "tz": "UTC",
+      "expect": null
+    },
+    {
+      "name": "a hotel in the location is not enough",
+      "events": [
+        {
+          "start": {
+            "date": "2026-10-12"
+          },
+          "end": {
+            "date": "2026-10-13"
+          },
+          "summary": "Offsite",
+          "location": "Hilton Austin"
+        }
+      ],
+      "today": "2026-10-12",
+      "tz": "UTC",
+      "expect": null
+    },
+    {
+      "name": "a cancelled stay is ignored",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          },
+          "status": "cancelled"
+        }
+      ],
+      "today": "2026-10-12",
+      "tz": "UTC",
+      "expect": null
+    },
+    {
+      "name": "on a changeover day the later stay wins",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        },
+        {
+          "summary": "Stay at Park Hyatt Sydney",
+          "location": "7 Hickson Rd, The Rocks NSW 2000, Australia",
+          "start": {
+            "date": "2026-10-15"
+          },
+          "end": {
+            "date": "2026-10-18"
+          }
+        }
+      ],
+      "today": "2026-10-15",
+      "tz": "UTC",
+      "expect": {
+        "name": "Park Hyatt Sydney",
+        "location": "7 Hickson Rd, The Rocks NSW 2000, Australia",
+        "start": "2026-10-15",
+        "end": "2026-10-17"
+      }
+    },
+    {
+      "name": "in either order",
+      "events": [
+        {
+          "summary": "Stay at Park Hyatt Sydney",
+          "location": "7 Hickson Rd, The Rocks NSW 2000, Australia",
+          "start": {
+            "date": "2026-10-15"
+          },
+          "end": {
+            "date": "2026-10-18"
+          }
+        },
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "today": "2026-10-15",
+      "tz": "UTC",
+      "expect": {
+        "name": "Park Hyatt Sydney",
+        "location": "7 Hickson Rd, The Rocks NSW 2000, Australia",
+        "start": "2026-10-15",
+        "end": "2026-10-17"
+      }
+    },
+    {
+      "name": "before the changeover the first stay stands",
+      "events": [
+        {
+          "summary": "Stay at Park Hyatt Sydney",
+          "location": "7 Hickson Rd, The Rocks NSW 2000, Australia",
+          "start": {
+            "date": "2026-10-15"
+          },
+          "end": {
+            "date": "2026-10-18"
+          }
+        },
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "today": "2026-10-14",
+      "tz": "UTC",
+      "expect": {
+        "name": "The Westin Melbourne",
+        "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+        "start": "2026-10-10",
+        "end": "2026-10-15"
+      }
+    },
+    {
+      "name": "a timed event is read in the local time zone",
+      "events": [
+        {
+          "summary": "Stay at Ace Hotel",
+          "start": {
+            "dateTime": "2026-10-11T15:00:00-07:00"
+          },
+          "end": {
+            "dateTime": "2026-10-13T11:00:00-07:00"
+          }
+        }
+      ],
+      "today": "2026-10-13",
+      "tz": "America/Los_Angeles",
+      "expect": {
+        "name": "Ace Hotel",
+        "location": null,
+        "start": "2026-10-11",
+        "end": "2026-10-13"
+      }
+    },
+    {
+      "name": "and ends on its local day",
+      "events": [
+        {
+          "summary": "Stay at Ace Hotel",
+          "start": {
+            "dateTime": "2026-10-11T15:00:00-07:00"
+          },
+          "end": {
+            "dateTime": "2026-10-13T11:00:00-07:00"
+          }
+        }
+      ],
+      "today": "2026-10-14",
+      "tz": "America/Los_Angeles",
+      "expect": null
+    },
+    {
+      "name": "a late-evening start is still that local day",
+      "events": [
+        {
+          "summary": "Stay at Ace Hotel",
+          "start": {
+            "dateTime": "2026-10-12T06:30:00Z"
+          },
+          "end": {
+            "dateTime": "2026-10-13T11:00:00-07:00"
+          }
+        }
+      ],
+      "today": "2026-10-11",
+      "tz": "America/Los_Angeles",
+      "expect": {
+        "name": "Ace Hotel",
+        "location": null,
+        "start": "2026-10-11",
+        "end": "2026-10-13"
+      }
+    },
+    {
+      "name": "no events",
+      "events": [],
+      "today": "2026-10-12",
+      "tz": "UTC",
+      "expect": null
+    },
+    {
+      "name": "an event without dates",
+      "events": [
+        {
+          "summary": "Stay at X"
+        }
+      ],
+      "today": "2026-10-12",
+      "tz": "UTC",
+      "expect": null
+    }
+  ],
+  "stay_days": [
+    {
+      "name": "clipped to the window, other events ignored",
+      "events": [
+        {
+          "summary": "Stay at Hotel X",
+          "start": {
+            "date": "2030-03-08"
+          },
+          "end": {
+            "date": "2030-03-12"
+          }
+        },
+        {
+          "summary": "Dinner at X",
+          "start": {
+            "date": "2030-03-09"
+          },
+          "end": {
+            "date": "2030-03-10"
+          }
+        }
+      ],
+      "start": "2030-03-10",
+      "end": "2030-03-20",
+      "expect": [
+        "2030-03-10",
+        "2030-03-11"
+      ]
+    },
+    {
+      "name": "overlapping stays count once, cancelled ones not at all",
+      "events": [
+        {
+          "summary": "Stay at A",
+          "start": {
+            "date": "2030-03-01"
+          },
+          "end": {
+            "date": "2030-03-04"
+          }
+        },
+        {
+          "summary": "stay at B",
+          "start": {
+            "date": "2030-03-03"
+          },
+          "end": {
+            "date": "2030-03-05"
+          }
+        },
+        {
+          "summary": "Stay at C",
+          "status": "cancelled",
+          "start": {
+            "date": "2030-03-06"
+          },
+          "end": {
+            "date": "2030-03-07"
+          }
+        }
+      ],
+      "start": "2030-03-02",
+      "end": "2030-03-07",
+      "expect": [
+        "2030-03-02",
+        "2030-03-03",
+        "2030-03-04"
+      ]
+    },
+    {
+      "name": "outside the window",
+      "events": [
+        {
+          "summary": "Stay at The Westin Melbourne",
+          "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+          "start": {
+            "date": "2026-10-10"
+          },
+          "end": {
+            "date": "2026-10-16"
+          }
+        }
+      ],
+      "start": "2030-04-01",
+      "end": "2030-04-07",
+      "expect": []
+    }
+  ],
+  "address": [
+    {
+      "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia",
+      "candidates": [
+        "Melbourne",
+        "The Westin Melbourne"
+      ],
+      "country": "Australia"
+    },
+    {
+      "location": "Hilton, 500 E 4th St, Austin, TX 78701, USA",
+      "candidates": [
+        "Austin",
+        "Hilton"
+      ],
+      "country": "USA"
+    },
+    {
+      "location": "New York, NY 10001, USA",
+      "candidates": [
+        "New York"
+      ],
+      "country": "USA"
+    },
+    {
+      "location": "Paris, France",
+      "candidates": [
+        "Paris"
+      ],
+      "country": "France"
+    },
+    {
+      "location": "Kyoto",
+      "candidates": [
+        "Kyoto"
+      ],
+      "country": null
+    },
+    {
+      "location": "  ",
+      "candidates": [],
+      "country": null
+    },
+    {
+      "location": null,
+      "candidates": [],
+      "country": null
+    },
+    {
+      "location": "205 Collins Street Melbourne, Victoria 3000 Australia",
+      "candidates": [
+        "Melbourne",
+        "Victoria"
+      ],
+      "country": "Australia"
+    },
+    {
+      "location": "12 Main St, Springfield, United States",
+      "candidates": [
+        "Springfield"
+      ],
+      "country": "United States"
+    }
+  ],
+  "stay_city": [
+    {
+      "stay": {
+        "name": "The Westin Melbourne",
+        "location": "The Westin Melbourne, 205 Collins St, Melbourne VIC 3000, Australia"
+      },
+      "expect": "Melbourne"
+    },
+    {
+      "stay": {
+        "name": "Ace Hotel",
+        "location": null
+      },
+      "expect": "Ace Hotel"
+    }
+  ]
+}

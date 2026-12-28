@@ -234,6 +234,7 @@ export default function InlineMealChat({
           Mr. Bridge
         </span>
         <button
+          aria-label="Close chat"
           onClick={onClose}
           style={{
             background: "none",
@@ -444,6 +445,7 @@ export default function InlineMealChat({
           style={{ ...inputStyle, flex: 1, fontSize: 14 }}
         />
         <button
+          aria-label="Send"
           onClick={() => sendMessage(input)}
           disabled={isLoading || !input.trim()}
           style={{

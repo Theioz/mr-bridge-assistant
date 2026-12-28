@@ -59,7 +59,7 @@ test("a past day's Add and Log again fill the form", async ({ signedInPage: page
 
   // Leaving the tab drops it.
   await page.getByRole("button", { name: "Trends", exact: true }).click();
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByRole("tab", { name: "Today" }).click();
   await expect(input).toHaveValue("");
 });
 

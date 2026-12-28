@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@/lib/supabase/types";
+import { logError } from "../log.ts";
 
 export async function logSync(
   db: SupabaseClient,
@@ -10,7 +11,7 @@ export async function logSync(
   const { error } = await db
     .from("sync_log")
     .insert({ source, status, records_written: rowsWritten });
-  if (error) console.error(`[sync] ${source} run not logged:`, error.message);
+  if (error) logError("sync", `${source} run not logged`, error);
 }
 
 /** Returns seconds since last successful sync, or null if never synced. */

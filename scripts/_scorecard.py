@@ -2,8 +2,8 @@
 Weekly scorecard: the plain-numbers week in review that `coach_check.py --weekly` pushes.
 
 Python twin of web/src/lib/scorecard.ts — the /weekly panel and the Sunday push must report the
-same numbers, so the definitions live in both places and are pinned by tests on both sides
-(tests/test_scorecard.py, web/src/__tests__/scorecard.test.ts). Change one, change the other.
+same numbers, so the definitions live in both places and both run the cases in tests/parity/scorecard.json.
+Change one, change the other.
 
 Pure and stdlib-only (no I/O): the caller fetches rows and passes them in, so the bare-interpreter
 unittest job can exercise every rule without Supabase.

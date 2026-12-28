@@ -4,6 +4,8 @@ import { chooseCookToSpend } from "./leftover-choice";
 import type { SpendableCook } from "./leftover-choice";
 import { perPortion } from "./recipe-macros";
 import { todayString } from "@/lib/timezone";
+import { InputError } from "../input-error.ts";
+import { logError } from "../log.ts";
 
 /**
  * A cook is one time the user actually made food.
@@ -62,7 +64,7 @@ export async function createCook(
   },
 ): Promise<CookRow> {
   if (!Number.isInteger(input.portions) || input.portions < 1) {
-    throw new Error("portions must be a positive whole number");
+    throw new InputError("portions must be a positive whole number");
   }
 
   let name = input.name?.trim() ?? "";
@@ -76,10 +78,10 @@ export async function createCook(
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw new Error(`recipe load failed: ${error.message}`);
-    if (!recipe) throw new Error("Recipe not found");
+    if (!recipe) throw new InputError("Recipe not found", 404);
 
     if (!recipe.macros_computed_at) {
-      throw new Error(
+      throw new InputError(
         `"${recipe.name}" has no macros yet — resolve them first (POST /api/recipes/${input.recipeId}/macros)`,
       );
     }
@@ -107,7 +109,7 @@ export async function createCook(
     // Ad-hoc cook — resolve its own macros through USDA, same as a recipe would.
     const est = await estimateFromText(input.ingredients, name || undefined);
     if (est.totals.calories <= 0) {
-      throw new Error("USDA matched no usable food in those ingredients");
+      throw new InputError("USDA matched no usable food in those ingredients");
     }
     name = name || est.food_name;
     totals = {
@@ -119,7 +121,7 @@ export async function createCook(
     };
   }
 
-  if (!name) throw new Error("A cook needs a name, a recipe, or an ingredient list");
+  if (!name) throw new InputError("A cook needs a name, a recipe, or an ingredient list");
 
   const { data, error } = await db
     .from("cooks")
@@ -187,7 +189,7 @@ export async function eatFromCook(
   },
 ): Promise<{ mealLogId: string; portionsRemaining: number; macros: Totals }> {
   const portions = input.portions ?? 1;
-  if (!(portions > 0)) throw new Error("portions must be greater than zero");
+  if (!(portions > 0)) throw new InputError("portions must be greater than zero");
 
   const { data: cook, error } = await db
     .from("cooks")
@@ -196,10 +198,10 @@ export async function eatFromCook(
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(`cook load failed: ${error.message}`);
-  if (!cook) throw new Error("Cook not found");
+  if (!cook) throw new InputError("Cook not found", 404);
 
   if (Number(cook.portions_remaining) < portions) {
-    throw new Error(
+    throw new InputError(
       `Only ${cook.portions_remaining} portion(s) of "${cook.name}" left — cannot eat ${portions}`,
     );
   }
@@ -272,7 +274,7 @@ export async function eatFromCook(
       .eq("id", input.mealPlanId)
       .eq("user_id", userId);
     // Logged, not thrown: the meal and the portions are saved, and a retry would log them twice.
-    if (planErr) console.error("[cooks] meal plan not marked eaten:", planErr.message);
+    if (planErr) logError("cooks", "meal plan not marked eaten", planErr);
   }
 
   return { mealLogId: logged.id as string, portionsRemaining: remaining, macros };
@@ -334,7 +336,7 @@ export async function eatFromRecipe(
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(`recipe load failed: ${error.message}`);
-  if (!recipe) throw new Error("Recipe not found");
+  if (!recipe) throw new InputError("Recipe not found", 404);
 
   const portionsCooked = input.portionsCooked ?? (recipe.typical_portions as number | null) ?? 1;
   const portionsEaten = input.portionsEaten ?? 1;

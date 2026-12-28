@@ -16,6 +16,7 @@ import {
 import { DataTable, type Column } from "@/components/jobs/DataTable";
 import { PillSelect } from "@/components/jobs/PillSelect";
 import { FIT_OPTIONS, JobPeek, STATUS_OPTIONS, type PeekTarget } from "@/components/jobs/JobPeek";
+import { TabList } from "@/components/ui/tab-list";
 
 /** Shared by both tables: keep server rows in local state so pill edits show at once. */
 export function useJobRows(initial: JobRow[]) {
@@ -186,20 +187,21 @@ export function TrackerTable({ jobs, today }: { jobs: JobRow[]; today: string })
   return (
     <div>
       <div className="jobs-viewbar">
-        <div className="jobs-tabs" role="tablist" aria-label="Tracker views">
-          {TRACKER_TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.key}
-              className="jobs-tab"
-              onClick={() => setTab(t.key)}
-            >
-              {t.label} <span className="jobs-tab-count">{counts[t.key]}</span>
-            </button>
-          ))}
-        </div>
+        <TabList
+          label="Tracker views"
+          tabs={TRACKER_TABS.map((t) => ({
+            key: t.key,
+            label: (
+              <>
+                {t.label} <span className="jobs-tab-count">{counts[t.key]}</span>
+              </>
+            ),
+          }))}
+          value={tab}
+          onChange={setTab}
+          className="jobs-tabs"
+          tabClassName="jobs-tab"
+        />
         <div className="jobs-tools">
           <input
             type="search"

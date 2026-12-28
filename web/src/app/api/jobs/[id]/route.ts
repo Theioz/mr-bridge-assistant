@@ -3,6 +3,9 @@ import type { Update } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 import { todayString } from "@/lib/timezone";
 import { feedbackUpdate, JOB_COLUMNS, trackerPatch } from "@/lib/jobs/jobs";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { InputError } from "@/lib/input-error";
 
 /**
  * Edit one role. Two kinds of body, both may be sent at once:
@@ -20,12 +23,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const body = await readBody(req, z.record(z.string(), z.unknown()));
+  if (body instanceof Response) return body;
 
   const { data: existing, error: readError } = await supabase
     .from("jobs")
@@ -34,8 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .eq("user_id", user.id)
     .maybeSingle();
   if (readError) {
-    console.error("[PATCH /api/jobs/[id]] read", readError);
-    return NextResponse.json({ error: readError.message }, { status: 500 });
+    return failed("PATCH /api/jobs/[id]", readError, "Failed to load that role");
   }
   if (!existing) return NextResponse.json({ error: "Job not found" }, { status: 404 });
 
@@ -46,9 +44,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       update = { ...feedbackUpdate({ feedback, note }, new Date().toISOString()) };
     if (Object.keys(rest).length)
       update = { ...update, ...trackerPatch(rest, existing, todayString()) };
-    if (!Object.keys(update).length) throw new Error("Nothing to update");
+    if (!Object.keys(update).length) throw new InputError("Nothing to update");
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
+    return failed("PATCH /api/jobs/[id]", err, "Failed to save that role");
   }
 
   const { data, error } = await supabase
@@ -64,8 +62,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         { error: "Another role already has that posting url" },
         { status: 409 },
       );
-    console.error("[PATCH /api/jobs/[id]]", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return failed("PATCH /api/jobs/[id]", error, "Failed to save that role");
   }
   return NextResponse.json({ job: data });
 }

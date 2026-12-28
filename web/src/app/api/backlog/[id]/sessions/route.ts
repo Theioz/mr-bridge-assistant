@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
+import { readBody } from "@/lib/api/request";
 
 type Params = Promise<{ id: string }>;
 
@@ -22,6 +24,12 @@ export async function GET(_req: NextRequest, { params }: { params: Params }) {
   return NextResponse.json(data ?? []);
 }
 
+const NewSession = z.object({
+  started_at: z.string().nullish(),
+  finished_at: z.string().nullish(),
+  notes: z.string().nullish(),
+});
+
 export async function POST(req: NextRequest, { params }: { params: Params }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -39,7 +47,8 @@ export async function POST(req: NextRequest, { params }: { params: Params }) {
     .maybeSingle();
   if (!item) return NextResponse.json({ error: "Item not found" }, { status: 404 });
 
-  const body = await req.json();
+  const body = await readBody(req, NewSession);
+  if (body instanceof Response) return body;
   const { started_at, finished_at, notes } = body;
 
   const { data, error } = await supabase

@@ -142,6 +142,10 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!user && !isAuthRoute) {
+    // A redirect would hand `fetch` the login page with a 200, which looks like an answer.
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

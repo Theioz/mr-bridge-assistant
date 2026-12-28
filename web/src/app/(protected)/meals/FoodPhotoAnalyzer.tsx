@@ -385,6 +385,7 @@ export default function FoodPhotoAnalyzer({ onUnsavedItems }: FoodPhotoAnalyzerP
               <AlertCircle size={14} />
               {errorMsg}
               <button
+                aria-label="Dismiss"
                 onClick={() => setErrorMsg("")}
                 style={{
                   marginLeft: "auto",

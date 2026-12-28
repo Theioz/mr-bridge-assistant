@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Sun, CheckSquare, Dumbbell, NotebookPen, Cake, Bell, BellOff } from "lucide-react";
 import EmptyState from "@/components/dashboard/empty-state";
 import type { Notification } from "@/app/(protected)/notifications/page";
+import { TabList } from "@/components/ui/tab-list";
 
 // Filters group the notification TYPES the jobs actually send (scripts/_push.py callers and
 // /api/cron/audit-recipes). HRV and Weather were removed in #761: those alerts are now lines in
@@ -105,44 +106,31 @@ export default function NotificationList({
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-5)" }}>
       {/* Filter pills — hairline rest, amber fill when active */}
-      <div
+      <TabList
+        label="Filter notifications"
+        tabs={TYPE_FILTERS}
+        value={filter}
+        onChange={setFilter}
         className="flex flex-wrap"
         style={{ gap: "var(--space-2)" }}
-        role="tablist"
-        aria-label="Filter notifications"
-      >
-        {TYPE_FILTERS.map(({ key, label }) => {
-          const active = filter === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setFilter(key)}
-              style={{
-                fontFamily: "var(--font-body), system-ui, sans-serif",
-                fontSize: "var(--t-micro)",
-                fontWeight: 500,
-                letterSpacing: "0.02em",
-                padding: "0 var(--space-3)",
-                minHeight: 44,
-                minWidth: 44,
-                background: active ? "var(--accent)" : "transparent",
-                color: active ? "var(--color-text-on-cta)" : "var(--color-text-muted)",
-                border: active ? "1px solid var(--accent)" : "1px solid var(--rule)",
-                borderRadius: "var(--r-1)",
-                cursor: "pointer",
-                transition:
-                  "border-color var(--motion-fast) var(--ease-out-quart), color var(--motion-fast) var(--ease-out-quart)",
-              }}
-              className={active ? undefined : "hover-border-strong"}
-            >
-              {label}
-            </button>
-          );
+        tabClassName="hover-border-strong"
+        tabStyle={(active) => ({
+          fontFamily: "var(--font-body), system-ui, sans-serif",
+          fontSize: "var(--t-micro)",
+          fontWeight: 500,
+          letterSpacing: "0.02em",
+          padding: "0 var(--space-3)",
+          minHeight: 44,
+          minWidth: 44,
+          background: active ? "var(--accent)" : "transparent",
+          color: active ? "var(--color-text-on-cta)" : "var(--color-text-muted)",
+          border: active ? "1px solid var(--accent)" : "1px solid var(--rule)",
+          borderRadius: "var(--r-1)",
+          cursor: "pointer",
+          transition:
+            "border-color var(--motion-fast) var(--ease-out-quart), color var(--motion-fast) var(--ease-out-quart)",
         })}
-      </div>
+      />
 
       {/* Notification rows — flat section, hairline rules, no card shell */}
       {visible.length === 0 ? (

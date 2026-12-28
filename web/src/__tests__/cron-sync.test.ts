@@ -186,19 +186,29 @@ describe("runCronSync", () => {
     assert.deepEqual(forced.calls.syncOura, [[OWNER, 14]], "backfill days passed through");
   });
 
-  it("purges notifications older than 30 days", async () => {
-    const old = new Date(Date.now() - 31 * 86_400_000).toISOString();
-    const recent = new Date(Date.now() - 86_400_000).toISOString();
+  it("purges old rows from the tables that only grow", async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     const db = new FakeSupabase({
       notifications: [
-        { id: "n-old", sent_at: old },
-        { id: "n-new", sent_at: recent },
+        { id: "old", sent_at: ago(31) },
+        { id: "new", sent_at: ago(29) },
+      ],
+      web_vitals: [
+        { id: "old", created_at: ago(91) },
+        { id: "new", created_at: ago(89) },
+      ],
+      sync_log: [
+        { id: "old", synced_at: ago(91) },
+        { id: "new", synced_at: ago(89) },
       ],
     });
     await run(db, deps().deps);
-    assert.deepEqual(
-      db.table("notifications").map((n) => n.id),
-      ["n-new"],
-    );
+    for (const table of ["notifications", "web_vitals", "sync_log"]) {
+      assert.deepEqual(
+        db.table(table).map((n) => n.id),
+        ["new"],
+        table,
+      );
+    }
   });
 });

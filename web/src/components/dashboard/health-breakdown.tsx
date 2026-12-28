@@ -6,6 +6,7 @@ import { BarSeries, ChartFrame, StackedBars, TrendLine } from "@/components/char
 import { formatDate } from "@/lib/chart-utils";
 import { todayString } from "@/lib/timezone";
 import { readinessFlagged, readinessText } from "@/lib/readiness";
+import { TabList } from "@/components/ui/tab-list";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -104,14 +105,19 @@ function Metric({ label, value, unit }: MetricProps) {
 }
 
 interface TabPillsProps<T extends string> {
+  label: string;
   tabs: { key: T; label: string }[];
   active: T;
   onSelect: (key: T) => void;
 }
 
-function TabPills<T extends string>({ tabs, active, onSelect }: TabPillsProps<T>) {
+function TabPills<T extends string>({ label, tabs, active, onSelect }: TabPillsProps<T>) {
   return (
-    <div
+    <TabList
+      label={label}
+      tabs={tabs}
+      value={active}
+      onChange={onSelect}
       className="flex items-center flex-wrap"
       style={{
         gap: 2,
@@ -119,33 +125,21 @@ function TabPills<T extends string>({ tabs, active, onSelect }: TabPillsProps<T>
         border: "1px solid var(--rule)",
         borderRadius: "var(--r-1)",
       }}
-    >
-      {tabs.map(({ key, label }) => {
-        const isActive = active === key;
-        return (
-          <button
-            key={key}
-            onClick={() => onSelect(key)}
-            className="cursor-pointer"
-            style={{
-              minHeight: 32,
-              minWidth: 44,
-              padding: "0 var(--space-3)",
-              background: isActive ? "var(--accent)" : "transparent",
-              color: isActive ? "var(--color-text-on-cta)" : "var(--color-text-muted)",
-              border: "none",
-              borderRadius: "var(--r-1)",
-              fontSize: "var(--t-micro)",
-              fontWeight: isActive ? 600 : 500,
-              transition:
-                "background var(--motion-fast) var(--ease-out-quart), color var(--motion-fast) var(--ease-out-quart)",
-            }}
-          >
-            {label}
-          </button>
-        );
+      tabClassName="cursor-pointer"
+      tabStyle={(isActive) => ({
+        minHeight: 32,
+        minWidth: 44,
+        padding: "0 var(--space-3)",
+        background: isActive ? "var(--accent)" : "transparent",
+        color: isActive ? "var(--color-text-on-cta)" : "var(--color-text-muted)",
+        border: "none",
+        borderRadius: "var(--r-1)",
+        fontSize: "var(--t-micro)",
+        fontWeight: isActive ? 600 : 500,
+        transition:
+          "background var(--motion-fast) var(--ease-out-quart), color var(--motion-fast) var(--ease-out-quart)",
       })}
-    </div>
+    />
   );
 }
 
@@ -247,7 +241,7 @@ function FitnessChartPanel({
     <ChartFrame
       label={label}
       value={value}
-      action={<TabPills tabs={FITNESS_TABS} active={tab} onSelect={setTab} />}
+      action={<TabPills label="Fitness chart" tabs={FITNESS_TABS} active={tab} onSelect={setTab} />}
     >
       {tab === "weight" &&
         (wValues.length === 0 ? (
@@ -447,7 +441,7 @@ function SleepChartPanel({
     <ChartFrame
       label={label}
       value={value}
-      action={<TabPills tabs={SLEEP_TABS} active={tab} onSelect={setTab} />}
+      action={<TabPills label="Sleep chart" tabs={SLEEP_TABS} active={tab} onSelect={setTab} />}
     >
       {tab === "stages" &&
         (deep.every((v) => v == null) ? (

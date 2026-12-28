@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { planDraw } from "@/lib/nutrition/inventory-draw";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { id } from "@/lib/api/schemas";
+
+const WHOLE = "portions must be a positive whole number";
+const Body = z.object({
+  recipe_id: id("recipe_id"),
+  portions: z.number({ error: WHOLE }).int(WHOLE).min(1, WHOLE),
+});
 
 /**
  * "What would cooking this take out of the kitchen?" — READ ONLY.
@@ -21,22 +30,8 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: { recipe_id?: string; portions?: number };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-
-  if (!body.recipe_id) {
-    return NextResponse.json({ error: "recipe_id is required" }, { status: 400 });
-  }
-  if (!body.portions || !Number.isInteger(body.portions) || body.portions < 1) {
-    return NextResponse.json(
-      { error: "portions must be a positive whole number" },
-      { status: 400 },
-    );
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
   try {
     const db = createServiceClient();
@@ -46,9 +41,6 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ plan });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to plan the draw";
-    const client = /not found/i.test(msg);
-    if (!client) console.error("[POST /api/cooks/preview]", err);
-    return NextResponse.json({ error: msg }, { status: client ? 400 : 500 });
+    return failed("POST /api/cooks/preview", err, "Failed to plan the draw");
   }
 }

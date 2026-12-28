@@ -135,3 +135,14 @@ def describe_cadence(
         base = "every month" if interval == 1 else f"every {interval} months"
 
     return f"{base} until {ends_on.isoformat()}" if ends_on else base
+
+
+MIN_WARNING_DAYS = 14
+# Rough days-per-unit, only used to scale the warning window. Month length does not need to be
+# exact for "warn me earlier about rarer things".
+_FREQ_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}
+
+
+def warning_days(freq: str, interval: int) -> int:
+    """How far ahead to warn: at least 14 days, more for a sparse cadence."""
+    return max(MIN_WARNING_DAYS, 3 * _FREQ_DAYS.get(freq, 1) * max(interval, 1))

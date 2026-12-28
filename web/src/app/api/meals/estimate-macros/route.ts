@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { estimateFromText } from "@/lib/nutrition/estimate";
-import type { Macros } from "@/lib/nutrition/fdc";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { amount, optionalText } from "@/lib/api/schemas";
 
 /**
  * Text -> macros. Was: an Anthropic (claude-haiku) call that recalled nutrition
@@ -39,6 +41,24 @@ function mealTypeByHour(): MacroEstimate["meal_type_guess"] {
   return "snack";
 }
 
+const Body = z
+  .object({
+    ingredients: optionalText,
+    dish_name: optionalText,
+    current_macros: z
+      .object({
+        calories: amount,
+        protein_g: amount,
+        carbs_g: amount,
+        fat_g: amount,
+        fiber_g: amount,
+        sugar_g: amount,
+        sodium_mg: amount,
+      })
+      .nullish(),
+  })
+  .refine((b) => b.ingredients || b.dish_name, "ingredients or dish_name is required");
+
 export async function POST(req: Request) {
   const supabase = await createClient();
   const {
@@ -46,29 +66,11 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: {
-    ingredients: string;
-    dish_name?: string;
-    user_context?: string;
-    current_macros?: Partial<Macros>;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
-  const ingredients = body.ingredients?.trim() ?? "";
-  const dishName = body.dish_name?.trim() ?? "";
-  if (!ingredients && !dishName) {
-    return Response.json({ error: "ingredients or dish_name is required" }, { status: 400 });
-  }
-
-  const userContext = body.user_context?.trim() ?? "";
-  if (userContext.length > 500) {
-    return Response.json({ error: "user_context must be ≤ 500 characters" }, { status: 400 });
-  }
-
+  const ingredients = body.ingredients ?? "";
+  const dishName = body.dish_name ?? "";
   const cm = body.current_macros;
   const hasCurrent =
     !!cm && (cm.calories != null || cm.protein_g != null || cm.carbs_g != null || cm.fat_g != null);
@@ -128,10 +130,6 @@ export async function POST(req: Request) {
 
     return Response.json(out);
   } catch (err) {
-    console.error("[estimate-macros] failed:", err);
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Estimation failed" },
-      { status: 500 },
-    );
+    return failed("POST /api/meals/estimate-macros", err, "Estimation failed");
   }
 }

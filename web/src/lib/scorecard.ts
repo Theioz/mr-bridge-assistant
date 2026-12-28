@@ -2,8 +2,8 @@
  * Weekly scorecard: the plain-numbers week in review on /weekly.
  *
  * TypeScript twin of scripts/_scorecard.py — the /weekly panel and the Sunday push must report the
- * same numbers, so the definitions live in both places and are pinned by tests on both sides
- * (web/src/__tests__/scorecard.test.ts, tests/test_scorecard.py). Change one, change the other.
+ * same numbers, so the definitions live in both places and both run the cases in tests/parity/scorecard.json.
+ * Change one, change the other.
  *
  * Pure and I/O-free: the page fetches rows and passes them in. Dates are YYYY-MM-DD strings in
  * the user's timezone throughout; `today` must come from todayString(), never a `Date`.
@@ -104,15 +104,17 @@ function mean(vals: number[]): number | null {
 }
 
 /**
- * Python's round(): half to even. The landing date's day count is rounded this way in the twin,
- * so an exact .5 must go the same direction here or the two surfaces disagree by a day.
+ * Python's round(): an exact .5 goes to the even neighbour. The Sunday push is written in Python, so
+ * rounding any other way here makes the page and the push show different numbers for one week.
  */
 function roundHalfEven(x: number): number {
   const r = Math.round(x);
   return Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r;
 }
 
-const round1 = (x: number) => Math.round(x * 10) / 10;
+/** Python's round(x, 1). Only quarters are exact ties; toFixed is right for everything else. */
+const round1 = (x: number) =>
+  Math.abs(x % 0.5) === 0.25 ? roundHalfEven(x * 10) / 10 : Number(x.toFixed(1));
 
 /** A profile number, falling back to the default (if the key has one) when unset or invalid. */
 function num(profile: Record<string, string | undefined>, key: string): number | null {
@@ -271,12 +273,12 @@ export function computeScorecard(input: {
     avgProtein: mean([...proteinByDay.values()]),
     cheatMeals: input.plans.filter((p) => p.is_cheat && inRange(day(p.date), start, today)).length,
     deliveryN,
-    deliveryKcal: Math.round(deliveryKcal),
+    deliveryKcal: roundHalfEven(deliveryKcal),
     drinks,
     drinkingDays,
     dryDays,
     maxDay,
-    alcoholKcal: Math.round(alcoholKcal),
+    alcoholKcal: roundHalfEven(alcoholKcal),
     alcoholSharePct,
     cap,
     dryMin,

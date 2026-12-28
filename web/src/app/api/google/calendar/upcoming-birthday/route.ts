@@ -4,6 +4,7 @@ import { getGoogleAuthClient, GoogleNotConnectedError } from "@/lib/google-auth"
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
 import { todayString, USER_TZ } from "@/lib/timezone";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/log";
 
 export interface UpcomingBirthday {
   name: string;
@@ -113,7 +114,7 @@ export async function GET() {
     if (err instanceof GoogleNotConnectedError) {
       return NextResponse.json({ birthday: null, not_connected: true }, { status: 403 });
     }
-    console.error("[upcoming-birthday] error:", err);
+    logError("upcoming-birthday", "error", err);
     return NextResponse.json({ birthday: null, error: "Failed to fetch birthday" });
   }
 }

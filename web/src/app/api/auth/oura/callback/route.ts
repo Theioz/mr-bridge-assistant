@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { storeIntegration } from "@/lib/integrations/tokens";
 import { OURA_TOKEN_URL, ouraScopes } from "@/lib/sync/oura";
+import { logError } from "@/lib/log";
 
 const SETTINGS_URL = "/settings?connected=oura";
 
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest) {
     if (!res.ok) throw new Error(`token exchange returned ${res.status}`);
     tokens = (await res.json()) as OuraTokenResponse;
   } catch (e) {
-    console.error("[/api/auth/oura/callback] exchange failed", e);
+    logError("/api/auth/oura/callback", "exchange failed", e);
     return NextResponse.redirect(new URL("/settings?error=oura_exchange", appOrigin(req)));
   }
 
@@ -91,7 +92,7 @@ export async function GET(req: NextRequest) {
       scopes: ouraScopes(),
     });
   } catch (e) {
-    console.error("[/api/auth/oura/callback] store failed", e);
+    logError("/api/auth/oura/callback", "store failed", e);
     return NextResponse.redirect(new URL("/settings?error=oura_store", appOrigin(req)));
   }
 

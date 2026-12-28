@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolveRecipeMacros } from "@/lib/nutrition/recipe-macros";
+import { failed } from "@/lib/api/request";
 
 /**
  * Resolve a recipe's ingredients into measured macros via the USDA pipeline.
@@ -34,9 +35,6 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
 
     return NextResponse.json({ resolved: true, ...macros });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Macro resolution failed";
-    if (msg.includes("not found")) return NextResponse.json({ error: msg }, { status: 404 });
-    console.error("[/api/recipes/[id]/macros]", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("POST /api/recipes/[id]/macros", err, "Macro resolution failed");
   }
 }

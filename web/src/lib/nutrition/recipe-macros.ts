@@ -5,6 +5,7 @@ import { estimateFromStructured, estimateFromText } from "./estimate";
 import { findPackagedFoodsByIds, type PackagedFoodRow } from "./packaged-foods";
 import type { ParsedFood } from "./parse";
 import type { RecipeIngredient } from "../types";
+import { InputError } from "../input-error.ts";
 
 /**
  * Narrow whatever came back from the jsonb column into ingredient rows.
@@ -131,7 +132,7 @@ export async function resolveRecipeMacros(
     .maybeSingle();
 
   if (error) throw new Error(`recipe load failed: ${error.message}`);
-  if (!recipe) throw new Error("Recipe not found");
+  if (!recipe) throw new InputError("Recipe not found", 404);
 
   const structured = asIngredientRows(recipe.ingredients_json);
   const ingredients = (recipe.ingredients as string | null)?.trim();
@@ -174,7 +175,7 @@ export async function resolveRecipeMacros(
   // A recipe that resolves to no calories at all means nothing matched usably.
   // Storing that would put an authoritative-looking zero on a real plate of food.
   if (total.calories <= 0) {
-    throw new Error(
+    throw new InputError(
       `USDA matched no usable food in "${recipe.name}" — ingredients may be too vague to resolve`,
     );
   }

@@ -9,6 +9,10 @@ import {
   type PlanWriteResult,
 } from "@/lib/nutrition/plan-recipe";
 import { todayString, addDays, getNextNDays } from "@/lib/timezone";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { id } from "@/lib/api/schemas";
+import { logError } from "@/lib/log";
 
 /**
  * Planned meals for a window (default: just today, which is what the phone needs).
@@ -47,9 +51,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ meals: data ?? [] });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to load meal plan";
-    console.error("[GET /api/meal-plan]", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("GET /api/meal-plan", err, "Failed to load meal plan");
   }
 }
 
@@ -81,20 +83,23 @@ async function write<T>(
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body: unknown = await req.json().catch(() => null);
-  if (!body || typeof body !== "object") {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-  const res = await run(supabase, user.id, body as Record<string, unknown>);
+  // The fields are checked by lib/nutrition/plan-recipe.ts, which has its own tests.
+  const body = await readBody(req, z.record(z.string(), z.unknown()));
+  if (body instanceof Response) return body;
+
+  const res = await run(supabase, user.id, body);
   if (!res.ok) {
-    if (res.status >= 500) console.error(`[${method} /api/meal-plan]`, res.error);
+    if (res.status >= 500) logError(`${method} /api/meal-plan`, res.error);
     return NextResponse.json({ error: res.error }, { status: res.status });
   }
   return NextResponse.json({ meal: res.data }, { status: success });
 }
 
 const STATUSES = ["planned", "eaten", "skipped"] as const;
-type PlanStatus = (typeof STATUSES)[number];
+const StatusChange = z.object({
+  id: id(),
+  status: z.enum(STATUSES, { error: `status must be one of: ${STATUSES.join(", ")}` }),
+});
 
 /**
  * Record what actually happened to a planned meal.
@@ -115,20 +120,8 @@ export async function PATCH(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: { id?: string; status?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-
-  if (!body.id) return NextResponse.json({ error: "id is required" }, { status: 400 });
-  if (!STATUSES.includes(body.status as PlanStatus)) {
-    return NextResponse.json(
-      { error: `status must be one of: ${STATUSES.join(", ")}` },
-      { status: 400 },
-    );
-  }
+  const body = await readBody(req, StatusChange);
+  if (body instanceof Response) return body;
 
   try {
     // Service client bypasses RLS, so user_id is the ownership check — not decoration.
@@ -145,8 +138,6 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ meal: data });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to update meal plan";
-    console.error("[PATCH /api/meal-plan]", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("PATCH /api/meal-plan", err, "Failed to update meal plan");
   }
 }

@@ -116,6 +116,7 @@ export default function ShareButton({
           >
             <p style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>Public Library Link</p>
             <button
+              aria-label="Close"
               onClick={() => setShowSharePanel(false)}
               style={{
                 background: "none",

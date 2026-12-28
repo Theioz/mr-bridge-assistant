@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/log";
 
 // Real-user page-load metrics (#445). Fed by components/web-vitals-reporter.tsx via sendBeacon.
 // Best-effort by design: a dropped beacon costs one data point, never a user-visible error, so
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
 
   if (rows.length) {
     const { error } = await supabase.from("web_vitals").insert(rows);
-    if (error) console.error("[vitals] insert failed:", error.message);
+    if (error) logError("vitals", "insert failed", error);
   }
   return new NextResponse(null, { status: 204 });
 }

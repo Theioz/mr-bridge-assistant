@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { todayString } from "@/lib/timezone";
 import { JOB_COLUMNS, newJob } from "@/lib/jobs/jobs";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
 
 /**
  * Add a role to the tracker by hand: { company, title, url?, status?, fit?, level?, notes?, ... }.
@@ -14,12 +16,15 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // The fields are checked by lib/jobs/jobs.ts, which has its own tests.
+  const body = await readBody(req, z.record(z.string(), z.unknown()));
+  if (body instanceof Response) return body;
+
   let row;
   try {
-    row = newJob(await req.json(), todayString());
+    row = newJob(body, todayString());
   } catch (err) {
-    const msg = err instanceof SyntaxError ? "Invalid JSON" : (err as Error).message;
-    return NextResponse.json({ error: msg }, { status: 400 });
+    return failed("POST /api/jobs", err, "Failed to add that role");
   }
 
   const { data, error } = await supabase
@@ -31,8 +36,7 @@ export async function POST(req: NextRequest) {
     // 23505 = the posting url is already tracked or was seen by Job Scout
     if (error.code === "23505")
       return NextResponse.json({ error: "That posting is already in Jobs" }, { status: 409 });
-    console.error("[POST /api/jobs]", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return failed("POST /api/jobs", error, "Failed to add that role");
   }
   return NextResponse.json({ job: data });
 }

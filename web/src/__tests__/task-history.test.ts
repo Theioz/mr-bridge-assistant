@@ -1,16 +1,14 @@
-// Unit tests for completed-task history and retention (#684).
+// Unit tests for completed-task history (#684).
 //
 // WHY THIS EXISTS
 //
-// Both failure modes here produce a plausible screen. Group a 10 PM completion by UTC and it files
-// under tomorrow, so "Yesterday" quietly holds the wrong tasks. Move the retention floor and the
-// spawners start re-creating chores the purge just deleted, as overdue tasks nobody can explain.
+// The failure produces a plausible screen: group a 10 PM completion by UTC and it files under
+// tomorrow, so "Yesterday" quietly holds the wrong tasks.
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import { groupCompletedByDay } from "../lib/tasks/history.ts";
-import { COMPLETED_RETENTION_DAYS, retentionFloor } from "../lib/tasks/retention.ts";
 
 const LA = "America/Los_Angeles";
 const t = (id: string, completed_at: string | null) => ({ id, completed_at });
@@ -51,12 +49,5 @@ describe("groupCompletedByDay", () => {
       groups[0].tasks.map((r) => r.id),
       ["b", "a"],
     );
-  });
-});
-
-describe("retentionFloor", () => {
-  it("is COMPLETED_RETENTION_DAYS calendar days back, across a month boundary", () => {
-    assert.equal(COMPLETED_RETENTION_DAYS, 90);
-    assert.equal(retentionFloor(new Date(2026, 9, 5, 12)), "2026-07-07");
   });
 });

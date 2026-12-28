@@ -10,7 +10,7 @@ test("a recipe can be planned, replaced and removed", async ({ signedInPage: pag
   await phone(page);
   await page.goto("/meals");
   const week = page.locator("#week-plan");
-  await page.getByRole("button", { name: "Recipes", exact: true }).click();
+  await page.getByRole("tab", { name: "Recipes" }).click();
   await page.getByRole("button", { name: /^Lentil soup/ }).click();
 
   await page.getByRole("button", { name: "Plan it" }).click();
@@ -38,7 +38,7 @@ test("a recipe can be planned, replaced and removed", async ({ signedInPage: pag
     });
     expect(clash.status()).toBe(409);
 
-    await page.getByRole("button", { name: "Today", exact: true }).click();
+    await page.getByRole("tab", { name: "Today" }).click();
     await week.getByRole("button", { name: /breakfast/ }).click();
     await week.getByRole("button", { name: "Remove from plan" }).click();
     await expect(week.getByRole("button", { name: /breakfast/ })).toHaveCount(0);
