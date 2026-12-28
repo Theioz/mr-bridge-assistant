@@ -199,7 +199,7 @@ export function KitchenPanel({ leftovers, plan }: KitchenPanelProps) {
       <h2
         className="font-heading font-semibold"
         style={{
-          fontSize: "var(--t-h3)",
+          fontSize: "var(--t-h2)",
           color: "var(--color-text)",
           marginBottom: "var(--space-1)",
         }}

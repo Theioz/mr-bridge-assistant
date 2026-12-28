@@ -271,7 +271,16 @@ export default function Nav() {
               minHeight: 44,
             }}
           >
-            <MoreHorizontal size={18} strokeWidth={moreIsActive ? 2 : 1.5} />
+            <span className="relative" style={{ lineHeight: 0 }}>
+              <MoreHorizontal size={18} strokeWidth={moreIsActive ? 2 : 1.5} />
+              {unreadCount > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute -top-0.5 -right-1 rounded-full"
+                  style={{ background: "var(--accent)", width: 8, height: 8 }}
+                />
+              )}
+            </span>
             <span
               style={{
                 fontSize: 10,
@@ -282,6 +291,7 @@ export default function Nav() {
             >
               More
             </span>
+            {unreadCount > 0 && <span className="sr-only">, unread notifications</span>}
           </button>
         </div>
       </nav>

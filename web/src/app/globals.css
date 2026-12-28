@@ -1196,7 +1196,7 @@ body {
 }
 .jobs-peek-title {
   width: 100%;
-  font-family: var(--font-heading, inherit);
+  font-family: inherit;
   font-size: var(--t-h2);
   font-weight: 600;
   color: var(--color-text);

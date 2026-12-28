@@ -63,6 +63,7 @@ Inside the database, `anon` holds no privileges in `public`, every public table 
 - **Password reset is by email.** SMTP is configured for the reset link and nothing else.
 - **The session is an SSR cookie** with a pinned name (`web/src/lib/supabase/urls.ts`).
   `web/src/proxy.ts` redirects any request without a session to `/login`, except the share pages.
+  If the auth server cannot be reached it answers 503 instead: nothing is served, and the session is kept.
 - **Signed-in requests run as `authenticated`** under row-level security. Server paths that use
   the service-role client bypass it; they are listed in
   [ARCHITECTURE.md](ARCHITECTURE.md#two-supabase-clients).

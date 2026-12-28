@@ -96,6 +96,15 @@ else
   echo "✅ Guard 4 passed: no raw hex colors outside allowlist"
 fi
 
+# ── 5. Every var(--x) is defined somewhere ───────────────────────────────
+if TOKEN_HITS=$(python3 scripts/check-css-tokens.py); then
+  echo "✅ Guard 5 passed: every CSS variable used is defined"
+else
+  echo "❌ Guard 5 FAILED: undefined CSS variables (or the check itself failed)"
+  echo "$TOKEN_HITS"
+  FAIL=1
+fi
+
 if [[ "$FAIL" -ne 0 ]]; then
   echo ""
   echo "Token lint failed. Fix the violations above or update the allowlist in scripts/lint-tokens.sh."
