@@ -28,6 +28,11 @@ android/
   OAuth hasn't been tried in the WebView; doing it in Chrome too is the safe default. App login
   (email + password) works in the app.
 - **A deploy shows on the next launch.** The app has no service worker any more (#811).
+- **Share sheet and shortcuts** (1.1, #804). *Share → Mr. Bridge* on one or more photos opens them in the meal
+  scanner. Long-press the app icon for Scan food, Today's workout, Groceries and Tasks.
+- **Links from notifications** open in the app instead of Chrome after one setting on the phone: *Settings →
+  Apps → Mr. Bridge → Open by default*, turn on *Open supported links*, then *Add link* and tick the Mr. Bridge
+  address. Android can't check a tailnet-only host by itself, so it stays off until you do this.
 
 ## New build machine, start to finish
 
@@ -170,7 +175,7 @@ adb install -r \\wsl$\<distro>\home\<you>\src\mr-bridge-assistant\android\native
 |---|---|
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Signed with a different key. Check the SHA-256 above; restore the vault keystore. Do **not** uninstall unless you accept losing the app's data |
 | Offline page on launch | Tailscale is off on the phone, or the app is down. Retry once connected |
-| A deploy isn't showing | Service-worker cache: relaunch once (see above). Same as the PWA |
+| A deploy isn't showing | Relaunch the app |
 | Google connect fails in-app | Expected (`disallowed_useragent`). Do it in Chrome |
 | `adb: no devices` from WSL | WSL NAT; use Windows adb (above) |
 | `adb pair` → `protocol fault (couldn't read status message)` | You used the phone's Tailscale IP (`100.x`). Pairing only answers on Wi-Fi: use the Wi-Fi IP, with a fresh code (each failed attempt closes the dialog) |

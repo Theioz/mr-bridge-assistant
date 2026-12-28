@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { UndoToastProvider, useUndoToast } from "@/components/ui/undo-toast";
 import { mutate } from "@/lib/mutate";
 import type { WindowKey } from "@/lib/window";
+import { useTabParam } from "@/lib/use-tab-param";
 import { sumMacroTotals, type MacroGoals, type MacroTotals } from "@/lib/nutrition/daily-macros";
 import {
   ctaStyle,
@@ -17,7 +18,7 @@ import {
 } from "./meals-shared";
 import { QUICK_LOG_ID, TodayTab } from "./TodayTab";
 import { RecipesTab } from "./RecipesTab";
-import { PlanTab } from "./PlanTab";
+import { IdeasTab } from "./IdeasTab";
 import { TrendsTab } from "./TrendsTab";
 import { PastMeals } from "./PastMeals";
 
@@ -43,6 +44,8 @@ interface Props {
   pastMeals: MealRow[];
   pastDays: string[];
   recipes: RecipeRow[];
+  /** Names of the food in the kitchen, soonest to expire first. */
+  onHand: string[];
   /** The days a recipe can be planned for, today first, and what they already hold. */
   planDays: string[];
   planSlots: PlanSlot[];
@@ -58,13 +61,13 @@ interface Props {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-type Tab = "today" | "recipes" | "scanner" | "plan" | "trends";
+type Tab = "today" | "recipes" | "scanner" | "ideas" | "trends";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "today", label: "Today" },
   { id: "recipes", label: "Recipes" },
   { id: "scanner", label: "Scanner" },
-  { id: "plan", label: "Plan" },
+  { id: "ideas", label: "Ideas" },
   { id: "trends", label: "Trends" },
 ];
 
@@ -84,6 +87,7 @@ function MealsClientInner({
   pastMeals,
   pastDays,
   recipes,
+  onHand,
   planDays,
   planSlots,
   macroGoals,
@@ -95,7 +99,7 @@ function MealsClientInner({
 }: Props) {
   const router = useRouter();
   const toast = useUndoToast();
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useTabParam(TABS);
   const [unsavedScanCount, setUnsavedScanCount] = useState(0);
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
   const [logDate, setLogDate] = useState<string | null>(null);
@@ -354,7 +358,9 @@ function MealsClientInner({
       {tab === "scanner" && (
         <FoodPhotoAnalyzer onUnsavedItems={(count) => setUnsavedScanCount(count)} />
       )}
-      {tab === "plan" && <PlanTab macroTotals={displayedMacroTotals} macroGoals={macroGoals} />}
+      {tab === "ideas" && (
+        <IdeasTab macroTotals={displayedMacroTotals} macroGoals={macroGoals} onHand={onHand} />
+      )}
       {tab === "trends" && (
         <TrendsTab macroTrends={macroTrends} macroGoals={macroGoals} windowKey={windowKey} />
       )}

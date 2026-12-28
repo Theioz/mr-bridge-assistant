@@ -24,7 +24,7 @@ const VIEWS: { path: string; tab?: string }[] = [
   { path: "/meals" },
   { path: "/meals", tab: "Recipes" },
   { path: "/meals", tab: "Scanner" },
-  { path: "/meals", tab: "Plan" },
+  { path: "/meals", tab: "Ideas" },
   { path: "/meals", tab: "Trends" },
   { path: "/meals/groceries" },
   { path: "/inventory" },

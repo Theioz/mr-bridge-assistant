@@ -14,6 +14,7 @@ Stdlib only, like the rest of tests/: no Supabase, no network.
 """
 
 import io
+import json
 import os
 import sys
 import unittest
@@ -120,6 +121,18 @@ class Push(unittest.TestCase):
                 _push.send_ntfy("Title", "msg")
         self.assertTrue(logged)
         self.assertFalse(any("secret-topic-123" in line or "tk_secret" in line for line in logged))
+
+    def test_a_button_is_sent_as_an_ntfy_view_action(self):
+        sent = []
+        with mock.patch.dict(os.environ, {"NTFY_TOPIC": "t"}), \
+                mock.patch.object(_push, "_post_once", side_effect=lambda r: sent.append(r) or 200):
+            _push.send_ntfy("Title", "msg", "https://app.example/dashboard",
+                            ("Today's workout", "https://app.example/fitness?tab=workouts"))
+            _push.send_ntfy("Title", "msg")
+        action = json.loads(sent[0].get_header("Actions"))[0]
+        self.assertEqual((action["action"], action["label"], action["url"]),
+                         ("view", "Today's workout", "https://app.example/fitness?tab=workouts"))
+        self.assertIsNone(sent[1].get_header("Actions"))
 
     def test_history_failure_does_not_undo_a_delivered_push(self):
         class Boom:

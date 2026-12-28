@@ -60,6 +60,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Links and shortcuts open the right screen (#804).** The Meals and Fitness tabs are now in the address
+  (`/meals?tab=scanner`, `/fitness?tab=workouts`). On a training day the morning notification has a
+  "Today's workout" button. Long-pressing the app icon offers Scan food, Today's workout, Groceries and Tasks.
+
+- **Share a photo to Mr. Bridge (#804).** The Android app (1.1) is in the share sheet for photos and opens them
+  in the scanner. It can also open Mr. Bridge links from notifications, once that is allowed in the app's
+  settings. Both need the new APK; see `android/README.md`. The installed web app has the shortcuts but not
+  sharing.
+
 - **Waist trend, longer meal trends and older meals (#802).** Fitness charts the waist beside weight and body
   fat, with its goal line, and the weekly scorecard shows the latest reading. Meal trends use the same 7-day
   to 1-year window as the other pages; "30D" used to mean the last 30 days with a meal logged. "Show earlier
@@ -263,6 +272,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the "10,000 Steps" habit up to 14 days back. As before, it never un-completes a day.
 
 ### Changed
+
+- **The calendar is view-only (#808).** The dialogs that created, edited and deleted events are gone, with their
+  API routes. Tapping an event still shows its details. The calendar tools for Claude are unchanged.
+
+- **Meals → Plan is now Ideas (#808).** It fills in what is in your inventory, soonest to expire first and
+  without expired food, instead of starting empty. The list can be edited before asking for suggestions.
 
 - **Every check runs on every PR, so all of them can be required (#799).** Build, Lint and Unit tests lose their
   path filters; the browser tests still skip a PR that touches neither the app nor the schema, and count as

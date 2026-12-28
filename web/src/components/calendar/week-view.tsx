@@ -102,19 +102,12 @@ interface WeekViewProps {
   events: CalendarRangeEvent[];
   currentDate: Date;
   view: "week" | "day";
-  onSlotClick: (date: string, time: string) => void;
   onEventClick: (event: CalendarRangeEvent) => void;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export default function WeekView({
-  events,
-  currentDate,
-  view,
-  onSlotClick,
-  onEventClick,
-}: WeekViewProps) {
+export default function WeekView({ events, currentDate, view, onEventClick }: WeekViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Scroll to 7am on mount
@@ -328,10 +321,6 @@ export default function WeekView({
                 {HOURS.map((h) => (
                   <div
                     key={h}
-                    onClick={() => {
-                      const time = `${String(h).padStart(2, "0")}:00`;
-                      onSlotClick(key, time);
-                    }}
                     style={{
                       position: "absolute",
                       top: h * HOUR_HEIGHT,
@@ -339,7 +328,6 @@ export default function WeekView({
                       right: 0,
                       height: HOUR_HEIGHT,
                       borderTop: h === 0 ? "none" : "1px solid var(--rule-soft)",
-                      cursor: "default",
                     }}
                   />
                 ))}
@@ -372,10 +360,7 @@ export default function WeekView({
                     <button
                       key={event.eventId}
                       className="calendar-event"
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        onEventClick(event);
-                      }}
+                      onClick={() => onEventClick(event)}
                       style={style}
                     >
                       <span

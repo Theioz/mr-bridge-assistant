@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WaistLog, type WaistReading } from "./waist-log";
 import type {
@@ -15,6 +15,7 @@ import type {
 import type { WeightUnit } from "@/lib/units";
 import { kgToDisplay } from "@/lib/units";
 import type { WindowKey } from "@/lib/window";
+import { useTabParam } from "@/lib/use-tab-param";
 import dynamic from "next/dynamic";
 import { WeeklyWorkoutPlan } from "./weekly-workout-plan";
 import { RecentSessionsList } from "./recent-sessions-list";
@@ -47,7 +48,11 @@ interface SparklinePoint {
 }
 
 type SessionWithSets = StrengthSession & { sets: StrengthSessionSet[] };
-type Tab = "overview" | "workouts" | "records";
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "workouts", label: "This Week's Workouts" },
+  { id: "records", label: "Records" },
+] as const;
 
 interface Props {
   latestWaist: WaistReading | null;
@@ -123,7 +128,7 @@ export function FitnessClient({
   exerciseNames,
 }: Props) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [activeTab, setActiveTab] = useTabParam(TABS);
 
   const prsByExercise: Record<string, ExercisePR> = {};
   for (const pr of exercisePRs) {
@@ -144,12 +149,6 @@ export function FitnessClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasMissingDescriptions]);
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "workouts", label: "This Week's Workouts" },
-    { id: "records", label: "Records" },
-  ];
-
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-5)" }}>
       {/* ── Tab bar ── */}
@@ -160,7 +159,7 @@ export function FitnessClient({
           gap: 0,
         }}
       >
-        {tabs.map((tab) => (
+        {TABS.map((tab) => (
           <button
             key={tab.id}
             className="px-2 sm:px-6"

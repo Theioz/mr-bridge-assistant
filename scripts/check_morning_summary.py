@@ -229,7 +229,9 @@ def main() -> int:
         print(f"[dry-run] {title}\n{body}")
         return 0
     app_url = os.environ.get("APP_URL", "").rstrip("/")
+    training = any(w.get("status") != "cancelled" for w in workouts)
     push(title, body, type_="morning_summary", click_url=f"{app_url}/dashboard" if app_url else None,
+         button=("Today's workout", f"{app_url}/fitness?tab=workouts") if app_url and training else None,
          client=client, user_id=uid)
     print(f"[morning_summary] sent: {title}")
     return 0

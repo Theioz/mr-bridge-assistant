@@ -19,17 +19,20 @@ interface Suggestion {
   recipeId?: string;
 }
 
-// ─── Plan Tab ─────────────────────────────────────────────────────────────────
+// ─── Ideas Tab ─────────────────────────────────────────────────────────────────
 
-export function PlanTab({
+export function IdeasTab({
   macroTotals,
   macroGoals,
+  onHand,
 }: {
   macroTotals: MacroTotals;
   macroGoals: MacroGoals;
+  /** Names of the food in the kitchen, soonest to expire first. */
+  onHand: string[];
 }) {
   const router = useRouter();
-  const [ingredients, setIngredients] = useState("");
+  const [ingredients, setIngredients] = useState(() => onHand.join(", "));
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [error, setError] = useState("");
@@ -134,10 +137,22 @@ export function PlanTab({
             {remainingProtein != null && `${Math.max(0, remainingProtein)}g protein`}
           </p>
         )}
+        {onHand.length > 0 && (
+          <p
+            style={{
+              fontSize: "var(--t-micro)",
+              color: "var(--color-text-muted)",
+              marginBottom: "var(--space-2)",
+            }}
+          >
+            Filled in from your inventory, soonest to expire first. Edit it for this search.
+          </p>
+        )}
         <textarea
           value={ingredients}
           onChange={(e) => setIngredients(e.target.value)}
-          rows={3}
+          rows={onHand.length > 0 ? 6 : 3}
+          aria-label="Ingredients on hand"
           placeholder="e.g. chicken breast, broccoli, rice"
           style={{ ...inputStyle, resize: "none", lineHeight: 1.6, marginBottom: "var(--space-3)" }}
         />

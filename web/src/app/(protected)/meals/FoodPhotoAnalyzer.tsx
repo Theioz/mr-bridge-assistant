@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SHARED_PHOTO_EVENT, takeSharedPhotos } from "@/lib/shared-photo";
 import { AlertCircle, MessageSquare, X } from "lucide-react";
 import InlineMealChat from "./InlineMealChat";
 import ActionRow from "./food-photo/ActionRow";
@@ -87,6 +88,22 @@ export default function FoodPhotoAnalyzer({ onUnsavedItems }: FoodPhotoAnalyzerP
   useEffect(() => {
     onUnsavedItems?.(items.length + pendingPhotos.length + stagedPhotos.length);
   }, [items.length, pendingPhotos.length, stagedPhotos.length, onUnsavedItems]);
+
+  // ── Photos shared to the Android app (#804) ───────────────────────────────
+  const stageShared = useEffectEvent(async () => {
+    try {
+      queue.stageFiles(await takeSharedPhotos());
+    } catch {
+      setErrorMsg("Couldn't read the shared photo. Try sharing it again.");
+      setScanPhase("error");
+    }
+  });
+  useEffect(() => {
+    const take = () => void stageShared();
+    take();
+    window.addEventListener(SHARED_PHOTO_EVENT, take);
+    return () => window.removeEventListener(SHARED_PHOTO_EVENT, take);
+  }, []);
 
   function clearAll() {
     scan.clearItems();
