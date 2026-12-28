@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useUndoToast } from "@/components/ui/undo-toast";
 import { sendDelete } from "@/lib/mutate";
@@ -94,6 +94,8 @@ export default function MealsClient({
   const [unsavedScanCount, setUnsavedScanCount] = useState(0);
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
   const [logDate, setLogDate] = useState<string | null>(null);
+  const [openRequest, setOpenRequest] = useState(0);
+  const openedRequest = useRef(0);
   const [relog, setRelog] = useState<{ meal: MealRow; key: number } | null>(null);
 
   // Meals inside their undo window are left out of every list and of the totals.
@@ -133,14 +135,19 @@ export default function MealsClient({
     setTab(id);
   }
 
+  // Runs once the Today tab is on screen, however long the switch takes.
+  useEffect(() => {
+    if (openRequest === openedRequest.current || tab !== "today") return;
+    openedRequest.current = openRequest;
+    const form = document.getElementById(QUICK_LOG_ID);
+    form?.scrollIntoView({ behavior: "smooth", block: "center" });
+    form?.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
+  }, [openRequest, tab]);
+
   /** Bring quick-log into view, unless leaving the scanner needs confirming first. */
   function openQuickLog() {
     handleTabClick("today");
-    setTimeout(() => {
-      const form = document.getElementById(QUICK_LOG_ID);
-      form?.scrollIntoView({ behavior: "smooth", block: "center" });
-      form?.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
-    }, 50);
+    setOpenRequest((n) => n + 1);
   }
 
   function handleAddToDay(date: string) {
@@ -169,6 +176,7 @@ export default function MealsClient({
   }
 
   function cancelLeave() {
+    openedRequest.current = openRequest;
     setPendingTab(null);
   }
 
