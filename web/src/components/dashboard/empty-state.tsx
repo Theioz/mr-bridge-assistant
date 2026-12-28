@@ -33,7 +33,7 @@ export default function EmptyState({
       {actionHref && actionLabel && (
         <Link
           href={actionHref}
-          style={{ marginLeft: 8, color: "var(--color-primary)", fontWeight: 500 }}
+          style={{ marginLeft: 8, color: "var(--accent-text)", fontWeight: 500 }}
         >
           {actionLabel}
         </Link>

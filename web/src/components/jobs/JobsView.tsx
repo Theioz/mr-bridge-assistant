@@ -57,7 +57,7 @@ export function JobsView(p: JobsViewProps) {
         </p>
       ) : (
         <div style={strip}>
-          <span style={{ color: behind ? "var(--color-amber)" : "var(--color-text)" }}>
+          <span style={{ color: behind ? "var(--accent-text)" : "var(--color-text)" }}>
             Applied this week{" "}
             <strong>
               {summary.appliedThisWeek} / {summary.target}

@@ -29,7 +29,7 @@ function todayLocal(): string {
 }
 
 const PRIORITIES = [
-  { key: "high", label: "High", color: "var(--accent)" },
+  { key: "high", label: "High", color: "var(--accent-text)" },
   { key: "medium", label: "Medium", color: "var(--color-text-muted)" },
   { key: "low", label: "Low", color: "var(--color-text-faint)" },
 ] as const;
@@ -120,7 +120,7 @@ export default function AddTaskForm({ addAction, lists, defaultListId }: Props) 
           paddingBottom: "var(--space-3)",
         }}
       >
-        <Plus size={16} style={{ color: "var(--accent)", flexShrink: 0 }} aria-hidden />
+        <Plus size={16} style={{ color: "var(--accent-text)", flexShrink: 0 }} aria-hidden />
 
         <input
           ref={inputRef}

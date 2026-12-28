@@ -14,7 +14,7 @@ export function PendingPhotoRow({ photo, divider }: { photo: PendingPhoto; divid
         <Loader2
           size={13}
           className="animate-spin"
-          style={{ color: "var(--accent)", flexShrink: 0 }}
+          style={{ color: "var(--accent-text)", flexShrink: 0 }}
         />
         <span
           style={{

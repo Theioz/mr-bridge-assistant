@@ -21,7 +21,10 @@ export const test = base.extend<SmokeFixtures>({
 
   signedInPage: async ({ page, consoleErrors }, use) => {
     page.on("console", (msg) => {
-      if (msg.type() === "error") {
+      // The test account has no Google connection, and the API answers 403 to say so.
+      const notConnected =
+        msg.text().includes("403") && msg.location().url.includes("/api/google/calendar");
+      if (msg.type() === "error" && !notConnected) {
         consoleErrors.push(msg.text());
       }
     });

@@ -750,7 +750,7 @@ export default function TaskItem({
           {task.scheduled_start && (
             <span
               className="flex items-center flex-shrink-0 tnum"
-              style={{ gap: 3, fontSize: "var(--t-micro)", color: "var(--accent)" }}
+              style={{ gap: 3, fontSize: "var(--t-micro)", color: "var(--accent-text)" }}
               title="On your calendar"
             >
               <CalendarClock size={11} />

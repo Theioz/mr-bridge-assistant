@@ -11,7 +11,7 @@ test("dashboard hydrates without React hydration errors", async ({
   const page = signedInPage;
   await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
   // Give React a beat to surface any hydration warnings after the initial paint.
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
 
   const hydrationErrors = consoleErrors.filter(
     (msg) => /hydrat|#418|Minified React error/i.test(msg) && !/favicon/i.test(msg),

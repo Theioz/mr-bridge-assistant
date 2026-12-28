@@ -155,7 +155,7 @@ export function WatchlistWidget({ rows, hasApiKey, refreshAction }: Props) {
           <code
             style={{
               fontSize: "var(--t-micro)",
-              color: "var(--accent)",
+              color: "var(--accent-text)",
               background: "var(--color-cta-subtle)",
               padding: "1px 5px",
               borderRadius: "var(--r-1)",
@@ -178,7 +178,7 @@ export function WatchlistWidget({ rows, hasApiKey, refreshAction }: Props) {
                 alignItems: "center",
                 gap: "var(--space-2)",
                 fontSize: "var(--t-micro)",
-                color: "var(--accent)",
+                color: "var(--accent-text)",
                 marginBottom: "var(--space-2)",
               }}
             >

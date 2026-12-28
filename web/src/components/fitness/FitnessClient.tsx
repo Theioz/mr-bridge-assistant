@@ -167,6 +167,7 @@ export function FitnessClient({
         {tabs.map((tab) => (
           <button
             key={tab.id}
+            className="px-2 sm:px-6"
             onClick={() => setActiveTab(tab.id)}
             style={{
               background: "none",
@@ -174,7 +175,7 @@ export function FitnessClient({
               borderBottom:
                 activeTab === tab.id ? "2px solid var(--color-amber)" : "2px solid transparent",
               marginBottom: "-1px",
-              padding: "var(--space-3) var(--space-5)",
+              paddingBlock: "var(--space-3)",
               fontSize: "var(--t-small)",
               fontWeight: activeTab === tab.id ? 600 : 400,
               color: activeTab === tab.id ? "var(--color-text)" : "var(--color-text-faint)",
@@ -372,7 +373,7 @@ function PersonalRecords({ prs, unit }: { prs: ExercisePR[]; unit: WeightUnit })
                 >
                   <span style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
                     {isRecent && (
-                      <span style={{ color: "var(--color-amber)", fontSize: 10 }}>🏆</span>
+                      <span style={{ color: "var(--accent-text)", fontSize: 10 }}>🏆</span>
                     )}
                     {pr.exercise_name}
                   </span>

@@ -89,7 +89,12 @@ export function WeekPlan({
         );
         return (
           <div key={date} style={dayBlockStyle}>
-            <p style={{ ...dayHeadStyle, color: isToday ? "var(--accent)" : "var(--color-text)" }}>
+            <p
+              style={{
+                ...dayHeadStyle,
+                color: isToday ? "var(--accent-text)" : "var(--color-text)",
+              }}
+            >
               {label}
             </p>
             {meals.length === 0 ? (

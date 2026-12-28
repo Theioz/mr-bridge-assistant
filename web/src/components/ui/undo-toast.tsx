@@ -56,7 +56,7 @@ const toastStyle: CSSProperties = {
 const buttonStyle: CSSProperties = {
   background: "transparent",
   border: 0,
-  color: "var(--color-primary)",
+  color: "var(--accent-text)",
   fontSize: 13,
   fontWeight: 600,
   cursor: "pointer",

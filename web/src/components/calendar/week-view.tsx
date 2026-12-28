@@ -86,7 +86,7 @@ function layoutDayEvents(events: CalendarRangeEvent[]): LayoutEvent[] {
 // ── Color by calendarType ─────────────────────────────────────────────────────
 
 const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-  primary: { bg: "var(--accent-soft)", text: "var(--accent)" },
+  primary: { bg: "var(--accent-soft)", text: "var(--accent-text)" },
   birthday: { bg: "oklch(30% 0.06 320 / 0.3)", text: "oklch(80% 0.12 320)" },
   holiday: { bg: "oklch(30% 0.06 150 / 0.3)", text: "oklch(75% 0.12 150)" },
   other: { bg: "oklch(30% 0.04 var(--hue) / 0.3)", text: "var(--color-text-muted)" },
@@ -178,7 +178,7 @@ export default function WeekView({
               <span
                 style={{
                   fontSize: "var(--t-micro)",
-                  color: isToday ? "var(--accent)" : "var(--color-text-muted)",
+                  color: isToday ? "var(--accent-text)" : "var(--color-text-muted)",
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
                   fontWeight: 500,
@@ -190,7 +190,7 @@ export default function WeekView({
                 style={{
                   fontSize: "var(--t-meta)",
                   fontWeight: isToday ? 700 : 400,
-                  color: isToday ? "var(--accent)" : "var(--color-text)",
+                  color: isToday ? "var(--accent-text)" : "var(--color-text)",
                   lineHeight: 1.4,
                 }}
               >
@@ -271,7 +271,13 @@ export default function WeekView({
       )}
 
       {/* Scrollable time grid */}
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", position: "relative" }}>
+      <div
+        ref={scrollRef}
+        role="region"
+        aria-label="Hourly schedule"
+        tabIndex={0}
+        style={{ flex: 1, overflowY: "auto", position: "relative" }}
+      >
         <div
           style={{
             display: "grid",

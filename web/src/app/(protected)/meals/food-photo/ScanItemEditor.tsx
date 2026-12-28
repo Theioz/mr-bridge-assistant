@@ -141,7 +141,7 @@ export default function ScanItemEditor({
             className="flex items-center transition-opacity active:opacity-70 disabled:opacity-40"
             style={{
               ...linkButtonBase,
-              color: "var(--accent)",
+              color: "var(--accent-text)",
               cursor: reestimateDisabled ? "default" : "pointer",
             }}
           >

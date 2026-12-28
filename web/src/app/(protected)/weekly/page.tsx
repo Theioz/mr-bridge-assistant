@@ -89,6 +89,9 @@ function Panel({
       </h2>
       <div
         className="scroll-fade-mask"
+        role="region"
+        aria-label={title}
+        tabIndex={0}
         style={{
           flex: 1,
           minHeight: 0,
@@ -202,7 +205,7 @@ function Row({ name, children }: { name: string; children: React.ReactNode }) {
 function ScorecardPanels({ card }: { card: Scorecard }) {
   const breached = new Set(card.breaches);
   const over = (b: Scorecard["breaches"][number]): React.CSSProperties | undefined =>
-    breached.has(b) ? { color: "var(--accent)" } : undefined;
+    breached.has(b) ? { color: "var(--accent-text)" } : undefined;
 
   return (
     <div
@@ -726,7 +729,7 @@ async function WeeklyGrid({
                               className="tnum"
                               style={{
                                 fontSize: "var(--t-micro)",
-                                color: overdue ? "var(--accent)" : "var(--color-text-faint)",
+                                color: overdue ? "var(--accent-text)" : "var(--color-text-faint)",
                                 whiteSpace: "nowrap",
                                 flexShrink: 0,
                               }}
@@ -884,7 +887,7 @@ async function WeeklyGrid({
                                 fontSize: 10,
                                 letterSpacing: "0.08em",
                                 textTransform: "uppercase",
-                                color: "var(--accent)",
+                                color: "var(--accent-text)",
                               }}
                             >
                               Today

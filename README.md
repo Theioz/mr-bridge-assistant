@@ -62,7 +62,7 @@ Also:
 
 ## Development
 
-The app needs a reachable Supabase instance (Postgres + GoTrue + PostgREST) with this repo's migrations applied; there is no bundled local database.
+The app needs a reachable Supabase instance (Postgres + GoTrue + PostgREST) with this repo's migrations applied; there is no bundled local database (the browser tests start a throwaway one: [docs/smoke-testing.md](docs/smoke-testing.md)).
 
 ```bash
 cd web

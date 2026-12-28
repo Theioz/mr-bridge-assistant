@@ -70,7 +70,7 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
               marginLeft: "auto",
               fontSize: 18,
               fontWeight: 700,
-              color: parsed ? "var(--color-primary)" : "var(--color-text-muted)",
+              color: parsed ? "var(--accent-text)" : "var(--color-text-muted)",
             }}
           >
             {parsed != null ? parsed.toFixed(1) : "—"}

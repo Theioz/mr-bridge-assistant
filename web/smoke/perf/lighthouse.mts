@@ -330,6 +330,7 @@ function renderTable(summary: { routes: RouteSummary[]; overallStatus: "pass" | 
 }
 
 async function main(): Promise<void> {
+  loadEnvFile(".env.smoke"); // the throwaway stack, when it is up
   loadEnvFile(".env.local");
   loadEnvFile(".env");
   const proxy = await startProxy();

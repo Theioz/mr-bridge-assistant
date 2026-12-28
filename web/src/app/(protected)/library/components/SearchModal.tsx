@@ -451,7 +451,7 @@ export default function SearchModal({
                   <strong>Already in your library.</strong>{" "}
                   <a
                     href={`/library/${existingMap.get(selected.external_id)}`}
-                    style={{ color: "var(--color-primary)" }}
+                    style={{ color: "var(--accent-text)" }}
                   >
                     View existing item →
                   </a>

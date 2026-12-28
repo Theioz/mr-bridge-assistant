@@ -153,7 +153,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
         }}
       >
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
-          <Plus size={16} style={{ color: "var(--accent)", flexShrink: 0 }} aria-hidden />
+          <Plus size={16} style={{ color: "var(--accent-text)", flexShrink: 0 }} aria-hidden />
           <select
             aria-label="Equipment type"
             value={type}

@@ -33,6 +33,9 @@ const PROTECTED = [
 
 const ALL_ROUTES = [...PROTECTED, "/login"];
 
+/** The theme picker is on the Appearance tab; /settings alone opens Profile. */
+const THEME_SETTINGS = "/settings?tab=appearance";
+
 const VIEWPORTS = [
   { label: "375", width: 375, height: 812 },
   { label: "430", width: 430, height: 932 },
@@ -93,7 +96,7 @@ test.describe("theme-switch — SSR match after reload", () => {
 
   for (const { label, next: _next } of THEMES) {
     test(`set ${label} → reload → SSR matches client`, async ({ signedInPage: page }) => {
-      await page.goto("/settings");
+      await page.goto(THEME_SETTINGS);
       await page.locator("h1").first().waitFor({ timeout: 20_000 });
 
       // Click the theme radio button
@@ -123,7 +126,7 @@ test.describe("theme-switch — SSR match after reload", () => {
       );
 
       // Reset to Auto for next test
-      await page.goto("/settings");
+      await page.goto(THEME_SETTINGS);
       await page.locator("h1").first().waitFor({ timeout: 20_000 });
       await page.getByRole("radio", { name: "Auto" }).click();
       await page.waitForTimeout(200);
@@ -139,7 +142,7 @@ const MIN_TAP = 44; // px
 test.describe("touch targets — 375px", () => {
   test("theme pills in /settings ≥ 44×44", async ({ signedInPage: page }) => {
     await page.setViewportSize(MOBILE_VP);
-    await page.goto("/settings");
+    await page.goto(THEME_SETTINGS);
     await page.locator("h1").first().waitFor({ timeout: 20_000 });
 
     for (const label of ["Auto", "Light", "Dark"]) {

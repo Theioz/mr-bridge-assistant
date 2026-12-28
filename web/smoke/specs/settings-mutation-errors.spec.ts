@@ -66,9 +66,10 @@ test("equipment: a failed add keeps the form, and a new item can be removed at o
   await expect(row).toBeVisible();
 
   // The new row used to carry a made-up id, so removing it before a reload removed nothing.
+  const removed = page.waitForResponse((r) => !!r.request().headers()["next-action"] && r.ok());
   await page.getByRole("button", { name: new RegExp(`Remove ${item}`, "i") }).click();
   await expect(row).toHaveCount(0);
-  await page.waitForLoadState("networkidle");
+  await removed;
   await page.reload();
   await expect(page.getByLabel("Equipment type")).toBeVisible();
   await expect(row).toHaveCount(0);

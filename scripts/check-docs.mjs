@@ -185,7 +185,6 @@ const ENV_NOT_DOCUMENTED = {
   DEV_POLL_MS: "dev-only: scripts/dev-watchdog.mjs",
   SMOKE_TEST_EMAIL: "smoke tests only; documented in docs/smoke-testing.md",
   SMOKE_TEST_PASSWORD: "smoke tests only; documented in docs/smoke-testing.md",
-  SMOKE_SUPABASE_SERVICE_KEY: "read only by an unused smoke helper (web/smoke/utils/supabase-verify.ts)",
   PERF_ROUTES: "smoke perf run only; documented in docs/smoke-testing.md",
   PERF_TARGET: "smoke perf run only; documented in docs/smoke-testing.md",
   HEARTBEAT_MSG_FILE: "set by the host's cron heartbeat wrapper, not by an env file",

@@ -79,7 +79,7 @@ export default function ShareButton({
           alignItems: "center",
           gap: 6,
           background: shareToken ? "var(--color-primary-dim)" : "transparent",
-          color: shareToken ? "var(--color-primary)" : "var(--color-text-muted)",
+          color: shareToken ? "var(--accent-text)" : "var(--color-text-muted)",
           border: "1px solid var(--rule-soft)",
           borderRadius: 8,
           padding: "8px 12px",

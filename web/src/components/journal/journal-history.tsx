@@ -149,7 +149,7 @@ export default function JournalHistory({ entries, today, onEdit }: Props) {
                     minWidth: 96,
                     fontSize: "var(--t-micro)",
                     letterSpacing: "0.04em",
-                    color: isToday ? "var(--accent)" : "var(--color-text-muted)",
+                    color: isToday ? "var(--accent-text)" : "var(--color-text-muted)",
                     fontWeight: isToday ? 600 : 500,
                   }}
                 >

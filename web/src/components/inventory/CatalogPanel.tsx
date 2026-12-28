@@ -406,7 +406,7 @@ export function CatalogPanel({ foods }: { foods: PackagedFoodRow[] }) {
                   {flags.map((f) => (
                     <div
                       key={f}
-                      style={{ fontSize: "var(--t-micro)", color: "var(--color-amber)" }}
+                      style={{ fontSize: "var(--t-micro)", color: "var(--accent-text)" }}
                     >
                       {f}
                     </div>
