@@ -16,8 +16,11 @@ import HabitTodaySection from "@/components/habits/habit-today-section";
 import { WindowSelector } from "@/components/ui/window-selector";
 import type { HabitRegistry, HabitLog } from "@/lib/types";
 import { todayString, getLastNDays, getLast7Days, daysAgoString } from "@/lib/timezone";
-import { computeStreaks } from "@/lib/streaks";
+import { HABIT_STREAK_SELECT, habitStreaks, type HabitStreakRow } from "@/lib/streaks";
 import { getWindow } from "@/lib/window";
+
+/** Momentum plots 30 days of a 7-day rolling rate, so its first point reaches 6 days further back. */
+const MOMENTUM_DAYS = 36;
 
 async function toggleHabit(habitId: string, date: string, completed: boolean) {
   "use server";
@@ -119,39 +122,41 @@ export default async function HabitsPage() {
   const historyDays = Math.min(days, 90);
   const historyDates = getLastNDays(historyDays);
 
-  const [registryResult, todayLogsResult, historyLogsResult, allCompletedResult, weekLogsResult] =
-    await Promise.all([
-      supabase
-        .from("habit_registry")
-        .select("*")
-        .eq("active", true)
-        .order("category")
-        .order("name"),
-      supabase.from("habits").select("*").eq("date", today),
-      supabase
-        .from("habits")
-        .select("*")
-        .gte("date", daysAgoString(days - 1))
-        .lte("date", today),
-      supabase
-        .from("habits")
-        .select("habit_id,date")
-        .eq("completed", true)
-        .order("date", { ascending: false }),
-      supabase
-        .from("habits")
-        .select("*")
-        .gte("date", weekDays[0])
-        .lte("date", weekDays[weekDays.length - 1]),
-    ]);
+  const [
+    registryResult,
+    todayLogsResult,
+    historyLogsResult,
+    momentumResult,
+    streaksResult,
+    weekLogsResult,
+  ] = await Promise.all([
+    supabase.from("habit_registry").select("*").eq("active", true).order("category").order("name"),
+    supabase.from("habits").select("*").eq("date", today),
+    supabase
+      .from("habits")
+      .select("*")
+      .gte("date", daysAgoString(days - 1))
+      .lte("date", today),
+    supabase
+      .from("habits")
+      .select("habit_id,date")
+      .eq("completed", true)
+      .gte("date", daysAgoString(MOMENTUM_DAYS - 1)),
+    supabase.from("habit_streaks").select(HABIT_STREAK_SELECT),
+    supabase
+      .from("habits")
+      .select("*")
+      .gte("date", weekDays[0])
+      .lte("date", weekDays[weekDays.length - 1]),
+  ]);
 
   const habits = (registryResult.data ?? []) as HabitRegistry[];
   const todayLogs = (todayLogsResult.data ?? []) as HabitLog[];
   const historyLogs = (historyLogsResult.data ?? []) as HabitLog[];
-  const allCompleted = (allCompletedResult.data ?? []) as { habit_id: string; date: string }[];
+  const momentumLogs = (momentumResult.data ?? []) as { habit_id: string; date: string }[];
   const weekLogs = (weekLogsResult.data ?? []) as HabitLog[];
 
-  const streaks = computeStreaks(allCompleted, today);
+  const streaks = habitStreaks((streaksResult.data ?? []) as HabitStreakRow[], today);
   const completed = todayLogs.filter((l) => l.completed).length;
 
   return (
@@ -221,7 +226,7 @@ export default async function HabitsPage() {
               borderBottom: "1px solid var(--rule-soft)",
             }}
           >
-            <MomentumLine habits={habits} allCompleted={allCompleted} today={today} />
+            <MomentumLine habits={habits} completed={momentumLogs} today={today} />
           </section>
 
           {/* History grid */}

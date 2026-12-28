@@ -166,6 +166,7 @@ Every table in `public` has Row Level Security switched on (see [RLS Pattern](#r
 |-------|---------|
 | `habit_registry` | Habit definitions: name, emoji, category, active/archived |
 | `habits` | Daily completion records — one row per habit per date |
+| `habit_streaks` | View over `habits`: best and latest run of completed days, one row per habit |
 
 ### Tasks & Study
 
