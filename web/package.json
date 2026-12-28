@@ -17,6 +17,7 @@
     "smoke:a11y": "playwright test smoke/specs/a11y.spec.ts --workers=2",
     "smoke:up": "bash smoke/stack.sh up",
     "smoke:down": "bash smoke/stack.sh down",
+    "types": "bash smoke/stack.sh types",
     "smoke:perf": "tsx smoke/perf/lighthouse.mts",
     "smoke:install": "playwright install --with-deps chromium"
   },

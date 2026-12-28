@@ -27,10 +27,10 @@ export async function GET(req: NextRequest) {
     const { data, error } = await db
       .from("meal_plans")
       .select(
-        "id, date, meal_type, portions, status, name, notes, " +
-          "recipes(id, name, ingredients, instructions, calories, protein_g, carbs_g, fat_g, fiber_g, " +
-          "typical_portions, macros_confidence, macros_computed_at), " +
-          "cooks(id, name, portions, portions_remaining, calories, protein_g, carbs_g, fat_g, fiber_g)",
+        `id, date, meal_type, portions, status, name, notes,
+      recipes(id, name, ingredients, instructions, calories, protein_g, carbs_g, fat_g, fiber_g,
+      typical_portions, macros_confidence, macros_computed_at),
+      cooks(id, name, portions, portions_remaining, calories, protein_g, carbs_g, fat_g, fiber_g)`,
       )
       .eq("user_id", user.id)
       .gte("date", start)

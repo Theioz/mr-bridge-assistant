@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, Update } from "@/lib/supabase/types";
 
 /**
  * Inventory: the raw ingredients on hand — fridge, freezer, pantry.
@@ -119,7 +119,7 @@ export async function updateItem(
   id: string,
   patch: InventoryInput,
 ): Promise<InventoryItemRow> {
-  const set: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  const set: Update<"inventory_items"> = { updated_at: new Date().toISOString() };
   if ("name" in patch) {
     const n = patch.name?.trim();
     if (!n) throw new Error("name cannot be blank");

@@ -4,6 +4,7 @@
 # made-up data (seed.sql). Nothing in it is real and nothing outlives `down`.
 #
 #   smoke/stack.sh up     start it, apply every migration, create and fill the test user, write .env.smoke
+#   smoke/stack.sh types  write the schema's TypeScript types from the running stack (npm run types)
 #   smoke/stack.sh down   stop it and delete its data
 #
 # Needs Docker and the Supabase CLI. See docs/smoke-testing.md.
@@ -95,10 +96,24 @@ ENV
   echo "smoke stack ready at $API_URL; settings written to ${ENV_FILE#"$REPO"/}"
 }
 
+# The types come from the database the migrations build, so they cannot describe a column that no
+# migration creates. Written to a temporary file first: a failure must not leave a half-written one.
+types() {
+  local out="$WEB/src/lib/supabase/database.types.ts" tmp
+  tmp="$(mktemp)"
+  supabase gen types typescript --local --schema public --workdir "$WORKDIR" > "$tmp"
+  grep -q 'export type Database' "$tmp"
+  {
+    echo "// Generated from supabase/migrations by \`npm run types\`. Do not edit."
+    cat "$tmp"
+  } > "$out"
+  rm "$tmp"
+}
+
 case "${1:-}" in
-  up | down) "$1" ;;
+  up | down | types) "$1" ;;
   *)
-    echo "usage: $0 up|down" >&2
+    echo "usage: $0 up|types|down" >&2
     exit 2
     ;;
 esac

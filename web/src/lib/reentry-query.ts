@@ -1,11 +1,14 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Row, SupabaseClient, UntypedClient } from "@/lib/supabase/types";
 import { computeReentry, type ReentrySignal } from "./reentry";
 
 /**
  * The hand-entered tables and the date column each one is keyed on. See lib/reentry.ts for why
  * synced tables are excluded.
  */
-const HAND_ENTERED: ReadonlyArray<{ table: string; column: string }> = [
+type HandEntered = "meal_log" | "habits" | "strength_sessions" | "journal_entries";
+const HAND_ENTERED: ReadonlyArray<
+  { [T in HandEntered]: { table: T; column: keyof Row<T> & string } }[HandEntered]
+> = [
   { table: "meal_log", column: "date" },
   { table: "habits", column: "date" },
   { table: "strength_sessions", column: "performed_on" },
@@ -21,10 +24,11 @@ const HAND_ENTERED: ReadonlyArray<{ table: string; column: string }> = [
  * and the worst case is a calm card shown a day early, never a write.
  */
 export async function getHandLoggingSignal(
-  db: SupabaseClient,
+  client: SupabaseClient,
   today: string,
   userId?: string,
 ): Promise<ReentrySignal> {
+  const db: UntypedClient = client; // HAND_ENTERED checks the names
   const latest = await Promise.all(
     HAND_ENTERED.map(async ({ table, column }) => {
       let q = db.from(table).select(column).lte(column, today);

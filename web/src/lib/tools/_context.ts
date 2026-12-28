@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 
 /**
  * Per-request context threaded through every tool factory.
@@ -6,12 +6,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * `supabase` is the service-role client (tools bypass RLS and scope by
  * explicit `user_id` column filters — consistent with the pre-split
  * pattern in the route).
- *
- * `sessionId` is only consumed by `get_session_history`, which walks
- * the current chat session's message history. Other tools ignore it.
  */
 export interface ToolContext {
   supabase: SupabaseClient;
   userId: string;
-  sessionId?: string;
 }

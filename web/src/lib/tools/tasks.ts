@@ -41,7 +41,7 @@ export function buildTasksTools({ supabase, userId }: ToolContext) {
         const { data, error } = await q;
         if (error) return { error: error.message };
         // `blocked` is the derived state (#470): true only while the blocker is still active.
-        return ((data ?? []) as unknown as { blocker?: BlockerRef | null }[]).map((t) => ({
+        return ((data ?? []) as { blocker?: BlockerRef | null }[]).map((t) => ({
           ...t,
           blocked: isBlocked(t),
         }));
@@ -489,7 +489,7 @@ export function buildTasksTools({ supabase, userId }: ToolContext) {
           .maybeSingle();
         if (updateError) return err(updateError.message);
         if (!data) return err(`No task found with id ${id} — nothing was changed.`);
-        const row = data as unknown as { blocker?: BlockerRef | null };
+        const row = data as { blocker?: BlockerRef | null };
         return ok({ task: data, blocked: isBlocked(row) });
       },
     }),

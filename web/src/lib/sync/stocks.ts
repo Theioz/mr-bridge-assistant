@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { todayString, daysAgoString, USER_TZ } from "@/lib/timezone";
 
 const POLYGON_BASE = "https://api.polygon.io";

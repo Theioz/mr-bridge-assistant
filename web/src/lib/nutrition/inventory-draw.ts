@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import type { RecipeIngredient } from "@/lib/types";
 import type { InventoryLocation } from "./inventory";
 
@@ -387,7 +387,7 @@ export async function planDraw(
     .eq("user_id", userId);
   if (stockErr) throw new Error(`inventory load failed: ${stockErr.message}`);
 
-  const stock = (stockRows ?? []) as unknown as StockRow[];
+  const stock = (stockRows ?? []) as StockRow[];
   const typicalPortions = (recipe.typical_portions as number | null) ?? 1;
   const scale = input.portionsCooked / typicalPortions;
   const lines = (recipe.ingredients_json as RecipeIngredient[] | null) ?? [];

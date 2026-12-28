@@ -66,7 +66,7 @@ export default async function InventoryPage() {
       </div>
 
       <InventoryTabs
-        items={(inventoryData ?? []) as unknown as (InventoryItem & FridgeItem)[]}
+        items={(inventoryData ?? []) as (InventoryItem & FridgeItem)[]}
         foods={foods}
       />
     </div>

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 
 // Returns the set of Google Calendar IDs the owner wants skipped from every
 // Bridge read path (briefing, dashboard Schedule Today, list_calendar_events

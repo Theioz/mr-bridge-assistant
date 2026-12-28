@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import { profileMap } from "@/lib/profile-map";
 import { createClient } from "@/lib/supabase/server";
 import {
   daysAgoString,
@@ -95,16 +96,12 @@ export default async function MealsPage() {
       : Promise.resolve({ data: [] }),
   ]);
 
-  const meals = (mealsData ?? []) as unknown as MealRow[];
-  const recipes = (recipesData ?? []) as unknown as RecipeRow[];
-  const weekPlan = (planData ?? []) as unknown as KitchenPlannedMeal[];
+  const meals = (mealsData ?? []) as MealRow[];
+  const recipes = (recipesData ?? []) as RecipeRow[];
+  const weekPlan = (planData ?? []) as KitchenPlannedMeal[];
 
   // Profile → macro goals
-  const profileMap: Record<string, string> = {};
-  for (const row of profileData ?? []) {
-    profileMap[row.key] = row.value;
-  }
-  const macroGoals: MacroGoals = macroGoalsFromProfile(profileMap);
+  const macroGoals: MacroGoals = macroGoalsFromProfile(profileMap(profileData));
 
   // Split meals into today vs past
   const today = todayString();
@@ -191,7 +188,7 @@ export default async function MealsPage() {
         todayLead={
           <>
             <KitchenPanel
-              leftovers={(leftoversData ?? []) as unknown as KitchenCook[]}
+              leftovers={(leftoversData ?? []) as KitchenCook[]}
               plan={weekPlan.filter((p) => p.date === today)}
             />
             <WeekPlan week={weekPlan} days={getNextNDays(7)} today={today} />

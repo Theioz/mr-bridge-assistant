@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { profileMap } from "@/lib/profile-map";
 import { createServiceClient } from "@/lib/supabase/service";
 import { suggestMeals, type SavedRecipe } from "@/lib/nutrition/suggest";
 
@@ -54,13 +55,12 @@ export async function POST(req: Request) {
     supabase.from("profile").select("key, value").eq("user_id", userId),
   ]);
 
-  const profileMap: Record<string, string> = {};
-  for (const row of profileRows ?? []) profileMap[row.key] = row.value;
+  const profile = profileMap(profileRows);
 
   const dietary = [
-    profileMap["dietary_preferences"],
-    profileMap["dietary_restrictions"],
-    profileMap["cuisine_preferences"],
+    profile["dietary_preferences"],
+    profile["dietary_restrictions"],
+    profile["cuisine_preferences"],
   ]
     .filter(Boolean)
     .join("; ");

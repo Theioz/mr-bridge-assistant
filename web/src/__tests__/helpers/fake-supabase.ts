@@ -14,7 +14,7 @@
 //
 // Not a test file: the runner glob is src/__tests__/*.test.ts, so helpers/ is never run.
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 
 export type Row = Record<string, unknown>;
 type DbError = { message: string };

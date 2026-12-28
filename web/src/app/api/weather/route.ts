@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { profileMap } from "@/lib/profile-map";
 import { createClient } from "@/lib/supabase/server";
 import { geocode, geocodeFirst } from "@/lib/weather/geocode";
 import { getCurrentStay } from "@/lib/travel/current-stay";
@@ -65,8 +66,7 @@ export async function GET() {
       .from("profile")
       .select("key,value")
       .eq("user_id", user.id);
-    const profile: Record<string, string> = {};
-    for (const row of profileRows ?? []) profile[row.key] = row.value;
+    const profile = profileMap(profileRows);
 
     // Resolve location. A current "Stay at …" calendar event wins over home: that is where the
     // weather actually is today. Nothing is written — when the event ends, home comes back on

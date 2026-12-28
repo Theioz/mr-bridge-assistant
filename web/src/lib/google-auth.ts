@@ -1,5 +1,5 @@
 import { google } from "googleapis";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { loadIntegration, persistRotatedToken } from "@/lib/integrations/tokens";
 
 export class GoogleNotConnectedError extends Error {

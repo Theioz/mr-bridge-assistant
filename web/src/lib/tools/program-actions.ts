@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { ethanolKcal, standardDrinks } from "../nutrition/drinks.ts";
 import { MEAL_ORIGINS, type MealOrigin } from "../nutrition/origin.ts";
 import { ok, err, type ErrResult, type OkResult } from "./_contract.ts";

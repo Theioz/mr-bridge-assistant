@@ -6,7 +6,7 @@
  * then hurts, and they should exist in exactly one place.
  */
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { addMonths, validateSeries, type Freq, type SeriesDraft } from "./recurrence.ts";
 import { retentionFloor } from "./retention.ts";
 import { SPAWN_HORIZON_DAYS } from "./series-health.ts";
