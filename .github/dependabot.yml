@@ -1,0 +1,38 @@
+# Weekly dependency updates (#799).
+# Docs: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates
+#
+# At open-pull-requests-limit Dependabot stops opening PRs without saying so. If updates go quiet,
+# count its open PRs before concluding that everything is current.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    # A compromised release is usually pulled within days. Security updates ignore this.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+    # Minor and patch arrive as two PRs a week. Each major gets its own, to be read on its own.
+    groups:
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+    groups:
+      actions:
+        patterns: ['*']
