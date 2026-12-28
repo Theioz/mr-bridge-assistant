@@ -41,3 +41,15 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # The scheduled jobs' two packages. After merging one, reinstall on the server: docs/OPERATIONS.md.
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+    groups:
+      python:
+        patterns: ['*']

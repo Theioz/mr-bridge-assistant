@@ -4,5 +4,5 @@
 # Everything else is stdlib. Google Calendar is read over plain HTTPS (scripts/_google.py),
 # so there is no google-api-python-client / google-auth dependency.
 
-python-dotenv>=1.0.0
-supabase>=2.0.0
+python-dotenv==1.2.5
+supabase==2.34.3
