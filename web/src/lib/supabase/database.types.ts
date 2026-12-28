@@ -1209,66 +1209,6 @@ export type Database = {
         }
         Relationships: []
       }
-      sports_cache: {
-        Row: {
-          data: Json
-          fetched_at: string
-          id: string
-          league: string
-          team_id: string
-          user_id: string
-        }
-        Insert: {
-          data: Json
-          fetched_at?: string
-          id?: string
-          league: string
-          team_id: string
-          user_id: string
-        }
-        Update: {
-          data?: Json
-          fetched_at?: string
-          id?: string
-          league?: string
-          team_id?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      stocks_cache: {
-        Row: {
-          change_abs: number | null
-          change_pct: number | null
-          fetched_at: string
-          id: string
-          price: number | null
-          sparkline: Json | null
-          ticker: string
-          user_id: string
-        }
-        Insert: {
-          change_abs?: number | null
-          change_pct?: number | null
-          fetched_at?: string
-          id?: string
-          price?: number | null
-          sparkline?: Json | null
-          ticker: string
-          user_id: string
-        }
-        Update: {
-          change_abs?: number | null
-          change_pct?: number | null
-          fetched_at?: string
-          id?: string
-          price?: number | null
-          sparkline?: Json | null
-          ticker?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       strength_session_sets: {
         Row: {
           completed: boolean
@@ -1892,7 +1832,6 @@ export type Database = {
         Args: { key: string; token: string }
         Returns: string
       }
-      estimate_user_storage: { Args: { p_user_id: string }; Returns: Json }
     }
     Enums: {
       backlog_status: "backlog" | "active" | "paused" | "finished" | "dropped"

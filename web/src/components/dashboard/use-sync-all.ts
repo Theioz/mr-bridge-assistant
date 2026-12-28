@@ -7,18 +7,11 @@ type SyncState = "idle" | "syncing" | "done" | "error";
 
 const HEALTH_SOURCES = ["oura", "google-health"] as const;
 type HealthSource = (typeof HEALTH_SOURCES)[number];
-type AnySource = HealthSource | "stocks" | "sports";
-
-type Options = {
-  refreshStocks?: () => Promise<unknown>;
-  refreshSports?: () => Promise<unknown>;
-};
-
-export function useSyncAll({ refreshStocks, refreshSports }: Options = {}) {
+export function useSyncAll() {
   const router = useRouter();
   const [state, setState] = useState<SyncState>("idle");
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<AnySource, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<HealthSource, string>>>({});
 
   async function run() {
     setState("syncing");
@@ -27,12 +20,7 @@ export function useSyncAll({ refreshStocks, refreshSports }: Options = {}) {
       const healthResults = await Promise.allSettled(
         HEALTH_SOURCES.map((src) => fetch(`/api/sync/${src}`, { method: "POST" })),
       );
-      const refreshResults = await Promise.allSettled([
-        refreshStocks ? refreshStocks() : Promise.resolve(undefined),
-        refreshSports ? refreshSports() : Promise.resolve(undefined),
-      ]);
-
-      const newErrors: Partial<Record<AnySource, string>> = {};
+      const newErrors: Partial<Record<HealthSource, string>> = {};
 
       for (let i = 0; i < HEALTH_SOURCES.length; i++) {
         const source = HEALTH_SOURCES[i];
@@ -50,9 +38,6 @@ export function useSyncAll({ refreshStocks, refreshSports }: Options = {}) {
           }
         }
       }
-
-      if (refreshResults[0].status === "rejected") newErrors.stocks = "Refresh failed";
-      if (refreshResults[1].status === "rejected") newErrors.sports = "Refresh failed";
 
       const anyFailed = Object.keys(newErrors).length > 0;
       setErrors(newErrors);

@@ -83,7 +83,7 @@ All times are UTC and fixed, so local times shift by an hour with daylight savin
 
 | When (UTC) | What | Runs |
 |---|---|---|
-| 14:00 daily | Sync Oura, Google Health, Plex, stocks, sports; purge notifications older than 30 days | `GET /api/cron/sync` |
+| 14:00 daily | Sync Oura, Google Health, Plex; purge notifications older than 30 days | `GET /api/cron/sync` |
 | 14:30 daily | Morning summary push: weather, recovery, today's workout, planned meals, due tasks | `scripts/check_morning_summary.py` |
 | 00:00 and 16:00 daily | Task due and overdue reminders, deduplicated per task for 24 h | `scripts/check_task_due_alerts.py` |
 | 02:00 daily | Journal reminder, only if nothing was journaled today | `scripts/check_journal_reminder.py` |

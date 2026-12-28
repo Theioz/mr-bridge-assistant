@@ -9,10 +9,8 @@ import { ProfileForm } from "@/components/settings/profile-form";
 
 export const metadata: Metadata = {
   title: "Settings",
-  description: "Appearance, profile, location, watchlist, and sports favorites.",
+  description: "Appearance, profile, location, and integrations.",
 };
-import { WatchlistSettings } from "@/components/settings/watchlist-settings";
-import { SportsSettings } from "@/components/settings/sports-settings";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { FitnessSettings } from "@/components/settings/fitness-settings";
 import { IntegrationsSettings } from "@/components/settings/integrations-settings";
@@ -22,7 +20,7 @@ import {
   type EquipmentItemInput,
 } from "@/components/settings/equipment-settings";
 import { createServiceClient } from "@/lib/supabase/service";
-import { loadIntegration, deleteIntegration } from "@/lib/integrations/tokens";
+import { integrationSummary, deleteIntegration } from "@/lib/integrations/tokens";
 import { lastSyncStatus } from "@/lib/sync/log";
 import {
   loadMetricPreferences,
@@ -31,7 +29,6 @@ import {
   type MetricCategory,
   type MetricPreferences,
 } from "@/lib/metric-preferences";
-import type { SportsFavorite } from "@/lib/sync/sports";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { isSettingsTab, type SettingsTab } from "@/lib/settings-tabs";
 import { DataSettings } from "@/components/settings/data-settings";
@@ -70,49 +67,6 @@ async function deleteProfile(key: string) {
   check(await supabase.from("profile").delete().eq("user_id", user.id).eq("key", key));
   revalidatePath("/settings");
   revalidatePath("/dashboard");
-}
-
-async function saveSportsFavorites(favorites: SportsFavorite[]) {
-  "use server";
-  const { supabase, user } = await requireUser();
-  check(
-    await supabase
-      .from("profile")
-      .upsert(
-        { user_id: user.id, key: "sports_favorites", value: JSON.stringify(favorites) },
-        { onConflict: "user_id,key" },
-      ),
-  );
-  // Drop cached rows for any (team_id, league) pair no longer favorited
-  const keep = new Set(favorites.map((f) => `${f.team_id}|${f.league}`));
-  const { data: existing } = await supabase
-    .from("sports_cache")
-    .select("id,team_id,league")
-    .eq("user_id", user.id);
-  const orphanIds = (existing ?? [])
-    .filter((r) => !keep.has(`${r.team_id}|${r.league}`))
-    .map((r) => r.id);
-  if (orphanIds.length > 0) {
-    // The favorites are already saved, and the nightly sync drops orphans too: log, don't fail.
-    const { error } = await supabase.from("sports_cache").delete().in("id", orphanIds);
-    if (error) console.error("[settings] sports_cache cleanup failed:", error.message);
-  }
-  revalidatePath("/settings");
-  revalidatePath("/dashboard");
-}
-
-async function saveWatchlist(tickers: string[]) {
-  "use server";
-  const { supabase, user } = await requireUser();
-  check(
-    await supabase
-      .from("profile")
-      .upsert(
-        { user_id: user.id, key: "stock_watchlist", value: JSON.stringify(tickers) },
-        { onConflict: "user_id,key" },
-      ),
-  );
-  revalidatePath("/settings");
 }
 
 async function saveWorkoutPrefs(prefs: string[], equip: string[]) {
@@ -228,11 +182,9 @@ async function SettingsContent({
       googleHealthLastSync,
       metricPreferences,
     ] = await Promise.all([
-      user ? loadIntegration(db, user.id, "google").catch((): null => null) : Promise.resolve(null),
-      user ? loadIntegration(db, user.id, "oura").catch((): null => null) : Promise.resolve(null),
-      user
-        ? loadIntegration(db, user.id, "google_health").catch((): null => null)
-        : Promise.resolve(null),
+      user ? integrationSummary(db, user.id, "google") : null,
+      user ? integrationSummary(db, user.id, "oura") : null,
+      user ? integrationSummary(db, user.id, "google_health") : null,
       lastSyncStatus(db, "oura").catch((): null => null),
       lastSyncStatus(db, "google_health").catch((): null => null),
       user
@@ -259,7 +211,7 @@ async function SettingsContent({
     );
   }
 
-  // profile, fitness, watchlists — all need the profile table
+  // profile, fitness — both need the profile table
   const profilePromise = supabase.from("profile").select("key,value");
   const equipmentPromise =
     activeTab === "fitness"
@@ -288,45 +240,29 @@ async function SettingsContent({
     );
   }
 
-  if (activeTab === "fitness") {
-    return (
-      <>
-        <FitnessSettings
-          restTimerEnabled={values["rest_timer_enabled"] !== "0"}
-          proactivityEnabled={values["proactivity_enabled"] !== "0"}
-          updateAction={updateProfile}
-          initialFitnessGoal={values["fitness_goal"] ?? ""}
-          initialGoalPhase={values["goal_phase"] ?? ""}
-          initialFitnessLevel={values["fitness_level"] ?? ""}
-          initialWorkoutDaysPerWeek={values["workout_days_per_week"] ?? ""}
-          initialWorkoutPrefs={JSON.parse(values["workout_preferences"] ?? "[]") as string[]}
-          initialEquipment={JSON.parse(values["equipment_preference"] ?? "[]") as string[]}
-          initialPreferredWorkoutTimes={
-            JSON.parse(values["preferred_workout_times"] ?? "{}") as Record<string, string>
-          }
-          saveWorkoutPrefsAction={saveWorkoutPrefs}
-        />
-        <EquipmentSettings
-          items={equipmentData ?? []}
-          addAction={addEquipment}
-          removeAction={removeEquipment}
-        />
-      </>
-    );
-  }
-
-  // activeTab === "watchlists"
-  const watchlist = JSON.parse(values["stock_watchlist"] ?? "[]") as string[];
-  const sportsFavorites = JSON.parse(values["sports_favorites"] ?? "[]") as SportsFavorite[];
-
+  // activeTab === "fitness"
   return (
     <>
-      <WatchlistSettings
-        watchlist={watchlist}
-        saveAction={saveWatchlist}
-        hasApiKey={!!process.env.POLYGON_API_KEY}
+      <FitnessSettings
+        restTimerEnabled={values["rest_timer_enabled"] !== "0"}
+        proactivityEnabled={values["proactivity_enabled"] !== "0"}
+        updateAction={updateProfile}
+        initialFitnessGoal={values["fitness_goal"] ?? ""}
+        initialGoalPhase={values["goal_phase"] ?? ""}
+        initialFitnessLevel={values["fitness_level"] ?? ""}
+        initialWorkoutDaysPerWeek={values["workout_days_per_week"] ?? ""}
+        initialWorkoutPrefs={JSON.parse(values["workout_preferences"] ?? "[]") as string[]}
+        initialEquipment={JSON.parse(values["equipment_preference"] ?? "[]") as string[]}
+        initialPreferredWorkoutTimes={
+          JSON.parse(values["preferred_workout_times"] ?? "{}") as Record<string, string>
+        }
+        saveWorkoutPrefsAction={saveWorkoutPrefs}
       />
-      <SportsSettings favorites={sportsFavorites} saveAction={saveSportsFavorites} />
+      <EquipmentSettings
+        items={equipmentData ?? []}
+        addAction={addEquipment}
+        removeAction={removeEquipment}
+      />
     </>
   );
 }

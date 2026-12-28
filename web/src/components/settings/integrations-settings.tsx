@@ -5,20 +5,16 @@ import { formatRelative } from "@/lib/relative-time";
 import { InlineError } from "@/components/ui/inline-error";
 import { useOptimisticSave, useSave } from "@/components/ui/useSave";
 import type { SyncStatus } from "@/lib/sync/log";
+import type { IntegrationSummary } from "@/lib/integrations/tokens";
 import type { MetricPreferences } from "@/lib/metric-preferences";
 
-interface Integration {
-  connectedAt: string;
-  scopes: string[];
-}
-
 interface IntegrationsSettingsProps {
-  googleIntegration: Integration | null;
+  googleIntegration: IntegrationSummary | null | "unavailable";
   disconnectAction: () => Promise<void>;
-  ouraIntegration: Integration | null;
+  ouraIntegration: IntegrationSummary | null | "unavailable";
   disconnectOuraAction: () => Promise<void>;
   ouraLastSync: SyncStatus | null;
-  googleHealthIntegration: Integration | null;
+  googleHealthIntegration: IntegrationSummary | null | "unavailable";
   disconnectGoogleHealthAction: () => Promise<void>;
   googleHealthLastSync: SyncStatus | null;
   metricPreferences: MetricPreferences;
@@ -310,7 +306,11 @@ export function IntegrationsSettings({
       <div style={rowStyle}>
         <div style={labelColStyle}>
           <span style={nameStyle}>Google</span>
-          {googleIntegration ? (
+          {googleIntegration === "unavailable" ? (
+            <span role="status" style={{ ...descStyle, color: "var(--color-danger)" }}>
+              Couldn&apos;t read this connection. Reload to try again. Reconnecting won&apos;t help.
+            </span>
+          ) : googleIntegration ? (
             <>
               <span style={descStyle}>
                 {`Connected ${formatConnectedDate(googleIntegration.connectedAt)} · ${scopeSummary(googleIntegration.scopes)}`}
@@ -334,7 +334,7 @@ export function IntegrationsSettings({
         </div>
 
         <div style={actionColStyle}>
-          {googleIntegration ? (
+          {googleIntegration === "unavailable" ? null : googleIntegration ? (
             <>
               <span style={connectedBadgeStyle}>Connected</span>
               <button
@@ -372,7 +372,12 @@ export function IntegrationsSettings({
         >
           <div style={labelColStyle}>
             <span style={nameStyle}>Oura</span>
-            {ouraIntegration ? (
+            {ouraIntegration === "unavailable" ? (
+              <span role="status" style={{ ...descStyle, color: "var(--color-danger)" }}>
+                Couldn&apos;t read this connection. Reload to try again. Reconnecting won&apos;t
+                help.
+              </span>
+            ) : ouraIntegration ? (
               <>
                 <span style={descStyle}>
                   {`Connected ${formatConnectedDate(ouraIntegration.connectedAt)} · Sleep, readiness, HRV`}
@@ -388,7 +393,7 @@ export function IntegrationsSettings({
           </div>
 
           <div style={actionColStyle}>
-            {ouraIntegration ? (
+            {ouraIntegration === "unavailable" ? null : ouraIntegration ? (
               <>
                 <span style={connectedBadgeStyle}>Connected</span>
                 <SyncNowButton endpoint="/api/sync/oura" onDone={setOuraSync} />
@@ -429,7 +434,11 @@ export function IntegrationsSettings({
       >
         <div style={labelColStyle}>
           <span style={nameStyle}>Google Health</span>
-          {googleHealthIntegration ? (
+          {googleHealthIntegration === "unavailable" ? (
+            <span role="status" style={{ ...descStyle, color: "var(--color-danger)" }}>
+              Couldn&apos;t read this connection. Reload to try again. Reconnecting won&apos;t help.
+            </span>
+          ) : googleHealthIntegration ? (
             <>
               <span style={descStyle}>
                 {`Connected ${formatConnectedDate(googleHealthIntegration.connectedAt)} · Workouts, weight, heart rate`}
@@ -445,7 +454,7 @@ export function IntegrationsSettings({
         </div>
 
         <div style={actionColStyle}>
-          {googleHealthIntegration ? (
+          {googleHealthIntegration === "unavailable" ? null : googleHealthIntegration ? (
             <>
               <span style={connectedBadgeStyle}>Connected</span>
               <SyncNowButton endpoint="/api/sync/google-health" onDone={setGoogleHealthSync} />

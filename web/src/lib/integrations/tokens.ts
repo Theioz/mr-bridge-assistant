@@ -32,6 +32,9 @@ export async function storeIntegration(
       user_id: userId,
       provider,
       refresh_token_encrypted: encrypted,
+      // A token from the previous authorization must not outlive it.
+      access_token: null,
+      access_token_expires_at: null,
       scopes: opts.scopes,
       updated_at: new Date().toISOString(),
     },
@@ -61,13 +64,45 @@ export async function loadIntegration(
   });
   if (decErr) throw new Error(`Token decryption failed: ${decErr.message}`);
 
+  // Stored encrypted by persistExchange. An unreadable one is no loss: the caller exchanges again.
+  let accessToken: string | null = null;
+  if (data.access_token) {
+    const res = await db.rpc("decrypt_integration_token", { encrypted: data.access_token, key });
+    if (res.error) console.warn(`[tokens] stored ${provider} access token unreadable, ignored`);
+    else accessToken = res.data;
+  }
+
   return {
     refreshToken: decrypted as string,
     scopes: data.scopes ?? [],
     connectedAt: data.connected_at,
-    accessToken: data.access_token,
+    accessToken,
     accessTokenExpiresAt: data.access_token_expires_at,
   };
+}
+
+/** What a page may know about a connection. Never the tokens: this is sent to the browser. */
+export interface IntegrationSummary {
+  connectedAt: string;
+  scopes: string[];
+}
+
+/**
+ * The connection as Settings shows it: a summary, null when not connected, or "unavailable" when
+ * it exists or might but cannot be read. Offering to connect would be wrong in that last case.
+ */
+export async function integrationSummary(
+  db: SupabaseClient,
+  userId: string,
+  provider: string,
+): Promise<IntegrationSummary | null | "unavailable"> {
+  try {
+    const found = await loadIntegration(db, userId, provider);
+    return found && { connectedAt: found.connectedAt, scopes: found.scopes };
+  } catch (e) {
+    console.error(`[integrations] ${provider} could not be read:`, (e as Error).message);
+    return "unavailable";
+  }
 }
 
 export async function deleteIntegration(
@@ -111,4 +146,50 @@ export async function persistRotatedToken(
     .eq("user_id", userId)
     .eq("provider", provider);
   if (error) throw new Error(`Failed to persist rotated token: ${error.message}`);
+}
+
+const PERSIST_RETRY_MS = [0, 500, 2000];
+
+/**
+ * Save both halves of a token exchange in one write. Retried, because the refresh token that was
+ * presented is already spent: if the new one is lost, only reconnecting by hand recovers it.
+ *
+ * The access token is encrypted like the refresh token; the text column holds the ciphertext in
+ * the `\x…` form PostgREST uses for bytea.
+ */
+export async function persistExchange(
+  db: SupabaseClient,
+  userId: string,
+  provider: string,
+  tokens: { refreshToken: string; accessToken: string; expiresAt: string | null },
+): Promise<void> {
+  const key = requireEncryptionKey();
+  const encrypt = async (token: string) => {
+    const { data, error } = await db.rpc("encrypt_integration_token", { token, key });
+    if (error) throw new Error(`Token rotation encrypt failed: ${error.message}`);
+    return data;
+  };
+
+  let failure: unknown;
+  for (const delay of PERSIST_RETRY_MS) {
+    if (delay) await new Promise((r) => setTimeout(r, delay));
+    try {
+      const { error } = await db
+        .from("user_integrations")
+        .update({
+          refresh_token_encrypted: await encrypt(tokens.refreshToken),
+          access_token: await encrypt(tokens.accessToken),
+          access_token_expires_at: tokens.expiresAt,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("user_id", userId)
+        .eq("provider", provider);
+      if (!error) return;
+      failure = new Error(`Failed to persist rotated token: ${error.message}`);
+    } catch (e) {
+      failure = e;
+    }
+    console.error(`[tokens] ${provider} token save failed:`, (failure as Error).message);
+  }
+  throw failure;
 }

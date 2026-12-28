@@ -90,7 +90,7 @@ Add a token to `globals.css` (both palettes) rather than adding to the allowlist
 - **Mobile:** bottom nav with four primary destinations (Dashboard, Habits, Tasks, Meals) and a
   "More" sheet for the rest.
 - **Dashboard order:** greeting and weather, today's food, today's workout, habits,
-  recovery/health, schedule, tasks, watchlist/sports.
+  recovery/health, schedule, tasks.
 - Same content on both widths, laid out for one column — not a stripped-down mobile view.
 - **Information density:** high. Tables and stat rows over prose cards; cards only when grouping
   needs them.

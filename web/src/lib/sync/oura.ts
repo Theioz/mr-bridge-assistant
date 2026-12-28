@@ -1,12 +1,13 @@
 import type { SupabaseClient } from "@/lib/supabase/types";
 import { logSync } from "./log";
 import { todayString, daysAgoString } from "@/lib/timezone";
-import { loadIntegration, persistRotatedToken } from "@/lib/integrations/tokens";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { ouraAccessToken } from "./oura-token";
 import { autoCompleteStepsHabit } from "./steps-habit";
 
 const OURA_BASE = "https://api.ouraring.com/v2/usercollection";
 export const OURA_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize";
-export const OURA_TOKEN_URL = "https://api.ouraring.com/oauth/token";
+export { OURA_TOKEN_URL } from "./oura-token";
 
 // Scopes requested per connection. `daily` is the load-bearing one — it carries /sleep,
 // /daily_readiness, /daily_sleep, /daily_activity and /vo2_max, every endpoint this sync
@@ -23,54 +24,6 @@ export function ouraScopes(): string[] {
   const raw = process.env.OURA_SCOPES?.trim();
   if (!raw) return DEFAULT_OURA_SCOPES;
   return raw.split(/[\s,]+/).filter(Boolean);
-}
-
-/**
- * Exchanges the stored refresh token for a short-lived access token.
- *
- * Oura rotates the refresh token on each exchange, so a returned one MUST be persisted or the
- * next unattended run authenticates with a spent credential. A failure to persist therefore
- * throws rather than being swallowed: the rotation has already happened server-side, and
- * reporting success here would leave the next cron run to fail with a misleading error.
- */
-async function accessTokenFor(
-  db: SupabaseClient,
-  userId: string,
-  refreshToken: string,
-): Promise<string> {
-  const clientId = process.env.OURA_CLIENT_ID;
-  const clientSecret = process.env.OURA_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    throw new Error("OURA_CLIENT_ID and OURA_CLIENT_SECRET must be set");
-  }
-
-  const res = await fetch(OURA_TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
-      client_id: clientId,
-      client_secret: clientSecret,
-    }),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    if (res.status === 400 || res.status === 401) {
-      throw new Error(`Oura refresh token rejected (${res.status}) — reconnect Oura in Settings`);
-    }
-    throw new Error(`Oura token refresh failed ${res.status}: ${await res.text()}`);
-  }
-
-  const tokens = (await res.json()) as { access_token?: string; refresh_token?: string };
-  if (!tokens.access_token) throw new Error("Oura token refresh returned no access_token");
-
-  if (tokens.refresh_token && tokens.refresh_token !== refreshToken) {
-    await persistRotatedToken(db, userId, "oura", tokens.refresh_token);
-  }
-
-  return tokens.access_token;
 }
 
 // ---------------------------------------------------------------------------
@@ -92,6 +45,8 @@ function fmtTime(iso: string | null | undefined): string | null {
   return iso.slice(11, 19);
 }
 
+class OuraUnauthorizedError extends Error {}
+
 async function ouraGet(
   endpoint: string,
   start: string,
@@ -100,7 +55,7 @@ async function ouraGet(
   required = true,
 ): Promise<Record<string, unknown> | null> {
   const url = `${OURA_BASE}/${endpoint}?start_date=${start}&end_date=${end}`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
@@ -120,7 +75,7 @@ async function ouraGet(
     // 401 and 403 mean different repairs — a dead authorisation versus a scope that was never
     // granted — and saying which saves re-deriving it from a bare status code.
     if (res.status === 401) {
-      throw new Error(
+      throw new OuraUnauthorizedError(
         `Oura ${endpoint} returned 401 — the Oura authorisation is no longer valid; reconnect in Settings`,
       );
     }
@@ -153,12 +108,6 @@ export async function syncOura(
   userId: string,
   days = DEFAULT_OURA_SYNC_DAYS,
 ): Promise<OuraSyncResult> {
-  const integration = await loadIntegration(db, userId, "oura");
-  if (!integration?.refreshToken) {
-    throw new Error("Oura not connected — connect Oura in Settings");
-  }
-  const token = await accessTokenFor(db, userId, integration.refreshToken);
-
   const startStr = daysAgoString(days);
   const endStr = todayString();
   // Fetch from the day BEFORE the window, then write only dates inside it. /sleep and
@@ -170,6 +119,19 @@ export async function syncOura(
   // each run blanked exactly its own start date.
   const fetchStart = daysAgoString(days + 1);
 
+  const fetchAll = (token: string) =>
+    Promise.all([
+      ouraGet("sleep", fetchStart, endStr, token),
+      ouraGet("daily_readiness", fetchStart, endStr, token),
+      ouraGet("daily_sleep", fetchStart, endStr, token),
+      ouraGet("daily_activity", fetchStart, endStr, token),
+      ouraGet("daily_spo2", fetchStart, endStr, token, false),
+      ouraGet("daily_stress", fetchStart, endStr, token, false),
+      ouraGet("daily_resilience", fetchStart, endStr, token, false),
+      ouraGet("vo2_max", fetchStart, endStr, token, false),
+    ]);
+  const access = await ouraAccessToken(db, userId);
+
   const [
     sleepData,
     readinessData,
@@ -179,16 +141,12 @@ export async function syncOura(
     stressData,
     resilienceData,
     vo2Data,
-  ] = await Promise.all([
-    ouraGet("sleep", fetchStart, endStr, token),
-    ouraGet("daily_readiness", fetchStart, endStr, token),
-    ouraGet("daily_sleep", fetchStart, endStr, token),
-    ouraGet("daily_activity", fetchStart, endStr, token),
-    ouraGet("daily_spo2", fetchStart, endStr, token, false),
-    ouraGet("daily_stress", fetchStart, endStr, token, false),
-    ouraGet("daily_resilience", fetchStart, endStr, token, false),
-    ouraGet("vo2_max", fetchStart, endStr, token, false),
-  ]);
+  ] = await fetchAll(access.token).catch(async (e) => {
+    // A stored token can be withdrawn before its expiry. Exchange once and try again; a token
+    // that was only just issued being refused is a real failure.
+    if (!(access.reused && e instanceof OuraUnauthorizedError)) throw e;
+    return fetchAll((await ouraAccessToken(db, userId, access.token)).token);
+  });
 
   type SleepDetail = Partial<
     Record<"bedtime" | "bedtime_end", string | null> &

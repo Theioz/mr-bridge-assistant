@@ -14,7 +14,7 @@ Mr. Bridge is a **single-user, self-hosted** app: one owner, one Supabase instan
 | Conversation | MCP server (`web/mcp/`) → Claude Code | Runs on the owner's Claude subscription, with no API key. There is no in-app chat; it was deleted in the self-hosting migration |
 | Auth | Supabase Auth | JWT; SSR cookie-based via `@supabase/ssr` |
 | Hosting / Cron | Docker on a home server | Scheduled work runs from the **host's crontab**, plus one GitHub Actions schedule; the app schedules nothing itself. See [OPERATIONS.md](OPERATIONS.md#schedule) |
-| External APIs | Google Calendar, Google Health, Oura, USDA FoodData Central, Anthropic (optional), Polygon.io, ESPN, Open-Meteo, TMDB, IGDB, Open Library, Google Books, Plex, ntfy.sh | All server-side; credentials never reach the browser. The web app's Google grant is Calendar-only — it has no Gmail scope (#693). |
+| External APIs | Google Calendar, Google Health, Oura, USDA FoodData Central, Anthropic (optional), Open-Meteo, TMDB, IGDB, Open Library, Google Books, Plex, ntfy.sh | All server-side; credentials never reach the browser. The web app's Google grant is Calendar-only — it has no Gmail scope (#693). |
 
 ---
 
@@ -108,7 +108,7 @@ the model clients are `llm-provider.ts` and `llm-anthropic.ts`).
 
 ## The MCP server
 
-`web/mcp/server.ts` exposes **51 tools** to Claude Code / Claude Desktop, over the existing
+`web/mcp/server.ts` exposes **49 tools** to Claude Code / Claude Desktop, over the existing
 Claude subscription. `.mcp.json` launches it through `web/mcp/run.sh`, which reads its secrets
 from `~/.mrb-secrets/env` (outside the repo tree). It is a thin **adapter**, not a rewrite:
 `web/src/lib/tools/*` defines each tool as an AI SDK `tool()` with a plain JSON Schema and an
@@ -242,8 +242,6 @@ Every table in `public` has Row Level Security switched on (see [RLS Pattern](#r
 
 | Table | Purpose |
 |-------|---------|
-| `stocks_cache` | Stock quote + sparkline data from Polygon.io; refreshed by the daily cron and on demand when the dashboard renders stale data |
-| `sports_cache` | Sports scores/schedules from ESPN (TheSportsDB removed in #368); refreshed by the daily cron and on demand |
 | `web_vitals` | Real-user page-load metrics per route (#445), written via `POST /api/vitals` |
 
 ---
@@ -307,7 +305,9 @@ OAuth refresh tokens are long-lived credentials. They are stored encrypted at re
 
 **SQL-layer helpers:** Two `SECURITY DEFINER` functions, `encrypt_integration_token(token, key)` and `decrypt_integration_token(encrypted, key)`, wrap the pgcrypto calls (`20260420000001_add_user_integrations.sql`). The key is **not** stored in the database: the server reads `ENCRYPTION_KEY` from its env and passes it as an RPC argument on each call (`web/src/lib/integrations/tokens.ts`). `anon` cannot execute either function (`20260928180000_lock_down_anon_access.sql`); `authenticated` and the service role can.
 
-**Access tokens** (short-lived) are not stored. The `access_token` / `access_token_expires_at` columns exist and are selected, but nothing writes them: `storeIntegration` writes only the encrypted refresh token, and each request exchanges it for an access token held in memory.
+**Access tokens** (short-lived) are stored for Oura only, encrypted with the same helpers, in `access_token` with `access_token_expires_at`. Oura's refresh token works once, so `web/src/lib/sync/oura-token.ts` reuses the access token until it is close to expiring and lets one exchange run at a time. For Google, each request exchanges the refresh token and holds the access token in memory.
+
+**The browser never receives a token.** Settings gets `integrationSummary()`: the connection date and scopes.
 
 **RLS** ensures each `user_integrations` row is owned by exactly one user. OAuth callbacks write the row with the service client.
 

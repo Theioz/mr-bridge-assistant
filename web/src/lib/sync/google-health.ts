@@ -2,6 +2,7 @@ import type { Insert, SupabaseClient } from "@/lib/supabase/types";
 import { logSync } from "./log";
 import { filterNewWorkouts, type StoredWorkout } from "./workout-dedupe";
 import { todayString, daysAgoString, addDays } from "@/lib/timezone";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { loadIntegration } from "@/lib/integrations/tokens";
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -80,7 +81,7 @@ async function getAccessToken(db: SupabaseClient, userId: string): Promise<strin
     throw new Error("Google Health not connected — authorize via Settings");
   }
 
-  const res = await fetch(GOOGLE_TOKEN_URL, {
+  const res = await fetchWithTimeout(GOOGLE_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -117,7 +118,7 @@ async function listDataPoints(
     if (filter) params.set("filter", filter);
     if (pageToken) params.set("pageToken", pageToken);
 
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `${HEALTH_API_BASE}/users/me/dataTypes/${dataType}/dataPoints?${params}`,
       { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" },
     );
