@@ -25,6 +25,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "../src/lib/supabase/types";
 import type { ToolSet } from "ai";
 
 import { buildChatTools } from "../src/lib/tools/build";
@@ -43,7 +44,7 @@ if (!SUPABASE_URL || !SERVICE_KEY || !OWNER_USER_ID) {
 
 // Service-role client: the tools scope by explicit user_id filters rather than RLS
 // (same contract as the old chat route — see lib/tools/_context.ts).
-const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
+const supabase = createClient<Database>(SUPABASE_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

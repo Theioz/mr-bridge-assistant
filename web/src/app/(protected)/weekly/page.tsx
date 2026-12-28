@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { Suspense } from "react";
+import { profileMap } from "@/lib/profile-map";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { todayString, getLast7Days, startOfDayRFC3339, addDays } from "@/lib/timezone";
@@ -144,10 +145,7 @@ async function ScorecardRow({ today }: { today: string }) {
     supabase.from("meal_plans").select("date,is_cheat").gte("date", start).lte("date", today),
   ]);
 
-  const profile: Record<string, string> = {};
-  for (const row of (profileRes.data ?? []) as { key: string; value: string }[]) {
-    profile[row.key] = row.value;
-  }
+  const profile = profileMap(profileRes.data);
 
   const card = computeScorecard({
     today,

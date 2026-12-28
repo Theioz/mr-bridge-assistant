@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Update } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolveRecipeMacros } from "@/lib/nutrition/recipe-macros";
@@ -43,7 +44,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const patch: Record<string, unknown> = {};
+  const patch: Update<"recipes"> = {};
   let touchedIngredients = false;
 
   if ("name" in body) {

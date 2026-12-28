@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 
 /**
  * Steps → "10,000 Steps" habit, completed by the Oura sync rather than by hand.

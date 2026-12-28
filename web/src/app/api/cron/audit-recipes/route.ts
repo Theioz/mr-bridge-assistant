@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: `recipe fetch failed: ${error.message}` }, { status: 502 });
   }
 
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = (data ?? []) as Row[];
 
   // The pin check costs one FDC lookup per distinct id (~74 today, cached a day by getFood). It is
   // wrapped because it is the only part of this audit that depends on a third party: if FDC is

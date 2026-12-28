@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import type { Database } from "@/lib/supabase/types";
 import { supabaseServerUrl, SUPABASE_COOKIE_NAME } from "@/lib/supabase/urls";
 import { authUnavailable } from "@/lib/supabase/session-check";
 import { blockedOnShareHost } from "@/lib/share-host";
@@ -96,7 +97,7 @@ export async function proxy(request: NextRequest) {
 
   let supabaseResponse = NextResponse.next({ request: { headers: requestHeadersWithNonce } });
 
-  const supabase = createServerClient(
+  const supabase = createServerClient<Database>(
     // Middleware runs on the SERVER — same routing constraint as every other
     // server-side client. The CSP below still uses the PUBLIC origin, because that
     // is what the browser connects to.

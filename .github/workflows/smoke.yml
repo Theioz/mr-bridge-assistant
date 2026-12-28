@@ -69,6 +69,18 @@ jobs:
         run: npm run smoke:up
 
       # Playwright builds and serves the app itself (smoke/serve.sh).
+      # A migration that changes the schema must arrive with regenerated types, or the compiler
+      # checks queries against the old schema. On failure, the right file is in the artifact.
+      - name: Generated database types match the migrations
+        id: types
+        run: npm run types && git diff --exit-code --stat -- src/lib/supabase/database.types.ts
+
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.types.outcome == 'failure'
+        with:
+          name: database-types
+          path: web/src/lib/supabase/database.types.ts
+
       - name: Browser tests
         run: npm run smoke
 

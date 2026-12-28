@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { UntypedClient } from "@/lib/supabase/types";
 import JSZip from "jszip";
 import { createClient } from "@/lib/supabase/server";
 import { EXPORT_TABLES, rangeToSinceIso } from "@/lib/export/tables";
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
   const { format, range } = parsed.data;
 
   const supabase = await createClient();
+  // EXPORT_TABLES checks its table and column names against the schema.
+  const db: UntypedClient = supabase;
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -40,7 +43,7 @@ export async function POST(req: Request) {
   const tableResults = await Promise.all(
     EXPORT_TABLES.map(async (t) => {
       try {
-        let query = supabase.from(t.name).select(t.columns.join(","));
+        let query = db.from(t.name).select(t.columns.join(","));
         if (!t.scopedByRls) {
           query = query.eq("user_id", user.id);
         }

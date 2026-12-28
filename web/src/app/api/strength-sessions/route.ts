@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import type { Update } from "@/lib/supabase/types";
 import { todayString } from "@/lib/timezone";
 import { upsertExercisePRs } from "@/lib/fitness/compute-prs";
 import { markPlanCompleted } from "@/lib/fitness/mark-plan-completed";
@@ -185,7 +186,7 @@ export async function PATCH(req: Request) {
     return Response.json({ error: "Could not resolve session" }, { status: 500 });
   }
 
-  const updates: Record<string, unknown> = {
+  const updates: Update<"strength_sessions"> = {
     completed_at: body.completed_at ?? new Date().toISOString(),
   };
   if (body.perceived_effort !== undefined) updates.perceived_effort = body.perceived_effort;

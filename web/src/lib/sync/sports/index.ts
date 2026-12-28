@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import type { SportsCacheData, SportsProvider } from "./provider";
 import { ESPN } from "./espn";
 

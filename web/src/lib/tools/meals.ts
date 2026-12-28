@@ -34,12 +34,10 @@ export function buildMealsTools({ supabase, userId }: ToolContext) {
         },
       }),
       execute: async ({ query }) => {
-        let req = supabase
-          .from("recipes")
-          .select(
-            "id, name, cuisine, ingredients, instructions, tags, calories, protein_g, carbs_g, " +
-              "fat_g, fiber_g, typical_portions, macros_confidence, macros_computed_at",
-          );
+        let req = supabase.from("recipes").select(
+          `id, name, cuisine, ingredients, instructions, tags, calories, protein_g, carbs_g,
+      fat_g, fiber_g, typical_portions, macros_confidence, macros_computed_at`,
+        );
         if (userId) req = req.eq("user_id", userId);
         if (query) {
           req = req.or(`name.ilike.%${query}%,ingredients.ilike.%${query}%`);
@@ -165,9 +163,9 @@ export function buildMealsTools({ supabase, userId }: ToolContext) {
         const { data, error } = await supabase
           .from("meal_plans")
           .select(
-            "id, date, meal_type, portions, status, name, notes, is_cheat, " +
-              "recipes(id, name, calories, protein_g, carbs_g, fat_g, typical_portions), " +
-              "cooks(id, name, portions, portions_remaining, calories, protein_g, carbs_g, fat_g)",
+            `id, date, meal_type, portions, status, name, notes, is_cheat,
+      recipes(id, name, calories, protein_g, carbs_g, fat_g, typical_portions),
+      cooks(id, name, portions, portions_remaining, calories, protein_g, carbs_g, fat_g)`,
           )
           .eq("user_id", userId)
           .gte("date", start)

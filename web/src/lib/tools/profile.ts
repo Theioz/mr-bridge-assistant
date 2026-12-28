@@ -61,7 +61,7 @@ export function buildProfileTools({ supabase, userId }: ToolContext) {
         const rows = updates.map(({ key, value }) => ({
           key,
           value,
-          ...(userId ? { user_id: userId } : {}),
+          user_id: userId,
         }));
         const { data, error: upsertError } = await supabase
           .from("profile")

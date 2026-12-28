@@ -18,6 +18,7 @@
  * structured path takes over the next time a recipe is edited or explicitly re-resolved.
  */
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "../src/lib/supabase/types";
 import { ingredientRowsFrom, stepRowsFrom } from "../src/lib/nutrition/recipe-backfill.ts";
 
 async function main() {
@@ -25,7 +26,7 @@ async function main() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required");
-  const db = createClient(url, key);
+  const db = createClient<Database>(url, key);
 
   const { data, error } = await db
     .from("recipes")

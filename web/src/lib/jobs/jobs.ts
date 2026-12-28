@@ -8,6 +8,7 @@
  * the next morning's inbox: collect sends every row whose `feedback_sent_at` is null, so saving
  * feedback clears it.
  */
+import type { Insert, Update } from "@/lib/supabase/types";
 
 export const FEEDBACK = ["want", "not_for_me", "wrong_reason"] as const;
 export type Feedback = (typeof FEEDBACK)[number];
@@ -192,23 +193,26 @@ export function trackerPatch(
   body: unknown,
   existing: Pick<JobRow, "date_applied" | "date_rejected">,
   today: string,
-): Record<string, unknown> {
+): Update<"jobs"> {
   const b = asObject(body);
-  const out: Record<string, unknown> = {};
+  const out: Update<"jobs"> = {};
   if ("status" in b) {
     if (b.status !== null && !STATUSES.includes(b.status as Status))
       throw new Error(`status must be one of ${STATUSES.join(", ")} or null`);
-    out.status = b.status;
+    out.status = b.status as Status | null;
   }
   if ("fit" in b) {
     if (b.fit !== null && !FITS.includes(b.fit as Fit))
       throw new Error("fit must be high, medium or low");
-    out.fit = b.fit;
+    out.fit = b.fit as Fit | null;
   }
   for (const k of TRACKER_TEXT) {
     if (k in b) {
-      out[k] = optText(b[k], k);
-      if ((k === "company" || k === "title") && !out[k]) throw new Error(`${k} cannot be blank`);
+      const text = optText(b[k], k);
+      if (k === "company" || k === "title") {
+        if (!text) throw new Error(`${k} cannot be blank`);
+        out[k] = text;
+      } else out[k] = text;
     }
   }
   if ("url" in b) out.url = optUrl(b.url);
@@ -225,7 +229,7 @@ export function trackerPatch(
 }
 
 /** A role added by hand on the page. Company and title are required; status defaults to to_apply. */
-export function newJob(body: unknown, today: string): Record<string, unknown> {
+export function newJob(body: unknown, today: string): Omit<Insert<"jobs">, "user_id"> {
   const b = asObject(body);
   const status = (b.status ?? "to_apply") as Status;
   const row = trackerPatch(
@@ -233,7 +237,8 @@ export function newJob(body: unknown, today: string): Record<string, unknown> {
     { date_applied: null, date_rejected: null },
     today,
   );
-  return { ...row, source: "manual" };
+  // trackerPatch has just rejected a blank company or title.
+  return { ...row, company: row.company!, title: row.title!, source: "manual" };
 }
 
 // ─────────────────────────────────────────────────────────────── filters + dates

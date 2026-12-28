@@ -1,5 +1,5 @@
 import { google } from "googleapis";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { getGoogleAuthClient } from "@/lib/google-auth";
 import { ok, err, type OkResult, type ErrResult } from "@/lib/tools/_contract";
 

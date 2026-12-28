@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { perPortion, storedMacrosFor } from "./recipe-portions";
 import type { RecipeMacroTotals } from "./recipe-portions";
 import { estimateFromStructured, estimateFromText } from "./estimate";

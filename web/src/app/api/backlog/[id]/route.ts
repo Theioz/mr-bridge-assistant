@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Update } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 
 type Params = Promise<{ id: string }>;
@@ -54,11 +55,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Params }) {
     "metadata",
     // Dismissing a Plex rate prompt (#691). Saving a rating clears it via a DB trigger.
     "rate_prompt_at",
-  ];
-  const patch: Record<string, unknown> = {};
-  for (const key of allowed) {
-    if (key in body) patch[key] = body[key];
-  }
+  ] as const satisfies (keyof Update<"backlog_items">)[];
+  const patch: Update<"backlog_items"> = Object.fromEntries(
+    allowed.filter((key) => key in body).map((key) => [key, body[key]]),
+  );
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "No updatable fields provided" }, { status: 400 });

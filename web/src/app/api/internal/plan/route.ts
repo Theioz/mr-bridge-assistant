@@ -1,18 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { WorkoutExercise } from "@/lib/types";
 import { createServiceClient } from "@/lib/supabase/service";
 import { validateWeights } from "@/lib/fitness/equipment-validation";
 import { todayString, comingMonday, addDays } from "@/lib/timezone";
 import { getStayDays } from "@/lib/travel/current-stay";
-
-interface WorkoutExercise {
-  exercise: string;
-  sets: number;
-  reps: string;
-  weight_lbs?: number;
-  weight_notation?: string;
-  description?: string;
-  tips?: string[];
-}
 
 interface WorkoutDay {
   date: string;
@@ -151,7 +142,7 @@ export async function GET(request: NextRequest) {
   const get = <T>(r: PromiseSettledResult<{ data: T[] | null }>): T[] =>
     r.status === "fulfilled" ? (r.value.data ?? []) : [];
 
-  const profile = get<{ key: string; value: string }>(profileR);
+  const profile = get<{ key: string; value: string | null }>(profileR);
   const sessions = get<Record<string, unknown>>(sessionsR);
   const recovery = get<Record<string, unknown>>(recoveryR);
   const mealLog = get<Record<string, unknown>>(mealLogR);

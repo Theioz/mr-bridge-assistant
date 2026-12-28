@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 
 export type MetricCategory =
   "sleep" | "hrv" | "steps" | "active_calories" | "readiness" | "body_composition";

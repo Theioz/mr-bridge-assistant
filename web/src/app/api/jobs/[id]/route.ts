@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Update } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 import { todayString } from "@/lib/timezone";
 import { feedbackUpdate, JOB_COLUMNS, trackerPatch } from "@/lib/jobs/jobs";
@@ -38,7 +39,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   if (!existing) return NextResponse.json({ error: "Job not found" }, { status: 404 });
 
-  let update: Record<string, unknown> = {};
+  let update: Update<"jobs"> = {};
   try {
     const { feedback, note, ...rest } = body;
     if ("feedback" in body)

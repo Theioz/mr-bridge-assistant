@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/supabase/types";
 import { freshUrl } from "../nutrition/grocery-list.ts";
 import { gramsPerUnitFor } from "../nutrition/inventory-draw.ts";
 import {
@@ -286,7 +286,7 @@ export async function pinGroceryProduct(
   // One pin per food: drop a different product already pinned to either identity first, so
   // re-pinning replaces rather than tripping a unique index. A pin can carry BOTH an fdc_id and
   // a label, and each has its own unique index.
-  const identities: [string, unknown][] = [];
+  const identities: ["fdc_id" | "packaged_food_id", string | number][] = [];
   if (input.fdc_id != null) identities.push(["fdc_id", input.fdc_id]);
   if (packagedFoodId) identities.push(["packaged_food_id", packagedFoodId]);
   const replaced: unknown[] = [];

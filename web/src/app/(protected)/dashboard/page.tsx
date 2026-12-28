@@ -300,7 +300,7 @@ export default async function DashboardPage() {
   })[];
   const macroTotals = sumMacroTotals(todayMealLog);
   const nextMeal = pickNextPlannedMeal(
-    (todayPlansRes.data ?? []) as unknown as KitchenPlannedMeal[],
+    (todayPlansRes.data ?? []) as KitchenPlannedMeal[],
     todayMealLog.map((m) => m.meal_type),
   );
   const food = { nextMeal, goals: macroGoals, totals: macroTotals };
