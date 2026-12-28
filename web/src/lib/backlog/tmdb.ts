@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "../fetch-timeout.ts";
 import type { MetadataSearchResult } from "@/lib/types";
 
 const BASE = "https://api.themoviedb.org/3";
@@ -89,7 +90,7 @@ export interface TvDetail {
 export async function fetchTvDetail(id: number): Promise<TvDetail | null> {
   try {
     const url = `${BASE}/tv/${id}?api_key=${apiKey()}`;
-    const res = await fetch(url, { next: { revalidate: 3600 } });
+    const res = await fetchWithTimeout(url, { next: { revalidate: 3600 } });
     if (!res.ok) return null;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const d: any = await res.json();
@@ -109,7 +110,7 @@ export async function searchTmdb(
 ): Promise<MetadataSearchResult[]> {
   const endpoint = type === "movie" ? "search/movie" : "search/tv";
   const url = `${BASE}/${endpoint}?api_key=${apiKey()}&query=${encodeURIComponent(query)}&page=1`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetchWithTimeout(url, { next: { revalidate: 0 } });
   if (!res.ok) throw new Error(`TMDB ${res.status}: ${await res.text()}`);
   const data = await res.json();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -143,7 +144,7 @@ export interface ImdbMatch {
  */
 export async function findByImdbId(imdbId: string): Promise<ImdbMatch | null> {
   const url = `${BASE}/find/${encodeURIComponent(imdbId)}?api_key=${apiKey()}&external_source=imdb_id`;
-  const res = await fetch(url, { next: { revalidate: 3600 } });
+  const res = await fetchWithTimeout(url, { next: { revalidate: 3600 } });
   if (!res.ok) throw new Error(`TMDB ${res.status}: ${await res.text()}`);
   const data = await res.json();
 
@@ -203,7 +204,7 @@ export async function fetchTmdbById(
   const path = type === "movie" ? "movie" : "tv";
   const append = type === "movie" ? "&append_to_response=credits" : "";
   const url = `${BASE}/${path}/${encodeURIComponent(id)}?api_key=${apiKey()}${append}`;
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetchWithTimeout(url, { cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`TMDB ${res.status}: ${await res.text()}`);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

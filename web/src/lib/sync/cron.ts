@@ -1,9 +1,7 @@
 import type { SupabaseClient } from "@/lib/supabase/types";
 import type { syncOura } from "./oura";
 import type { syncGoogleHealth } from "./google-health";
-import type { syncStocks } from "./stocks";
 import type { syncPlex } from "./plex";
-import type { syncSports, SportsFavorite } from "./sports";
 import type { lastSyncAgeSecs } from "./log";
 import type { listConnectedUsers } from "../integrations/tokens";
 
@@ -23,8 +21,6 @@ export interface CronSyncDeps {
   syncOura: typeof syncOura;
   syncGoogleHealth: typeof syncGoogleHealth;
   syncPlex: typeof syncPlex;
-  syncStocks: typeof syncStocks;
-  syncSports: typeof syncSports;
 }
 
 /** Vercel-style cron auth: `Authorization: Bearer $CRON_SECRET`. No secret → nobody. */
@@ -60,112 +56,65 @@ export async function runCronSync(
     .lt("sent_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
   if (purgeError) console.error("[cron] notification purge failed:", purgeError.message);
 
-  // Run both health syncs in parallel, skipping any synced within the last 30 minutes.
   // Fitbit and Google Fit were folded into Google Health — see #607.
-  const [ouraAge, googleHealthAge, plexAge] = await Promise.all([
-    deps.lastSyncAgeSecs(db, "oura"),
-    deps.lastSyncAgeSecs(db, "google_health"),
-    deps.lastSyncAgeSecs(db, "plex"),
-  ]);
-
-  if (force || ouraAge === null || ouraAge >= SKIP_WINDOW_SECS) {
-    const userIds = await deps.listConnectedUsers(db, "oura");
-    const settled = await Promise.allSettled(
-      userIds.map((uid) => (days === null ? deps.syncOura(db, uid) : deps.syncOura(db, uid, days))),
-    );
-    const errors = settled
-      .map((s, i) =>
-        s.status === "rejected" ? { userId: userIds[i], error: (s.reason as Error).message } : null,
-      )
-      .filter((e): e is { userId: string; error: string } => e !== null);
-    results.oura = {
-      usersSynced: settled.length - errors.length,
-      usersFailed: errors.length,
-      errors,
-    };
-  } else {
-    results.oura = { skipped: true, ageSecs: Math.round(ouraAge) };
-  }
-
-  if (force || googleHealthAge === null || googleHealthAge >= SKIP_WINDOW_SECS) {
-    const userIds = await deps.listConnectedUsers(db, "google_health");
-    const settled = await Promise.allSettled(
-      userIds.map((uid) =>
-        days === null ? deps.syncGoogleHealth(db, uid) : deps.syncGoogleHealth(db, uid, days),
-      ),
-    );
-    const errors = settled
-      .map((s, i) =>
-        s.status === "rejected" ? { userId: userIds[i], error: (s.reason as Error).message } : null,
-      )
-      .filter((e): e is { userId: string; error: string } => e !== null);
-    results.googleHealth = {
-      usersSynced: settled.length - errors.length,
-      usersFailed: errors.length,
-      errors,
-    };
-  } else {
-    results.googleHealth = { skipped: true, ageSecs: Math.round(googleHealthAge) };
-  }
+  results.oura = await syncConnected(db, deps, "oura", force, (uid) =>
+    days === null ? deps.syncOura(db, uid) : deps.syncOura(db, uid, days),
+  );
+  results.googleHealth = await syncConnected(db, deps, "google_health", force, (uid) =>
+    days === null ? deps.syncGoogleHealth(db, uid) : deps.syncGoogleHealth(db, uid, days),
+  );
 
   // Plex watch sync (#691) — owner only, since the Plex server is the owner's. Its own
   // try/catch: an unreachable Plex logs a failure and must not take the other sources
   // down with it. `days` does not apply: Plex syncs from a cursor, not a window.
   if (!process.env.PLEX_URL || !process.env.PLEX_TOKEN) {
     results.plex = { skipped: true, reason: "PLEX_URL / PLEX_TOKEN not set" };
-  } else if (force || plexAge === null || plexAge >= SKIP_WINDOW_SECS) {
+  } else {
     try {
-      results.plex = await deps.syncPlex(db, ownerUserId);
+      results.plex =
+        (await skipIfRecent(db, deps, "plex", force)) ?? (await deps.syncPlex(db, ownerUserId));
     } catch (e) {
       results.plex = { error: (e as Error).message };
     }
-  } else {
-    results.plex = { skipped: true, ageSecs: Math.round(plexAge) };
-  }
-
-  // Stocks sync — no skip window; EOD data doesn't change intraday
-  const { data: watchlistRow } = await db
-    .from("profile")
-    .select("value")
-    .eq("user_id", ownerUserId)
-    .eq("key", "stock_watchlist")
-    .single();
-
-  const stockTickers: string[] = watchlistRow?.value
-    ? (JSON.parse(watchlistRow.value) as string[])
-    : [];
-
-  if (stockTickers.length > 0) {
-    try {
-      results.stocks = await deps.syncStocks(db, ownerUserId, stockTickers);
-    } catch (e) {
-      results.stocks = { error: (e as Error).message };
-    }
-  } else {
-    results.stocks = { skipped: true, reason: "empty watchlist" };
-  }
-
-  // Sports sync — no skip window; daily refresh of schedules + standings
-  const { data: sportsRow } = await db
-    .from("profile")
-    .select("value")
-    .eq("user_id", ownerUserId)
-    .eq("key", "sports_favorites")
-    .single();
-
-  const sportsFavorites: SportsFavorite[] = sportsRow?.value
-    ? (JSON.parse(sportsRow.value) as SportsFavorite[])
-    : [];
-
-  if (sportsFavorites.length > 0) {
-    try {
-      results.sports = await deps.syncSports(db, ownerUserId, sportsFavorites);
-    } catch (e) {
-      results.sports = { error: (e as Error).message };
-    }
-  } else {
-    results.sports = { skipped: true, reason: "no favorites" };
   }
 
   return results;
+}
+
+/** The "skipped" result when a source synced within the window, else null. */
+async function skipIfRecent(
+  db: SupabaseClient,
+  deps: CronSyncDeps,
+  source: string,
+  force: boolean,
+) {
+  const age = force ? null : await deps.lastSyncAgeSecs(db, source);
+  return age !== null && age < SKIP_WINDOW_SECS
+    ? { skipped: true, ageSecs: Math.round(age) }
+    : null;
+}
+
+/**
+ * Sync one source for everyone connected to it. Never throws: whatever goes wrong, including
+ * listing the users, belongs to this source's result and must not cost the others theirs (#798).
+ */
+async function syncConnected(
+  db: SupabaseClient,
+  deps: CronSyncDeps,
+  source: string,
+  force: boolean,
+  sync: (userId: string) => Promise<unknown>,
+): Promise<unknown> {
+  try {
+    const skipped = await skipIfRecent(db, deps, source, force);
+    if (skipped) return skipped;
+    const userIds = await deps.listConnectedUsers(db, source);
+    const settled = await Promise.allSettled(userIds.map(sync));
+    const errors = settled.flatMap((s, i) =>
+      s.status === "rejected" ? [{ userId: userIds[i], error: (s.reason as Error).message }] : [],
+    );
+    return { usersSynced: settled.length - errors.length, usersFailed: errors.length, errors };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
 }

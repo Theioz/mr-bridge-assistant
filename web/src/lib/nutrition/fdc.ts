@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "../fetch-timeout.ts";
+
 /**
  * USDA FoodData Central client.
  *
@@ -281,7 +283,7 @@ export async function searchFoods(query: string, limit = 5): Promise<FdcCandidat
       dataType: "Foundation,SR Legacy",
     });
 
-  const res = await fetch(url, { next: { revalidate: 86400 } }); // food data is static; cache a day
+  const res = await fetchWithTimeout(url, { next: { revalidate: 86400 } }); // food data is static; cache a day
   if (!res.ok) throw new Error(`FDC search failed (${res.status})`);
   const json = (await res.json()) as {
     foods?: { fdcId: number; description: string; dataType: string }[];
@@ -370,7 +372,7 @@ function rankCandidates<T extends { description: string; dataType: string }>(
 /** Full record for one food: per-100g macros + its measured portion weights. */
 export async function getFood(fdcId: number): Promise<FdcFood> {
   const url = `${FDC_BASE}/food/${fdcId}?` + new URLSearchParams({ api_key: apiKey() });
-  const res = await fetch(url, { next: { revalidate: 86400 } });
+  const res = await fetchWithTimeout(url, { next: { revalidate: 86400 } });
   if (!res.ok) throw new Error(`FDC food ${fdcId} failed (${res.status})`);
 
   const json = (await res.json()) as {

@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { syncOura } from "@/lib/sync/oura";
 import { syncGoogleHealth } from "@/lib/sync/google-health";
-import { syncStocks } from "@/lib/sync/stocks";
 import { syncPlex } from "@/lib/sync/plex";
-import { syncSports } from "@/lib/sync/sports";
 import { lastSyncAgeSecs } from "@/lib/sync/log";
 import { listConnectedUsers } from "@/lib/integrations/tokens";
 import { isAuthorizedCron, parseCronParams, runCronSync } from "@/lib/sync/cron";
@@ -34,8 +32,6 @@ export async function GET(request: NextRequest) {
       syncOura,
       syncGoogleHealth,
       syncPlex,
-      syncStocks,
-      syncSports,
     },
   );
 
