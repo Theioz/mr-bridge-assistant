@@ -171,5 +171,6 @@ as an artifact, kept for 14 days.
 - **`migration failed: <file>`**: the message above it is Postgres's own. Migrations run as `postgres`,
   or as `supabase_admin` when the file's header gives that command.
 - **Tests land on `/login` for no reason**: look for errors in
-  `docker logs supabase_auth_mr-bridge-smoke`. The app treats any auth-server error as signed out.
+  `docker logs supabase_auth_mr-bridge-smoke`. An auth-server error on a page load shows a 503 retry page
+  instead; `/login` means the auth server said there is no session.
 - **`http://localhost:3000/login is already used`**: stop whatever is on port 3000.
