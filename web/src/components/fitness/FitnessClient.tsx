@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { WaistLog, type WaistReading } from "./waist-log";
 import type {
   FitnessLog,
   WorkoutSession,
@@ -50,6 +51,7 @@ type SessionWithSets = StrengthSession & { sets: StrengthSessionSet[] };
 type Tab = "overview" | "workouts" | "records";
 
 interface Props {
+  latestWaist: WaistReading | null;
   weeklyPlans: WorkoutPlan[];
   completedDates: string[];
   todaySession: SessionWithSets | null;
@@ -98,6 +100,7 @@ export function FitnessClient({
   cancelAction,
   recentSessions,
   fitnessData,
+  latestWaist,
   allWorkouts,
   recoveryAll,
   activeCalWindow,
@@ -201,6 +204,7 @@ export function FitnessClient({
               weightGoal={weightGoal}
               bodyFatGoal={bodyFatGoal}
             />
+            <WaistLog latest={latestWaist} />
           </section>
 
           {/* Activity — full-width */}

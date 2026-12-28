@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { InlineError } from "@/components/ui/inline-error";
+import { mutate } from "@/lib/mutate";
+import { ghostStyle } from "./meals-shared";
 import type { KitchenPlannedMeal } from "./KitchenPanel";
 import { PlannedMealDetail } from "./PlannedMealDetail";
 
@@ -139,7 +143,12 @@ export function WeekPlan({
                         </span>
                       </span>
                     </button>
-                    {expanded && <PlannedMealDetail meal={p} />}
+                    {expanded && (
+                      <>
+                        <PlannedMealDetail meal={p} />
+                        {!eaten && <RemoveFromPlan id={p.id} name={name} />}
+                      </>
+                    )}
                   </div>
                 );
               })
@@ -148,6 +157,57 @@ export function WeekPlan({
         );
       })}
     </section>
+  );
+}
+
+/** Two taps, because there is no undo. */
+function RemoveFromPlan({ id, name }: { id: string; name: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    const res = await mutate("/api/meal-plan", {
+      method: "DELETE",
+      body: { id },
+      failure: "Couldn't remove that meal",
+    });
+    setBusy(false);
+    if (!res.ok) return setError(res.error);
+    router.refresh();
+  }
+
+  const style = { ...ghostStyle, minHeight: 44 };
+  return (
+    <div
+      className="flex flex-wrap items-center"
+      style={{ gap: "var(--space-2)", margin: "var(--space-2) 0 var(--space-3)" }}
+    >
+      {confirming ? (
+        <>
+          <button
+            type="button"
+            onClick={remove}
+            disabled={busy}
+            aria-label={`Yes, remove ${name} from the plan`}
+            style={{ ...style, color: "var(--color-danger)" }}
+          >
+            {busy ? "Removing…" : "Yes, remove it"}
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} disabled={busy} style={style}>
+            Keep it
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={() => setConfirming(true)} style={style}>
+          Remove from plan
+        </button>
+      )}
+      <InlineError message={error} style={{ flexBasis: "100%" }} />
+    </div>
   );
 }
 

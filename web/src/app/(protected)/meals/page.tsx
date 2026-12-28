@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { profileMap } from "@/lib/profile-map";
+import { PLAN_DAYS } from "@/lib/nutrition/plan-recipe";
 import { createClient } from "@/lib/supabase/server";
 import {
   daysAgoString,
@@ -91,7 +92,7 @@ export default async function MealsPage() {
           .select(MEAL_PLAN_SELECT)
           .eq("user_id", userId)
           .gte("date", todayString())
-          .lte("date", daysAheadString(6))
+          .lte("date", daysAheadString(PLAN_DAYS - 1))
           .order("date", { ascending: true })
       : Promise.resolve({ data: [] }),
   ]);
@@ -105,6 +106,7 @@ export default async function MealsPage() {
 
   // Split meals into today vs past
   const today = todayString();
+  const planDays = getNextNDays(PLAN_DAYS);
   const todayMeals = meals.filter((m) => m.date === today);
   const pastMeals = meals.filter((m) => m.date !== today);
 
@@ -191,13 +193,21 @@ export default async function MealsPage() {
               leftovers={(leftoversData ?? []) as KitchenCook[]}
               plan={weekPlan.filter((p) => p.date === today)}
             />
-            <WeekPlan week={weekPlan} days={getNextNDays(7)} today={today} />
+            <WeekPlan week={weekPlan} days={planDays} today={today} />
           </>
         }
         todayMeals={todayMeals}
         pastMeals={pastMeals}
         pastDays={getLastNDays(7).slice(0, -1).reverse()}
         recipes={recipes}
+        planDays={planDays}
+        planSlots={weekPlan.map((p) => ({
+          id: p.id,
+          date: p.date,
+          meal_type: p.meal_type,
+          status: p.status,
+          name: p.cooks?.name ?? p.recipes?.name ?? p.name ?? "Meal",
+        }))}
         macroGoals={macroGoals}
         macroTotals={macroTotals}
         macroTrends={macroTrends}

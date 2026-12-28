@@ -56,6 +56,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Plan a meal and log a waist measurement from the phone (#800).** A recipe has a "Plan it" button that puts
+  it on any of the next seven days, and names the meal it would replace. A planned meal can be taken off the
+  week. The Fitness page shows the latest waist measurement with a field for today's. Both needed the MCP
+  tools before. Assigning and moving workouts still does.
+
 - **Log a meal to a past day from the phone (#801).** Quick-log has a day picker covering today and the six
   days before it, and the label form follows it. Each past day has "+ Add", and past meals can be logged
   again. The day goes back to today after each save. `/api/meals/log` and `/api/meals/log-label` now

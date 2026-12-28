@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { todayString, addDays } from "@/lib/timezone";
+import type { SupabaseClient } from "@/lib/supabase/types";
+import {
+  PLAN_DAYS,
+  planRecipe,
+  removePlan,
+  type PlanWriteResult,
+} from "@/lib/nutrition/plan-recipe";
+import { todayString, addDays, getNextNDays } from "@/lib/timezone";
 
 /**
  * Planned meals for a window (default: just today, which is what the phone needs).
@@ -44,6 +51,46 @@ export async function GET(req: NextRequest) {
     console.error("[GET /api/meal-plan]", err);
     return NextResponse.json({ error: msg }, { status: 500 });
   }
+}
+
+/** Plan a saved recipe for a day and meal. Rules and refusals: lib/nutrition/plan-recipe.ts. */
+export async function POST(req: NextRequest) {
+  return write(req, "POST", 201, (db, userId, body) =>
+    planRecipe(db, userId, getNextNDays(PLAN_DAYS), body),
+  );
+}
+
+/** Take a meal off the plan. */
+export async function DELETE(req: NextRequest) {
+  return write(req, "DELETE", 200, (db, userId, body) => removePlan(db, userId, body.id));
+}
+
+async function write<T>(
+  req: NextRequest,
+  method: string,
+  success: number,
+  run: (
+    db: SupabaseClient,
+    userId: string,
+    body: Record<string, unknown>,
+  ) => Promise<PlanWriteResult<T>>,
+) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body: unknown = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const res = await run(supabase, user.id, body as Record<string, unknown>);
+  if (!res.ok) {
+    if (res.status >= 500) console.error(`[${method} /api/meal-plan]`, res.error);
+    return NextResponse.json({ error: res.error }, { status: res.status });
+  }
+  return NextResponse.json({ meal: res.data }, { status: success });
 }
 
 const STATUSES = ["planned", "eaten", "skipped"] as const;
