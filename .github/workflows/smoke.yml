@@ -10,10 +10,6 @@ name: Smoke
 
 on:
   pull_request:
-    paths:
-      - 'web/**'
-      - 'supabase/**'
-      - '.github/workflows/smoke.yml'
   workflow_dispatch:
     inputs:
       perf:
@@ -29,7 +25,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  smoke:
+  # Decides here rather than in a path filter, because smoke is a required check, and a
+  # workflow that never started would keep the PR waiting (#799).
+  smoke-needed:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.diff.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        # On a PR the checkout is the merge commit, and its first parent is the base branch.
+        run: |
+          if [ "$EVENT" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- web supabase .github/workflows/smoke.yml; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Two halves at once, each with its own database: the specs share one account, so they cannot run
+  # side by side against the same one.
+  browser:
+    needs: smoke-needed
+    if: needs.smoke-needed.outputs.run == 'true'
+    strategy:
+      # The other half's result is still worth having.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # Not ubuntu-latest: Playwright 1.59 has no Chromium for Ubuntu 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -73,6 +100,7 @@ jobs:
       # checks queries against the old schema. On failure, the right file is in the artifact.
       - name: Generated database types match the migrations
         id: types
+        if: matrix.shard == 1
         run: npm run types && git diff --exit-code --stat -- src/lib/supabase/database.types.ts
 
       - uses: actions/upload-artifact@v7
@@ -82,10 +110,10 @@ jobs:
           path: web/src/lib/supabase/database.types.ts
 
       - name: Browser tests
-        run: npm run smoke
+        run: npm run smoke -- --shard=${{ matrix.shard }}/2
 
       - name: Lighthouse sweep
-        if: inputs.perf
+        if: inputs.perf && matrix.shard == 1
         run: |
           bash smoke/serve.sh > /tmp/serve.log 2>&1 &
           for _ in $(seq 180); do
@@ -97,9 +125,24 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: smoke-artifacts
+          name: smoke-artifacts-${{ matrix.shard }}
           path: |
             web/smoke/test-results/
             web/smoke/playwright-report/
             web/smoke/perf-report/
           retention-days: 14
+
+  # The one required check. `always()`, because a job skipped when its needs fail counts as passed.
+  smoke:
+    needs: [smoke-needed, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NEEDED: ${{ needs.smoke-needed.outputs.run }}
+          DECIDED: ${{ needs.smoke-needed.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "decided: $DECIDED, needed: $NEEDED, browser tests: $BROWSER"
+          [ "$DECIDED" = success ]
+          [ "$BROWSER" = success ] || { [ "$NEEDED" = false ] && [ "$BROWSER" = skipped ]; }

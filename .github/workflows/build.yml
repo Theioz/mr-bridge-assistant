@@ -5,11 +5,13 @@ name: Build
 # segment config Next rejects, a page that throws during static prerender, an import
 # that resolves under tsc's paths but not under Turbopack.
 
+# Runs on every PR, with no path filter: it is a required check, and GitHub waits forever for a
+# required check that a filter kept from starting (#799).
 on:
   pull_request:
-    paths:
-      - 'web/**'
-      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
