@@ -73,11 +73,11 @@ insert into cooks (user_id, recipe_id, name, cooked_on, portions, portions_remai
   select user_id, id, name, :'today'::date - 1, 4, 3, 420, 22, 60, 9 from recipes;
 insert into meal_plans (user_id, date, meal_type, cook_id, status)
   select user_id, :'today'::date + 1, 'lunch', id, 'planned' from cooks;
--- For the grocery list: rice is in the kitchen (below), tomatoes are not.
+-- For the grocery list: peas are in the kitchen (below), tomatoes are not.
 with r as (
   insert into recipes (user_id, name, instructions, typical_portions, ingredients_json)
-  values (:'uid', 'Tomato rice', 'Cook together.', 1,
-    '[{"item":"Tomatoes","quantity":400,"unit":"g"},{"item":"Rice","quantity":100,"unit":"g"}]')
+  values (:'uid', 'Tomato pea stew', 'Simmer together.', 1,
+    '[{"item":"Tomatoes","quantity":400,"unit":"g"},{"item":"Peas","quantity":100,"unit":"g"}]')
   returning id
 )
 insert into meal_plans (user_id, date, meal_type, recipe_id, status)

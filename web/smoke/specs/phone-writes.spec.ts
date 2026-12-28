@@ -75,10 +75,10 @@ test("the grocery list can be ticked off, and a tick survives a reload", async (
   await phone(page);
   await page.goto("/meals");
   await page.getByRole("link", { name: /Grocery list/ }).click();
-  // seed.sql plans a recipe that needs tomatoes and rice, and has only the rice.
+  // seed.sql plans a recipe that needs tomatoes and peas, and has only the peas.
   const tomatoes = page.getByRole("checkbox", { name: /Tomatoes/ });
   await expect(tomatoes).not.toBeChecked();
-  await expect(page.getByRole("checkbox", { name: /Rice/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /Peas/ })).toHaveCount(0);
   await expect(page.getByText("Already in the kitchen (1)")).toBeVisible();
 
   await tomatoes.check();
