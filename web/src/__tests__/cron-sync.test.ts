@@ -141,6 +141,7 @@ describe("runCronSync", () => {
     assert.deepEqual(results.plex, { error: "Plex /identity returned 401" });
     assert.deepEqual(results.oura, { usersSynced: 1, usersFailed: 0, errors: [] });
     assert.deepEqual(results.googleHealth, { usersSynced: 1, usersFailed: 0, errors: [] });
+<<<<<<< HEAD
   });
 
   it("reports a source that fails before its first user, and still runs the rest", async () => {
@@ -154,6 +155,8 @@ describe("runCronSync", () => {
     assert.deepEqual(results.oura, { error: "Failed to list connected users" });
     assert.deepEqual(results.googleHealth, { usersSynced: 1, usersFailed: 0, errors: [] });
     assert.deepEqual(results.plex, { ok: "plex" });
+=======
+>>>>>>> origin/main
   });
 
   it("isolates a failing user within a provider", async () => {
