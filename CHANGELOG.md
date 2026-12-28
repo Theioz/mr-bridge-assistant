@@ -254,12 +254,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   and it did not fix them; the window-start fix does. Late steps data can now auto-complete
   the "10,000 Steps" habit up to 14 days back. As before, it never un-completes a day.
 
-### Removed
-
-- **The stocks watchlist and sports card are gone (#807).** Removed with their settings tab, setup step, nightly
-  sync, cache tables, API routes and two MCP tools (`get_stock_quote`, `get_sports_data`), so 49 tools remain.
-  `POLYGON_API_KEY` is no longer read. Apply `20261228200000_drop_stocks_and_sports.sql` **after** deploying.
-
 ### Changed
 
 - **Database queries are checked against the schema when the app compiles.** `npm run types` generates
@@ -341,6 +335,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   templates change.
 
 ### Removed
+
+- **The stocks watchlist and sports card are gone (#807).** Removed with their settings tab, setup step, nightly
+  sync, cache tables, API routes and two MCP tools (`get_stock_quote`, `get_sports_data`), so 49 tools remain.
+  `POLYGON_API_KEY` is no longer read. Apply `20261228200000_drop_stocks_and_sports.sql` **after** deploying.
 
 - **Unused code (#810).** The sign-up form (sign-up is disabled on the auth server), the unrendered workout history
   table, the personal-record backfill route, the in-app chat's leftover strict-mode flags and quota test, three
