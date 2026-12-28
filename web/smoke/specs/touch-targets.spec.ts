@@ -35,7 +35,7 @@ const VIEWS: { path: string; tab?: string }[] = [
   ...SETTINGS_TABS.map((t) => ({ path: `/settings?tab=${t.key}` })),
 ];
 
-test("controls are big enough to tap", async ({ signedInPage: page }, testInfo) => {
+test("controls are big enough to tap", async ({ signedInPage: page }) => {
   test.setTimeout(240_000);
   const small: string[] = [];
   for (const { path, tab } of VIEWS) {
@@ -46,10 +46,6 @@ test("controls are big enough to tap", async ({ signedInPage: page }, testInfo) 
     ).toBeVisible();
     if (tab) await page.getByRole("button", { name: tab, exact: true }).click();
     await page.waitForTimeout(700); // Charts and lists load after the page.
-    await page.screenshot({
-      path: testInfo.outputPath(`${view.replace(/[^a-z0-9]+/gi, "-")}.png`),
-      fullPage: true,
-    });
     const found = await page.evaluate((screenWidth) => {
       const sel =
         "button, select, [role=tab], [role=button], input[type=date], input[type=number], input[type=time]";

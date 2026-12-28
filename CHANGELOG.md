@@ -173,6 +173,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **Buttons are big enough to tap on every page (#795).** The 44px minimum on touch screens applied to
+  `/tasks` only. It now covers buttons, tabs, dropdowns and date, time and number fields on every page.
+  Mouse layouts do not change. Two pages were wider than a phone and now fit: the Library header wraps, and
+  the workout times in Settings → Fitness use three columns. A new browser test checks 25 views.
+
+- **The home-screen icon added in #859 loads.** It was missing from the proxy's list of public files, so the
+  request was sent to the login page.
+
 - **A deploy shows on the next launch (#811).** The service worker could serve the previous build once after a
   deploy. It cached only files the browser already caches, so it is gone; `sw.js` now clears the old caches and
   removes itself. The installed app no longer locks to portrait, and Android gets a proper maskable icon.
