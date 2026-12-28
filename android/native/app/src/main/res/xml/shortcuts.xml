@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press menu on the app icon. MainActivity opens the "path" extra on the live server.
+     web/public/manifest.json lists the same four for the installed web app. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_scan">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.jlinfralab.mrbridge"
+            android:targetClass="com.jlinfralab.mrbridge.MainActivity">
+            <extra android:name="path" android:value="/meals?tab=scanner" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="workout"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_workout">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.jlinfralab.mrbridge"
+            android:targetClass="com.jlinfralab.mrbridge.MainActivity">
+            <extra android:name="path" android:value="/fitness?tab=workouts" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="groceries"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_groceries">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.jlinfralab.mrbridge"
+            android:targetClass="com.jlinfralab.mrbridge.MainActivity">
+            <extra android:name="path" android:value="/meals/groceries" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="tasks"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_tasks">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.jlinfralab.mrbridge"
+            android:targetClass="com.jlinfralab.mrbridge.MainActivity">
+            <extra android:name="path" android:value="/tasks" />
+        </intent>
+    </shortcut>
+</shortcuts>

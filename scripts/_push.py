@@ -33,6 +33,7 @@ ntfy.sh dropped about one send in five days with ECONNRESET, and every drop was 
 from __future__ import annotations
 
 import argparse
+import json
 import contextlib
 import os
 import socket
@@ -96,8 +97,16 @@ def _retryable(status: int) -> bool:
     return status == 429 or status >= 500
 
 
-def send_ntfy(title: str, message: str, click_url: str | None = None) -> int:
-    """POST to ntfy, with retries. Returns the HTTP status; raises PushError when not delivered."""
+def send_ntfy(
+    title: str,
+    message: str,
+    click_url: str | None = None,
+    button: tuple[str, str] | None = None,
+) -> int:
+    """POST to ntfy, with retries. Returns the HTTP status; raises PushError when not delivered.
+
+    `button` is a (label, url) shown under the message, for a second place to go besides the tap.
+    """
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     if not topic:
         raise PushError("NTFY_TOPIC is not set — nothing can be delivered")
@@ -105,6 +114,10 @@ def send_ntfy(title: str, message: str, click_url: str | None = None) -> int:
     headers = {"Title": title.encode("utf-8").decode("latin-1", "ignore")}
     if click_url:
         headers["Click"] = click_url
+    if button:
+        headers["Actions"] = json.dumps(
+            [{"action": "view", "label": button[0], "url": button[1], "clear": True}]
+        )
     token = os.environ.get("NTFY_TOKEN", "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -139,11 +152,12 @@ def push(
     *,
     type_: str = "general",
     click_url: str | None = None,
+    button: tuple[str, str] | None = None,
     client=None,
     user_id: str | None = None,
 ) -> None:
     """Deliver one notification: ntfy first, then the in-app history row."""
-    status = send_ntfy(title, message, click_url)
+    status = send_ntfy(title, message, click_url, button)
     _log(f'title="{title}" type={type_} click_url="{click_url or ""}" status={status}')
 
     try:

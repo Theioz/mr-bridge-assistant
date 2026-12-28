@@ -163,9 +163,15 @@ export function usePhotoQueue({
 
   // ── Library multi-select — up to 6 photos at once (#545) ─────────────────
   function handleFilesChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const remaining = MAX_PHOTOS - itemCount - pendingPhotos.length - stagedPhotos.length;
-    const files = Array.from(e.target.files ?? []).slice(0, remaining);
+    const picked = Array.from(e.target.files ?? []);
     if (libraryInputRef.current) libraryInputRef.current.value = "";
+    stageFiles(picked);
+  }
+
+  /** Stages photos from the library picker or the Android share sheet (#804). */
+  function stageFiles(picked: File[]) {
+    const remaining = MAX_PHOTOS - itemCount - pendingPhotos.length - stagedPhotos.length;
+    const files = picked.slice(0, remaining);
     if (files.length === 0) return;
 
     if (files.find(isHeic)) {
@@ -226,6 +232,7 @@ export function usePhotoQueue({
     clear,
     handleFileChange,
     handleFilesChange,
+    stageFiles,
     retryFailedPhoto,
     dismissFailedPhoto,
     removeStagedPhoto,
