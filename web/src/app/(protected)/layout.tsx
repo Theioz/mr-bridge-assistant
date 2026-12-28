@@ -1,5 +1,7 @@
 import Nav from "@/components/nav";
+import RefreshOnResume from "@/components/refresh-on-resume";
 import WebVitalsReporter from "@/components/web-vitals-reporter";
+import { USER_TZ } from "@/lib/timezone";
 
 // Auth enforcement is handled by proxy.ts (Next.js 16 middleware), which
 // refreshes the session and redirects unauthenticated requests before this
@@ -23,6 +25,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
         Skip to main content
       </a>
       <WebVitalsReporter />
+      <RefreshOnResume timeZone={USER_TZ} />
       <Nav />
       {/* ml-0 on mobile (nav is bottom bar), ml-60 on desktop (240px sidebar) */}
       {/* pb-16 on mobile to clear the 56px bottom tab bar */}

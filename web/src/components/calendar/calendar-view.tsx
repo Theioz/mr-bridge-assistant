@@ -100,6 +100,7 @@ export default function CalendarView() {
   // null = loading; array = loaded (even if empty)
   const [events, setEvents] = useState<CalendarRangeEvent[] | null>(null);
   const [notConnected, setNotConnected] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   // Increment to force a refetch without changing view/current (after save/delete)
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -122,11 +123,16 @@ export default function CalendarView() {
       .then((r) => r.json())
       .then((data: CalendarRangeResponse) => {
         if (cancelled) return;
+        // The route answers 200 with `error` when Google fails; an empty week would hide that.
+        if (data.error) throw new Error(data.error);
+        setLoadFailed(false);
         setNotConnected(!!data.not_connected);
         setEvents(data.events ?? []);
       })
       .catch(() => {
-        if (!cancelled) setEvents([]);
+        if (cancelled) return;
+        setLoadFailed(true);
+        setEvents(null);
       });
     return () => {
       cancelled = true;
@@ -135,11 +141,13 @@ export default function CalendarView() {
 
   function changeView(v: View) {
     setView(v);
+    setLoadFailed(false);
     setEvents(null); // show loading while new range fetches
   }
 
   function changeCurrent(d: Date) {
     setCurrent(d);
+    setLoadFailed(false);
     setEvents(null);
   }
 
@@ -298,7 +306,34 @@ export default function CalendarView() {
       )}
 
       {/* ── Loading skeleton ─────────────────────────────────────────────── */}
-      {events === null && (
+      {loadFailed && (
+        <div
+          role="alert"
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "var(--space-3)",
+            color: "var(--color-text-muted)",
+            fontSize: "var(--t-meta)",
+          }}
+        >
+          Could not load calendar events.
+          <button
+            onClick={() => {
+              setLoadFailed(false);
+              setRefreshKey((k) => k + 1);
+            }}
+            style={{ ...btnBase, padding: "var(--space-2) var(--space-4)", minHeight: 44 }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {events === null && !loadFailed && (
         <div
           style={{
             flex: 1,

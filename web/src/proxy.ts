@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { supabaseServerUrl, SUPABASE_COOKIE_NAME } from "@/lib/supabase/urls";
+import { authUnavailable } from "@/lib/supabase/session-check";
 import { blockedOnShareHost } from "@/lib/share-host";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -53,6 +54,33 @@ function buildCSP(nonce: string): string {
   ].join("; ");
 }
 
+/**
+ * Answer when the auth server could not say who this is. Nothing protected is served, and the
+ * session cookie is kept so a reload works once auth is back (#843). Token rotation may already have
+ * happened, so new cookies are passed on, but the client library's deletions are not.
+ */
+function authUnavailableResponse(
+  request: NextRequest,
+  attempted: NextResponse,
+  nonce: string,
+): NextResponse {
+  const headers = {
+    "Retry-After": "10",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": buildCSP(nonce),
+  };
+  const response = request.nextUrl.pathname.startsWith("/api/")
+    ? NextResponse.json({ error: "Sign-in service unavailable" }, { status: 503, headers })
+    : new NextResponse(
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mr. Bridge is unavailable</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="10"><style nonce="${nonce}">:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:28rem;margin:20vh auto;padding:0 1.25rem}a{display:inline-block;padding:.75rem 0;color:inherit}</style></head><body><main><h1>Can&#39;t check your sign-in</h1><p>The sign-in service is not responding. You are still signed in. This page tries again every 10 seconds.</p><a href="">Try now</a></main></body></html>`,
+        { status: 503, headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } },
+      );
+  for (const cookie of attempted.cookies.getAll()) {
+    if (cookie.value && cookie.maxAge !== 0) response.cookies.set(cookie);
+  }
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   // The public share host serves GET/HEAD /share/* and nothing else. The reverse proxy
   // enforces the same rule; this is the second layer (lib/share-host.ts).
@@ -96,6 +124,7 @@ export async function proxy(request: NextRequest) {
   // Refresh the session — do not remove this call
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
   const isAuthRoute =
@@ -106,6 +135,10 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/api/cron/") ||
     request.nextUrl.pathname.startsWith("/api/internal/") ||
     request.nextUrl.pathname.startsWith("/share/"); // Public share pages (backlog items, future)
+
+  if (!user && !isAuthRoute && authUnavailable(authError)) {
+    return authUnavailableResponse(request, supabaseResponse, nonce);
+  }
 
   if (!user && !isAuthRoute) {
     const url = request.nextUrl.clone();

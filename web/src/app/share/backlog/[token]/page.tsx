@@ -110,7 +110,7 @@ export default async function ShareBacklogPage({ params }: Props) {
               marginTop: 20,
               fontSize: 14,
               lineHeight: 1.6,
-              color: "var(--color-text-secondary, #bbb)",
+              color: "#bbb",
             }}
           >
             {item.description}

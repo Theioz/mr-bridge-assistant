@@ -179,7 +179,7 @@ const connectedBadgeStyle: React.CSSProperties = {
   color: "var(--color-positive)",
   padding: "2px var(--space-2)",
   border: "1px solid currentColor",
-  borderRadius: "var(--r-full, 9999px)",
+  borderRadius: "9999px",
   opacity: 0.85,
 };
 
@@ -579,7 +579,7 @@ export function IntegrationsSettings({
                     fontFamily: "var(--font-body), system-ui, sans-serif",
                     fontSize: "var(--t-micro)",
                     color: "var(--color-text)",
-                    background: "var(--surface-raised, var(--surface))",
+                    background: "var(--color-surface-raised)",
                     border: "1px solid var(--rule)",
                     borderRadius: "var(--r-1)",
                     padding: "0 var(--space-3)",

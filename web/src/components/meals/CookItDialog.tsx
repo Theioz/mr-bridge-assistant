@@ -56,7 +56,7 @@ function DrawRow({ draw }: { draw: PlannedDraw }) {
     >
       <div style={{ minWidth: 0 }}>
         <div style={{ color: "var(--color-text)" }}>{draw.itemName}</div>
-        <div style={{ fontSize: "var(--t-caption)", color: "var(--color-text-faint)" }}>
+        <div style={{ fontSize: "var(--t-micro)", color: "var(--color-text-faint)" }}>
           {draw.location}
           {/* A name match is the weakest strategy, so it says so. A label or fdc_id match is
               an identity match and needs no annotation — it is the expected case. */}
@@ -68,7 +68,7 @@ function DrawRow({ draw }: { draw: PlannedDraw }) {
         <div style={{ color: "var(--color-text)" }}>
           −{draw.quantityApplied} {draw.unit}
         </div>
-        <div style={{ fontSize: "var(--t-caption)", color: "var(--color-text-faint)" }}>
+        <div style={{ fontSize: "var(--t-micro)", color: "var(--color-text-faint)" }}>
           {draw.quantityBefore} → {draw.quantityAfter}
         </div>
       </div>
@@ -191,10 +191,10 @@ export default function CookItDialog({
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <Dialog.Title style={{ fontSize: "var(--t-h3)", color: "var(--color-text)" }}>
+              <Dialog.Title style={{ fontSize: "var(--t-h2)", color: "var(--color-text)" }}>
                 Cooked it
               </Dialog.Title>
-              <div style={{ fontSize: "var(--t-caption)", color: "var(--color-text-faint)" }}>
+              <div style={{ fontSize: "var(--t-micro)", color: "var(--color-text-faint)" }}>
                 {recipeName}
               </div>
             </div>
@@ -235,7 +235,7 @@ export default function CookItDialog({
                 }}
               />
               {plan && plan.typicalPortions !== portions ? (
-                <span style={{ fontSize: "var(--t-caption)", color: "var(--color-text-faint)" }}>
+                <span style={{ fontSize: "var(--t-micro)", color: "var(--color-text-faint)" }}>
                   recipe makes {plan.typicalPortions}
                 </span>
               ) : null}
@@ -249,7 +249,7 @@ export default function CookItDialog({
               <>
                 <div
                   style={{
-                    fontSize: "var(--t-caption)",
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text-faint)",
                     marginBottom: "var(--space-2)",
                   }}
@@ -273,7 +273,7 @@ export default function CookItDialog({
               <div style={{ marginTop: "var(--space-4)" }}>
                 <div
                   style={{
-                    fontSize: "var(--t-caption)",
+                    fontSize: "var(--t-micro)",
                     color: "var(--color-text-faint)",
                     marginBottom: "var(--space-2)",
                   }}
@@ -288,7 +288,7 @@ export default function CookItDialog({
                       justifyContent: "space-between",
                       gap: "var(--space-2)",
                       padding: "var(--space-1) 0",
-                      fontSize: "var(--t-caption)",
+                      fontSize: "var(--t-micro)",
                       color: "var(--color-text-faint)",
                     }}
                   >

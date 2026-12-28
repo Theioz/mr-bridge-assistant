@@ -141,6 +141,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **An auth-server error no longer signs you out (#843).** The proxy treated "could not check the session"
+  as "no session" and redirected to `/login`. It now answers 503 with a page that retries every 10 seconds
+  and keeps the session cookie. Signed-out and expired sessions still go to `/login`, and no protected
+  content is served while the user cannot be verified.
+
+- **A page left open catches up (#793).** Coming back after 30 seconds or more, or the date changing while
+  the page is open, reloads its data. Rows written through MCP or a sync show up on return.
+
+- **Undefined CSS variables are gone, and the token lint rejects new ones (#794).** Sixteen uses pointed at
+  names nothing defines, so text such as the cook dialog's captions silently took its parent's size.
+
+- **Two hidden states are visible (#795).** A failed calendar load shows an error with Retry instead of an
+  empty week, and the mobile More button shows a dot when notifications are unread.
+
 - **Problems the browser tests found (#813).** On a phone, `/fitness` scrolled sideways because its tabs
   were too wide. Amber and red text, and the job status pills, were too faint in the light theme.
   Library's filters and the workout-time fields had no name for a screen reader, and the calendar's

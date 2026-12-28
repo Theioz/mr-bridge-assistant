@@ -120,7 +120,7 @@ function render(inl: Inline[]): ReactNode {
 }
 
 const headStyle: CSSProperties = {
-  fontSize: "var(--t-h3, var(--t-body))",
+  fontSize: "var(--t-body)",
   fontWeight: 600,
   margin: "var(--space-4) 0 var(--space-1)",
 };

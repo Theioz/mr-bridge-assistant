@@ -176,7 +176,7 @@ export function FitnessClient({
                 activeTab === tab.id ? "2px solid var(--color-amber)" : "2px solid transparent",
               marginBottom: "-1px",
               paddingBlock: "var(--space-3)",
-              fontSize: "var(--t-small)",
+              fontSize: "var(--t-meta)",
               fontWeight: activeTab === tab.id ? 600 : 400,
               color: activeTab === tab.id ? "var(--color-text)" : "var(--color-text-faint)",
               cursor: "pointer",
