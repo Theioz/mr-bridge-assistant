@@ -268,6 +268,8 @@ RLS is not the only lock. Three migrations make the grants fail closed:
 - **RLS is on by default** — an event trigger enables RLS on every new table created in `public` (`20260928181000_rls_on_by_default.sql`). A table created without a policy shows nothing rather than everything.
 - **`authenticated` keeps only SELECT / INSERT / UPDATE / DELETE** — TRUNCATE, TRIGGER, MAINTAIN and REFERENCES were revoked on existing and future tables, since RLS does not govern them (`20261005160000_authenticated_table_privileges.sql`, #756).
 
+`supabase/invariants.sql` checks the RLS and `anon` rules, plus `security_invoker` on views and a pinned `search_path` on functions. CI runs it on every PR that touches `web/` or `supabase/`; it is read-only, so it can also be run against the live database (#796).
+
 ### Two Supabase clients
 
 **`createClient()`** (`web/src/lib/supabase/server.ts`; the browser counterpart is `web/src/lib/supabase/client.ts`) — uses the anon key and the SSR cookie session. RLS is fully enforced. Used for user-facing reads and writes in Server Components and API routes.
