@@ -42,7 +42,7 @@ function buildCSP(nonce: string): string {
     // (Radix UI portals set inline positioning styles that cannot carry a nonce).
     styleSrcElem,
     "style-src-attr 'unsafe-inline'",
-    `img-src 'self' data: https://a.espncdn.com ${SUPABASE_ORIGIN} https://image.tmdb.org https://images.igdb.com https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleapis.com https://books.googleusercontent.com`,
+    `img-src 'self' data: ${SUPABASE_ORIGIN} https://image.tmdb.org https://images.igdb.com https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleapis.com https://books.googleusercontent.com`,
     "font-src 'self' data:",
     // No wss:// — the only Realtime subscription was the chat, which is gone (#476),
     // so the realtime container is not deployed at all.

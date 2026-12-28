@@ -3,13 +3,8 @@
 import { RefreshCw } from "lucide-react";
 import { useSyncAll } from "./use-sync-all";
 
-type Props = {
-  refreshStocks: () => Promise<{ rateLimited: boolean }>;
-  refreshSports: () => Promise<void>;
-};
-
-export default function MastheadRefresh({ refreshStocks, refreshSports }: Props) {
-  const { run, state, syncedAt, errors } = useSyncAll({ refreshStocks, refreshSports });
+export default function MastheadRefresh() {
+  const { run, state, syncedAt, errors } = useSyncAll();
   const errorSummary = Object.entries(errors)
     .map(([src, msg]) => `${src}: ${msg}`)
     .join(" · ");
@@ -20,7 +15,7 @@ export default function MastheadRefresh({ refreshStocks, refreshSports }: Props)
         ? errorSummary || "Sync failed"
         : syncedAt
           ? `Last synced ${syncedAt}`
-          : "Sync Oura, Google Health, stocks, and sports";
+          : "Sync Oura and Google Health";
 
   return (
     <button

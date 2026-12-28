@@ -4,7 +4,7 @@ All live data is in **self-hosted Supabase** on the home server (`supabase.<your
 `docs/ARCHITECTURE.md` (Deployment).
 
 There is **no in-app chat**. Conversation happens through the **MCP server**
-(`web/mcp/run.sh`), which exposes the same 51 tools to Claude Code. Where a row below
+(`web/mcp/run.sh`), which exposes the same 49 tools to Claude Code. Where a row below
 says "MCP tool", that tool is available to you directly in this session.
 
 | Supabase table | Source | How it's written |
@@ -20,7 +20,7 @@ says "MCP tool", that tool is available to you directly in this session.
 | `habits` + `habit_registry` | Manual; "10,000 Steps" auto-completed by the Oura sync on days steps ≥ `profile.steps_goal` (never un-completed); "No Alcohol" marked not completed by `log_drink` | `scripts/log_habit.py`, or the `log_habit` **MCP tool** |
 | `tasks` + `task_lists` + `task_series` | Manual; `task_series` generates recurring occurrences (#468) | `/tasks` page, or `add_task` / `complete_task` / `restore_task` / `set_task_blocker` / `create_task_list` / `create_task_series` (and the other series tools) **MCP tools**; occurrences spawned daily by `scripts/spawn_task_occurrences.py`. `tasks.blocked_by` (#470): one blocking task; blocked while that task is active, hidden from the active list until then. Completed tasks are kept 90 days, then hard-deleted nightly by `scripts/purge_completed_tasks.py` (#684) |
 | `study_log` | Legacy — nothing writes it since the study timer was removed (#762) | Read only by `fetch_briefing_data.py` and the data export |
-| `profile` | k/v store: name, macro targets, watchlists, `onboarding_completed`, and the program keys the `/weekly` Scorecard reads (`phase_start_date`, `phase_start_weight`, `target_rate_lb_wk`, `tdee_estimate`, `steps_goal`, `waist_goal_in`, `cheat_meals_per_week`, `alcohol_*`) | `/settings`, or `update_profile` **MCP tool** |
+| `profile` | k/v store: name, macro targets, `onboarding_completed`, and the program keys the `/weekly` Scorecard reads (`phase_start_date`, `phase_start_weight`, `target_rate_lb_wk`, `tdee_estimate`, `steps_goal`, `waist_goal_in`, `cheat_meals_per_week`, `alcohol_*`) | `/settings`, or `update_profile` **MCP tool** |
 | `recipes` | Library of "cooked this, liked it, might cook again". Macros are for the **whole recipe as written**, USDA-derived | `/meals` recipe editor (`/api/recipes`), `POST /api/recipes/<id>/macros` to resolve; read with the `get_recipes` **MCP tool** (no tool writes recipes) |
 | `cooks` | **One time you actually made food.** Portions live here, not on the recipe (you eyeball the split). Batch prep = many portions draining over days; a one-off dinner = 1 portion; leftover-ingredient cooking = no recipe. Leftovers = `portions_remaining > 0` | `POST /api/cooks`, or `log_cook` **MCP tool** |
 | `meal_plans` | Proposed meals — every row points at a cook (leftovers) or a recipe (needs cooking); a meal out uses the reusable "Eating out" recipe. `name` alone is rejected. **Carries no macros of its own**. `is_cheat` marks the week's budgeted cheat meal (counted by the `/weekly` Scorecard) | `plan_meals` **MCP tool** (optional `is_cheat` per row), or "Plan it" on a recipe in the app (`POST /api/meal-plan`) |
@@ -36,7 +36,6 @@ says "MCP tool", that tool is available to you directly in this session.
 | `notifications` | In-app history of every push | `scripts/_push.py` (ntfy + history row; `scripts/notify.sh` wraps it) and app routes such as `/api/cron/audit-recipes`; rows older than 30 days are purged by `/api/cron/sync` |
 | `sync_log` | Heartbeat row per sync/job run — what Settings → Status reads (`web/src/lib/status/jobs.json`) | `/api/cron/sync` and the Python jobs (`scripts/_sync_log.py`, `scripts/_joblog.py`) |
 | `web_vitals` | Real-user page-load metrics (LCP, FCP, CLS, INP, TTFB) per page load, per route, phone vs desktop (#445) | The signed-in app via `POST /api/vitals` (`components/web-vitals-reporter.tsx`). Summarize with `python3 scripts/web_vitals_report.py [--days 14]` |
-| `stocks_cache`, `sports_cache` | Polygon.io; ESPN | `/api/cron/sync` (daily cron at 14:00 UTC, or `scripts/run-syncs.py`), plus an on-demand refresh when `/dashboard` renders stale data; `sports_cache` also via the sports **MCP tool** |
 | `user_metric_preferences` | Per-metric **source** preference — which integration to trust for each metric (e.g. HRV from Oura, body composition from Google Health). Rows are `(user_id, metric, preferred_source)`; `metric` ∈ sleep/hrv/steps/active_calories/readiness/body_composition. **Not units.** Empty in prod → falls back to `METRIC_DEFAULTS` (`web/src/lib/metric-preferences.ts`) | `/settings` (integrations panel writes it via the `saveMetricPreferences` server action; per-metric upsert) |
 
 **Units are not a table.** Display units come solely from `profile.weight_unit`. Weights are stored canonically in **kg** (`strength_session_sets.weight_kg`, `exercise_prs.weight_pr_kg`) and converted at the UI boundary by `kgToDisplay` / `displayToKg` in `web/src/lib/units.ts`. There is no separate units table — if you are hunting a unit bug, this is the only place units live.
