@@ -345,6 +345,9 @@ async function main(): Promise<void> {
   const context = await chromium.launchPersistentContext(USER_DATA_DIR, {
     args: [`--remote-debugging-port=${DEBUG_PORT}`],
     headless: true,
+    // The app's home zone, or every page shows the offer to change it. By environment, because
+    // Lighthouse opens its own tab.
+    env: { ...process.env, TZ: "America/Los_Angeles" } as Record<string, string>,
   });
   const browser: Browser | null = context.browser();
   const started = Date.now();
