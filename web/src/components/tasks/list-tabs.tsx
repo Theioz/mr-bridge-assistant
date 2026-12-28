@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Check } from "lucide-react";
 import type { TaskList } from "@/lib/types";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 interface Props {
   lists: TaskList[];
@@ -23,6 +24,7 @@ export default function ListTabs({
   deleteAction,
 }: Props) {
   const router = useRouter();
+  const { deferDelete, hidden } = useUndoToast();
   const [isPending, startTransition] = useTransition();
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -70,19 +72,18 @@ export default function ListTabs({
 
   function handleDelete() {
     if (!activeList) return;
-    startTransition(async () => {
-      const res = await deleteAction(activeList.id);
-      if (res.error) {
-        setError(res.error);
-        return;
-      }
-      router.push("/tasks");
+    deferDelete({
+      id: activeList.id,
+      message: `List "${activeList.name}" deleted`,
+      failure: "Couldn't delete that list",
+      commit: () => deleteAction(activeList.id),
     });
+    go("all");
   }
 
   const tabs: { key: string; label: string }[] = [
     { key: "all", label: "All" },
-    ...lists.map((l) => ({ key: l.id, label: l.name })),
+    ...lists.filter((l) => !hidden.has(l.id)).map((l) => ({ key: l.id, label: l.name })),
   ];
   // Only surface the "Uncategorised" tab when there is something in it.
   if ((counts.none ?? 0) > 0) tabs.push({ key: "none", label: "Uncategorised" });

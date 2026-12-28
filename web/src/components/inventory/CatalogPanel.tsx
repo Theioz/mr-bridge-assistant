@@ -11,6 +11,8 @@ import {
   type PrepState,
 } from "@/lib/nutrition/packaged-foods";
 import { todayString } from "@/lib/timezone";
+import { useUndoToast } from "@/components/ui/undo-toast";
+import { sendDelete } from "@/lib/mutate";
 
 /**
  * The label catalog: the packaged products this kitchen buys, each priced off its own photographed
@@ -118,6 +120,7 @@ function toBody(f: Form) {
 
 export function CatalogPanel({ foods }: { foods: PackagedFoodRow[] }) {
   const router = useRouter();
+  const { deferDelete, hidden } = useUndoToast();
   // null = closed, "new" = adding, otherwise the id being edited.
   const [open, setOpen] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(emptyForm);
@@ -210,21 +213,16 @@ export function CatalogPanel({ foods }: { foods: PackagedFoodRow[] }) {
     }
   }
 
-  async function remove(row: PackagedFoodRow) {
-    if (!window.confirm(`Remove ${row.brand} ${row.product} from the catalog?`)) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/packaged-foods/${row.id}`, { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Remove failed");
-      setOpen(null);
-      router.refresh();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  function remove(row: PackagedFoodRow) {
+    const name = `${row.brand ?? ""} ${row.product}`.trim();
+    const failure = `Couldn't remove ${name}`;
+    setOpen(null);
+    deferDelete({
+      id: row.id,
+      message: `${name} removed`,
+      failure,
+      commit: () => sendDelete(`/api/packaged-foods/${row.id}`, failure),
+    });
   }
 
   const formView = (
@@ -380,6 +378,7 @@ export function CatalogPanel({ foods }: { foods: PackagedFoodRow[] }) {
 
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {foods.map((row) => {
+          if (hidden.has(row.id)) return null;
           if (open === row.id) return <li key={row.id}>{formView}</li>;
           const p = panelFromRow(row);
           const flags = catalogFlags(row, today);

@@ -24,6 +24,8 @@ export async function mutate<T = unknown>(
   try {
     res = await fetch(url, {
       method,
+      // A deferred delete is often sent as the app is being closed; this lets it finish.
+      keepalive: method === "DELETE",
       ...(body === undefined
         ? {}
         : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -53,4 +55,14 @@ export async function mutate<T = unknown>(
     return { ok: false, error: `${failure} — the server sent an unexpected reply.` };
   }
   return { ok: true, data: json as T };
+}
+
+/** A DELETE in the shape the undo toast's `commit` wants. */
+export async function sendDelete(
+  url: string,
+  failure: string,
+  body?: unknown,
+): Promise<{ error?: string }> {
+  const res = await mutate(url, { method: "DELETE", body, failure });
+  return res.ok ? {} : { error: res.error };
 }

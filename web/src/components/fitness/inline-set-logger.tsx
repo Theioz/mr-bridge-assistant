@@ -6,6 +6,8 @@ import { Check, Trash2, Loader2 } from "lucide-react";
 import type { WeightUnit } from "@/lib/units";
 import { displayToKg, kgToDisplay } from "@/lib/units";
 import type { StrengthSessionSet } from "@/lib/types";
+import { useUndoToast } from "@/components/ui/undo-toast";
+import { sendDelete } from "@/lib/mutate";
 
 const LS_END = "bridge:rest_timer_end";
 const LS_DURATION = "bridge:rest_timer_duration";
@@ -46,6 +48,7 @@ export function InlineSetLogger({
   restTimerEnabled = true,
 }: Props) {
   const router = useRouter();
+  const { deferDelete, hidden } = useUndoToast();
   const [weight, setWeight] = useState<string>(() => suggestWeight(targetWeightLbs, unit));
   const [reps, setReps] = useState<string>(() => suggestReps(targetReps));
   const [rpe, setRpe] = useState<string>("");
@@ -107,9 +110,12 @@ export function InlineSetLogger({
     setTimerEndMs(null);
   }
 
+  const visibleSets = existingSets.filter((s) => !hidden.has(s.id));
+  // Numbered after every set, removed ones included: logging over a removed set's number would
+  // update its row, and the pending delete would then take the new set with it.
   const nextSetNumber = (existingSets[existingSets.length - 1]?.set_number ?? 0) + 1;
   const totalTarget = targetSets ?? null;
-  const atTarget = totalTarget != null && existingSets.length >= totalTarget;
+  const atTarget = totalTarget != null && visibleSets.length >= totalTarget;
 
   async function logSet() {
     setErr(null);
@@ -161,24 +167,15 @@ export function InlineSetLogger({
     }
   }
 
-  async function removeSet(setId: string) {
-    setErr(null);
-    setPending(true);
-    try {
-      const res = await fetch(`/api/strength-sessions?set_id=${encodeURIComponent(setId)}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const j = await res.json().catch(() => null);
-        setErr(j?.error ?? `Delete failed: ${res.status}`);
-        return;
-      }
-      router.refresh();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Network error");
-    } finally {
-      setPending(false);
-    }
+  function removeSet(setId: string, setNumber: number) {
+    const failure = `Couldn't remove set ${setNumber}`;
+    deferDelete({
+      id: setId,
+      message: `Set ${setNumber} of ${exerciseName} removed`,
+      failure,
+      commit: () =>
+        sendDelete(`/api/strength-sessions?set_id=${encodeURIComponent(setId)}`, failure),
+    });
   }
 
   const timerDone = timerEndMs != null && nowMs >= timerEndMs;
@@ -187,9 +184,9 @@ export function InlineSetLogger({
   return (
     <div style={{ marginTop: 4, marginBottom: 6 }}>
       {/* Logged sets list */}
-      {existingSets.length > 0 && (
+      {visibleSets.length > 0 && (
         <div style={{ marginBottom: 6 }}>
-          {existingSets.map((s) => {
+          {visibleSets.map((s) => {
             const displayWeight = kgToDisplay(s.weight_kg, unit);
             const parts: string[] = [];
             if (displayWeight != null) {
@@ -220,7 +217,7 @@ export function InlineSetLogger({
                 <span style={{ minWidth: 32 }}>Set {s.set_number}</span>
                 <span>{parts.length > 0 ? parts.join(" ") : "—"}</span>
                 <button
-                  onClick={() => removeSet(s.id)}
+                  onClick={() => removeSet(s.id, s.set_number)}
                   disabled={pending}
                   className="ml-auto hover-text-danger cursor-pointer print:hidden"
                   style={{

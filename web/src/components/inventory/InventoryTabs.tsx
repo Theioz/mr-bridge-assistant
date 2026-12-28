@@ -7,6 +7,7 @@ import { InventoryPanel, type InventoryItem } from "@/components/meals/Inventory
 import { CatalogPanel } from "./CatalogPanel";
 import { ExpiredStrip } from "./ExpiredStrip";
 import type { PackagedFoodRow } from "@/lib/nutrition/packaged-foods";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 /**
  * Two ways to look at the same kitchen.
@@ -26,13 +27,15 @@ import type { PackagedFoodRow } from "@/lib/nutrition/packaged-foods";
  * boxes are, and it owns its own edits since no other view touches `packaged_foods`.
  */
 export function InventoryTabs({
-  items,
+  items: allItems,
   foods,
 }: {
   items: (InventoryItem & FridgeItem)[];
   foods: PackagedFoodRow[] | { error: string };
 }) {
   const [tab, setTab] = useState<"kitchen" | "list" | "catalog">("kitchen");
+  const { hidden } = useUndoToast();
+  const items = allItems.filter((i) => !hidden.has(i.id));
 
   return (
     <div>

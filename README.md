@@ -24,7 +24,7 @@ The app is a Next.js standalone build in one Docker container on a home server, 
 | Meals | `/meals` | Daily macros against targets; food-photo analyzer and nutrition-label scanner; recipe library with a portion scaler; cooks (a batch you made, with portions remaining), the meal plan and a grocery checklist (`/meals/groceries`) |
 | Inventory | `/inventory` | Fridge, freezer and pantry; a cook logged in the app draws its ingredients out; a catalog of packaged-food labels that a meal can be logged from |
 | Calendar | `/calendar` | Week, day and month views of Google Calendar |
-| Journal | `/journal` | Free-write with up to 3 prompts drawn from the day's data; auto-save; a history tab |
+| Journal | `/journal` | Free-write with up to 3 prompts drawn from the day's data; auto-save; a history tab with search |
 | Library | `/library` | Games, shows, movies and books: status, sessions, rating, review; metadata from TMDB, IGDB, Open Library and Google Books; CSV import; optional Plex watch sync; read-only share links for one item or the whole library |
 | Jobs | `/jobs` | Job Scout: a daily report of new postings and a tracker table for roles being pursued |
 | Notifications | `/notifications` | The last 30 days of pushes, filtered by All / Today / Tasks / Training / Journal / Birthdays / System |

@@ -9,6 +9,8 @@ import {
   stillGoodUntil,
   type FreshnessInput,
 } from "@/lib/nutrition/inventory-freshness";
+import { useUndoToast } from "@/components/ui/undo-toast";
+import { sendDelete } from "@/lib/mutate";
 
 /**
  * Food past its date: toss it or keep it.
@@ -22,8 +24,8 @@ import {
  *                   path as the list's Edit. Counted from today, so a long-expired item lands
  *                   back in "use soon" rather than straight back here.
  *
- * Both write through the existing inventory API and then refresh the server component; there is
- * no local copy to drift.
+ * Tossed can be undone for a few seconds before it is sent. Both write through the existing
+ * inventory API and then refresh the server component; there is no local copy to drift.
  */
 
 interface ExpiredItem extends FreshnessInput {
@@ -33,20 +35,31 @@ interface ExpiredItem extends FreshnessInput {
 
 export function ExpiredStrip({ items }: { items: ExpiredItem[] }) {
   const router = useRouter();
+  const { deferDelete } = useUndoToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const expired = expiredItems(items);
   if (expired.length === 0) return null;
 
-  async function act(id: string, method: "DELETE" | "PATCH", body?: unknown) {
+  function toss({ id, name }: ExpiredItem) {
+    const failure = `Couldn't remove ${name}`;
+    deferDelete({
+      id,
+      message: `${name} tossed`,
+      failure,
+      commit: () => sendDelete(`/api/inventory/${id}`, failure),
+    });
+  }
+
+  async function keep(id: string) {
     setBusyId(id);
     setError(null);
     try {
       const res = await fetch(`/api/inventory/${id}`, {
-        method,
-        headers: body ? { "Content-Type": "application/json" } : undefined,
-        body: body ? JSON.stringify(body) : undefined,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expires_on: stillGoodUntil() }),
       });
       if (!res.ok) {
         setError((await res.json().catch(() => ({}))).error ?? "Couldn't update that");
@@ -78,7 +91,7 @@ export function ExpiredStrip({ items }: { items: ExpiredItem[] }) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => act(item.id, "DELETE")}
+              onClick={() => toss(item)}
               style={buttonStyle(busy)}
               aria-label={`Tossed ${item.name} — remove it`}
             >
@@ -87,7 +100,7 @@ export function ExpiredStrip({ items }: { items: ExpiredItem[] }) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => act(item.id, "PATCH", { expires_on: stillGoodUntil() })}
+              onClick={() => keep(item.id)}
               style={buttonStyle(busy)}
               aria-label={`${item.name} is still good — keep it ${STILL_GOOD_DAYS} more days`}
               title={`Keep it: good for ${STILL_GOOD_DAYS} more days`}

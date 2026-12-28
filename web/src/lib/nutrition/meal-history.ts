@@ -34,7 +34,7 @@ export async function allRows<T>(
   const rows: T[] = [];
   for (;;) {
     const { data, error } = await page(rows.length, rows.length + PAGE_ROWS - 1);
-    if (error) throw new Error(`meal_log load failed: ${error.message}`);
+    if (error) throw new Error(`load failed: ${error.message}`);
     rows.push(...(data ?? []));
     if (!data || data.length < PAGE_ROWS) return rows;
   }

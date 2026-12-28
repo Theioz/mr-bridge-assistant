@@ -9,6 +9,8 @@ import {
   useSoonItems,
   type Freshness,
 } from "@/lib/nutrition/inventory-freshness";
+import { useUndoToast } from "@/components/ui/undo-toast";
+import { sendDelete } from "@/lib/mutate";
 
 /**
  * The kitchen inventory: raw ingredients on hand, action-first.
@@ -130,6 +132,7 @@ type FormState = typeof EMPTY_FORM;
 
 export function InventoryPanel({ items }: InventoryPanelProps) {
   const router = useRouter();
+  const { deferDelete } = useUndoToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -166,10 +169,14 @@ export function InventoryPanel({ items }: InventoryPanelProps) {
     setBusyId(null);
   }
 
-  async function remove(id: string) {
-    setBusyId(id);
-    await call(`/api/inventory/${id}`, "DELETE");
-    setBusyId(null);
+  function remove({ id, name }: InventoryItem) {
+    const failure = `Couldn't remove ${name}`;
+    deferDelete({
+      id,
+      message: `${name} removed`,
+      failure,
+      commit: () => sendDelete(`/api/inventory/${id}`, failure),
+    });
   }
 
   function startEdit(item: InventoryItem) {
@@ -406,8 +413,9 @@ export function InventoryPanel({ items }: InventoryPanelProps) {
                   <button
                     type="button"
                     disabled={busyId === item.id}
-                    onClick={() => remove(item.id)}
+                    onClick={() => remove(item)}
                     style={quietButtonStyle(busyId === item.id)}
+                    aria-label={`Remove ${item.name}`}
                     title="Remove — used up or thrown out."
                   >
                     {busyId === item.id ? "…" : "Remove"}

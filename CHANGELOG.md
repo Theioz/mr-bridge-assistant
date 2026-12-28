@@ -60,6 +60,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Journal search (#806).** The History tab has a search box that covers every entry, not only the month it
+  lists. It finds entries containing all the words, in any order, and shows the matching part.
+
 - **Links and shortcuts open the right screen (#804).** The Meals and Fitness tabs are now in the address
   (`/meals?tab=scanner`, `/fitness?tab=workouts`). On a training day the morning notification has a
   "Today's workout" button. Long-pressing the app icon offers Scan food, Today's workout, Groceries and Tasks.
@@ -272,6 +275,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the "10,000 Steps" habit up to 14 days back. As before, it never un-completes a day.
 
 ### Changed
+
+- **Every delete can be undone (#806).** Removing a library item or session, a kitchen or catalog item, a planned
+  meal, a logged set, a checklist item, a task list or equipment, archiving a task or habit, and cancelling a
+  workout now work as deleting a meal did: the row goes at once, and Undo stays for five seconds. The
+  "are you sure?" boxes are gone. The delete is sent when the five seconds pass or the app is left, and Undo
+  follows you to another page. If a second delete follows within the five seconds, only that one can be undone.
 
 - **The calendar is view-only (#808).** The dialogs that created, edited and deleted events are gone, with their
   API routes. Tapping an event still shows its details. The calendar tools for Claude are unchanged.

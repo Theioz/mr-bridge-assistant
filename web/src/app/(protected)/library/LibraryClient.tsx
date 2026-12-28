@@ -14,6 +14,8 @@ import ItemRow from "./components/ItemRow";
 import CoverGrid from "./components/CoverGrid";
 import ShareButton from "./components/ShareButton";
 import LibraryFilterBar from "./components/LibraryFilterBar";
+import { useUndoToast } from "@/components/ui/undo-toast";
+import { countsWithout } from "./counts";
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -52,9 +54,9 @@ export default function LibraryClient({
     setFilterYear,
     sortBy,
     setSortBy,
-    counts,
+    counts: allCounts,
     displayedItems,
-    sortedDisplayedItems,
+    sortedDisplayedItems: allSortedItems,
     availableGenres,
     availableYears,
     hasMore,
@@ -74,6 +76,14 @@ export default function LibraryClient({
     handleDeleteItem,
     clearFilters,
   } = useLibraryItems({ initialItems, initialCounts, searchMediaType });
+
+  // Items inside their undo window leave the list and the counts straight away.
+  const { hidden } = useUndoToast();
+  const sortedDisplayedItems = allSortedItems.filter((i) => !hidden.has(i.id));
+  const counts = countsWithout(
+    allCounts,
+    allSortedItems.filter((i) => hidden.has(i.id)),
+  );
 
   // ── Grouped items for list view ─────────────────────────────────────────────
   const activeItems = sortedDisplayedItems.filter((i) => i.status === "active");
