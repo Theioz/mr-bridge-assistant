@@ -322,11 +322,13 @@ export function buildWorkoutTools({ supabase, userId }: ToolContext) {
               "calendar insert",
             );
             eventId = res.data.id ?? null;
-            await supabase
+            const { error: linkError } = await supabase
               .from("workout_plans")
               .update({ calendar_event_id: eventId })
               .eq("user_id", userId)
               .eq("date", date);
+            if (linkError)
+              throw new Error(`Event created but not linked to the plan: ${linkError.message}`);
             upserted.calendar_event_id = eventId;
           }
           return ok({ plan: upserted, calendar_synced: true });

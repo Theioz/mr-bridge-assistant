@@ -211,7 +211,9 @@ export async function PATCH(req: Request) {
   );
 
   // Fire-and-forget PR computation on session completion
-  upsertExercisePRs(supabase, user.id, sessionId).catch(() => {});
+  upsertExercisePRs(supabase, user.id, sessionId).catch((err) =>
+    console.error("[strength-sessions] PRs not updated:", err),
+  );
 
   return Response.json({
     ...data,

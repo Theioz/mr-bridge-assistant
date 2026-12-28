@@ -14,33 +14,35 @@ type NutritionTargets = {
   fat_g: number;
 };
 
-async function upsert(userId: string, key: string, value: string) {
+// Every save throws when its write fails; the wizard stays on the step and says so (#823).
+// One statement per step, so a step cannot be half-saved.
+async function saveRows(userId: string, rows: { key: string; value: string }[]) {
+  if (rows.length === 0) return;
   const supabase = await createClient();
-  await supabase
-    .from("profile")
-    .upsert({ user_id: userId, key, value }, { onConflict: "user_id,key" });
+  const { error } = await supabase.from("profile").upsert(
+    rows.map((r) => ({ user_id: userId, ...r })),
+    { onConflict: "user_id,key" },
+  );
+  if (error) throw new Error(error.message);
 }
 
-async function getUser() {
+async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
   return user;
 }
 
 async function saveNameAndLocation(name: string, city: string) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
-  const supabase = await createClient();
+  const user = await requireUser();
   const rows = [
-    { user_id: user.id, key: "name", value: name },
-    { user_id: user.id, key: "location_city", value: city },
+    { key: "name", value: name },
+    { key: "location_city", value: city },
   ].filter((r) => r.value.trim());
-  for (const row of rows) {
-    await supabase.from("profile").upsert(row, { onConflict: "user_id,key" });
-  }
+  await saveRows(user.id, rows);
   revalidatePath("/dashboard");
 }
 
@@ -52,8 +54,7 @@ async function saveBodyStats(
   targetWeightLb: string,
 ) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
+  const user = await requireUser();
   const rows = [
     { key: "birthday", value: birthday },
     { key: "body_weight_lb", value: weightLb },
@@ -64,31 +65,33 @@ async function saveBodyStats(
     // the goal entered here never appeared anywhere else.
     { key: "weight_goal_lbs", value: targetWeightLb },
   ].filter((r) => r.value.trim());
-  for (const row of rows) await upsert(user.id, row.key, row.value);
+  await saveRows(user.id, rows);
 }
 
 async function saveFocus(focus: string[]) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
-  await upsert(user.id, "primary_focus", JSON.stringify(focus));
+  const user = await requireUser();
+  await saveRows(user.id, [{ key: "primary_focus", value: JSON.stringify(focus) }]);
 }
 
 async function saveFitnessGoals(goal: string, level: string, workoutDaysPerWeek: string) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
-  if (goal.trim()) await upsert(user.id, "fitness_goal", goal);
-  if (level.trim()) await upsert(user.id, "fitness_level", level);
-  if (workoutDaysPerWeek.trim()) await upsert(user.id, "workout_days_per_week", workoutDaysPerWeek);
+  const user = await requireUser();
+  const rows = [
+    { key: "fitness_goal", value: goal },
+    { key: "fitness_level", value: level },
+    { key: "workout_days_per_week", value: workoutDaysPerWeek },
+  ].filter((r) => r.value.trim());
+  await saveRows(user.id, rows);
 }
 
 async function saveWorkoutPreferences(prefs: string[], equip: string[]) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
-  await upsert(user.id, "workout_preferences", JSON.stringify(prefs));
-  await upsert(user.id, "equipment_preference", JSON.stringify(equip));
+  const user = await requireUser();
+  await saveRows(user.id, [
+    { key: "workout_preferences", value: JSON.stringify(prefs) },
+    { key: "equipment_preference", value: JSON.stringify(equip) },
+  ]);
 }
 
 async function saveNutritionTargets(
@@ -98,8 +101,7 @@ async function saveNutritionTargets(
   fatG: string,
 ) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
+  const user = await requireUser();
   // These MUST be the *_goal keys. Onboarding used to write calorie_target /
   // protein_target_g / carb_target_g / fat_target_g, which nothing else in the app
   // reads — every consumer (meals page, MacroSummaryCard, settings, the profile MCP
@@ -114,7 +116,7 @@ async function saveNutritionTargets(
     { key: "carbs_goal", value: carbsG },
     { key: "fat_goal", value: fatG },
   ].filter((r) => r.value.trim());
-  for (const row of rows) await upsert(user.id, row.key, row.value);
+  await saveRows(user.id, rows);
 }
 
 type NutritionOverrides = {
@@ -188,23 +190,20 @@ async function suggestNutritionTargets(
 
 async function saveWatchlist(tickers: string[]) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
-  await upsert(user.id, "stock_watchlist", JSON.stringify(tickers));
+  const user = await requireUser();
+  await saveRows(user.id, [{ key: "stock_watchlist", value: JSON.stringify(tickers) }]);
 }
 
 async function saveSportsFavorites(favorites: SportsFavorite[]) {
   "use server";
-  const user = await getUser();
-  if (!user) return;
-  await upsert(user.id, "sports_favorites", JSON.stringify(favorites));
+  const user = await requireUser();
+  await saveRows(user.id, [{ key: "sports_favorites", value: JSON.stringify(favorites) }]);
 }
 
 async function completeOnboarding() {
   "use server";
-  const user = await getUser();
-  if (!user) return;
-  await upsert(user.id, "onboarding_completed", "true");
+  const user = await requireUser();
+  await saveRows(user.id, [{ key: "onboarding_completed", value: "true" }]);
   redirect("/dashboard");
 }
 

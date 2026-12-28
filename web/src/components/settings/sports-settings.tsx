@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, X, Loader2, Plus } from "lucide-react";
 import type { SportsFavorite } from "@/lib/sync/sports";
 import type { Team } from "@/lib/sync/sports/provider";
+import { InlineError } from "@/components/ui/inline-error";
+import { useOptimisticSave } from "@/components/ui/useSave";
 
 interface Props {
   favorites: SportsFavorite[];
@@ -11,12 +13,16 @@ interface Props {
 }
 
 export function SportsSettings({ favorites, saveAction }: Props) {
-  const [list, setList] = useState<SportsFavorite[]>(favorites);
+  const {
+    value: list,
+    isPending,
+    error: saveError,
+    save,
+  } = useOptimisticSave<SportsFavorite[]>(favorites);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Team[]>([]);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -42,7 +48,7 @@ export function SportsSettings({ favorites, saveAction }: Props) {
     };
   }, [query]);
 
-  function handleAdd(team: Team) {
+  async function handleAdd(team: Team) {
     if (list.some((f) => f.team_id === team.team_id && f.league === team.league)) {
       setError(`${team.name} is already in your favorites`);
       return;
@@ -56,20 +62,16 @@ export function SportsSettings({ favorites, saveAction }: Props) {
       color: team.color,
     };
     const next = [...list, fav];
-    setList(next);
+    const typed = query;
     setQuery("");
     setResults([]);
-    startTransition(async () => {
-      await saveAction(next);
-    });
+    const ok = await save(next, `Couldn't add ${team.name} — try again.`, saveAction);
+    if (!ok) setQuery((cur) => cur || typed);
   }
 
   function handleRemove(teamId: string, league: string) {
     const next = list.filter((f) => !(f.team_id === teamId && f.league === league));
-    setList(next);
-    startTransition(async () => {
-      await saveAction(next);
-    });
+    void save(next, "Couldn't remove that team — try again.", saveAction);
   }
 
   return (
@@ -129,6 +131,7 @@ export function SportsSettings({ favorites, saveAction }: Props) {
             />
           )}
         </div>
+        <InlineError message={saveError} style={{ marginTop: "var(--space-2)" }} />
         {error && (
           <p
             style={{

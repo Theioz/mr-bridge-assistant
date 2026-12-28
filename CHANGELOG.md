@@ -117,6 +117,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **Settings, onboarding, notifications and the theme toggle say when a save fails (#823).** Their
+  server actions ignored database errors, so a rejected save looked like a saved one. They now show
+  an error, keep what was typed, and put a control back to its last saved value. Onboarding stays on
+  the step instead of moving on. Equipment added in settings can be removed without a reload first;
+  the new row used to carry a made-up id, so removing it did nothing.
+- **Other dropped database errors (#823).** Deleting a repeating task stops if its upcoming tasks
+  can't be removed, instead of leaving them behind. Completing a task, calendar links on workouts and
+  tasks, personal records and exercise descriptions now report the failure. Background writes that
+  must not stop the job (sync log, cleanups, recipe audit) log it.
+
 - **A saved edit always shows without a reload (#822).** Next.js 16.2.4 sometimes fetched the new
   value after a save and did not draw it, so a successful save looked like a failed one (10 of 30
   automated edits on `/meals`). Upgraded `next`, `eslint-config-next` and `@next/bundle-analyzer`
@@ -2730,4 +2740,3 @@ attribute 'data'` and looked like a code failure / "no workouts this week" inste
 - Env: `FITBIT_CLIENT_ID`, `FITBIT_CLIENT_SECRET`, `FITBIT_OAUTH_REDIRECT_URI`,
   `FITBIT_WEIGHT_UNIT`. Google Health reuses `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
   and adds only `GOOGLE_HEALTH_OAUTH_REDIRECT_URI`.
-

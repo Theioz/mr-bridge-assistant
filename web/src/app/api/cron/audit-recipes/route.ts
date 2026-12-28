@@ -112,13 +112,14 @@ export async function GET(request: NextRequest) {
     .eq("key", FINGERPRINT_KEY)
     .maybeSingle();
   const changed = (lastFp?.value ?? "") !== fingerprint;
-  await db
+  // Non-fatal: the cost of losing this is one repeated notification.
+  const { error: fpError } = await db
     .from("profile")
     .upsert(
       { user_id: ownerUserId, key: FINGERPRINT_KEY, value: fingerprint },
       { onConflict: "user_id,key" },
-    )
-    .then(undefined, () => undefined);
+    );
+  if (fpError) console.error("[audit-recipes] fingerprint not saved:", fpError.message);
 
   if (actionable.length && changed) {
     const summary = Object.entries(byKind)
@@ -132,10 +133,10 @@ export async function GET(request: NextRequest) {
       (backlog ? ` (plus ${backlog} known-unpinned, not counted)` : "");
 
     // In-app notification. Non-fatal: a failed insert must not fail the audit.
-    await db
+    const { error: notifyError } = await db
       .from("notifications")
-      .insert({ user_id: ownerUserId, type: "recipe_audit", title, body })
-      .then(undefined, () => undefined);
+      .insert({ user_id: ownerUserId, type: "recipe_audit", title, body });
+    if (notifyError) console.error("[audit-recipes] notification not saved:", notifyError.message);
 
     const topic = process.env.NTFY_TOPIC;
     if (topic) {

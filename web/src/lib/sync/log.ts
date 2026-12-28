@@ -6,7 +6,11 @@ export async function logSync(
   status: string,
   rowsWritten: number,
 ): Promise<void> {
-  await db.from("sync_log").insert({ source, status, records_written: rowsWritten });
+  // Never thrown: the data is already synced, and only the "last synced" line depends on this row.
+  const { error } = await db
+    .from("sync_log")
+    .insert({ source, status, records_written: rowsWritten });
+  if (error) console.error(`[sync] ${source} run not logged:`, error.message);
 }
 
 /** Returns seconds since last successful sync, or null if never synced. */

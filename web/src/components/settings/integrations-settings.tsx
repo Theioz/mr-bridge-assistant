@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { formatRelative } from "@/lib/relative-time";
+import { InlineError } from "@/components/ui/inline-error";
+import { useOptimisticSave, useSave } from "@/components/ui/useSave";
 import type { SyncStatus } from "@/lib/sync/log";
 import type { MetricPreferences } from "@/lib/metric-preferences";
 
@@ -229,26 +231,40 @@ export function IntegrationsSettings({
   saveMetricPreferencesAction,
   errorParam,
 }: IntegrationsSettingsProps) {
-  const [googlePending, startGoogleTransition] = useTransition();
-  const [ouraPending, startOuraTransition] = useTransition();
-  const [googleHealthPending, startGoogleHealthTransition] = useTransition();
-  const [prefsPending, startPrefsTransition] = useTransition();
+  const google = useSave();
+  const oura = useSave();
+  const googleHealth = useSave();
   const [ouraSync, setOuraSync] = useState<SyncStatus | null>(ouraLastSync ?? null);
   const [googleHealthSync, setGoogleHealthSync] = useState<SyncStatus | null>(
     googleHealthLastSync ?? null,
   );
-  const [localPrefs, setLocalPrefs] = useState<MetricPreferences>(metricPreferences);
+  const {
+    value: localPrefs,
+    isPending: prefsPending,
+    error: prefsError,
+    save: savePrefs,
+  } = useOptimisticSave<MetricPreferences>(metricPreferences);
   const [prefsSaved, setPrefsSaved] = useState(false);
 
-  function handlePrefChange(metric: keyof MetricPreferences, source: string) {
-    const updated = { ...localPrefs, [metric]: source };
-    setLocalPrefs(updated);
+  async function handlePrefChange(metric: keyof MetricPreferences, source: string) {
     setPrefsSaved(false);
-    startPrefsTransition(async () => {
-      await saveMetricPreferencesAction({ [metric]: source });
-      setPrefsSaved(true);
-      setTimeout(() => setPrefsSaved(false), 2000);
-    });
+    // Everything changed since load, not just this one: a newer save has to cover an older one that
+    // failed. Untouched metrics stay unwritten, so they keep following the defaults.
+    const ok = await savePrefs(
+      { ...localPrefs, [metric]: source },
+      "Couldn't save that data source — try again.",
+      (prefs) =>
+        saveMetricPreferencesAction(
+          Object.fromEntries(
+            Object.entries(prefs).filter(
+              ([k, v]) => k === metric || v !== metricPreferences[k as keyof MetricPreferences],
+            ),
+          ),
+        ),
+    );
+    if (!ok) return;
+    setPrefsSaved(true);
+    setTimeout(() => setPrefsSaved(false), 2000);
   }
 
   const errorMsg = errorParam ? ERROR_MESSAGES[errorParam] : null;
@@ -314,6 +330,7 @@ export function IntegrationsSettings({
           ) : (
             <span style={descStyle}>Calendar and Fitness</span>
           )}
+          <InlineError message={google.error} />
         </div>
 
         <div style={actionColStyle}>
@@ -322,11 +339,16 @@ export function IntegrationsSettings({
               <span style={connectedBadgeStyle}>Connected</span>
               <button
                 type="button"
-                disabled={googlePending}
-                onClick={() => startGoogleTransition(() => disconnectAction())}
-                style={disconnectButtonStyle(googlePending)}
+                disabled={google.isPending}
+                onClick={() =>
+                  void google.save(
+                    "Couldn't disconnect Google — it is still connected. Try again.",
+                    disconnectAction,
+                  )
+                }
+                style={disconnectButtonStyle(google.isPending)}
               >
-                {googlePending ? "Disconnecting…" : "Disconnect"}
+                {google.isPending ? "Disconnecting…" : "Disconnect"}
               </button>
             </>
           ) : (
@@ -362,6 +384,7 @@ export function IntegrationsSettings({
             ) : (
               <span style={descStyle}>Ring data — sleep, readiness, HRV</span>
             )}
+            <InlineError message={oura.error} />
           </div>
 
           <div style={actionColStyle}>
@@ -371,11 +394,16 @@ export function IntegrationsSettings({
                 <SyncNowButton endpoint="/api/sync/oura" onDone={setOuraSync} />
                 <button
                   type="button"
-                  disabled={ouraPending}
-                  onClick={() => startOuraTransition(() => disconnectOuraAction())}
-                  style={disconnectButtonStyle(ouraPending)}
+                  disabled={oura.isPending}
+                  onClick={() =>
+                    void oura.save(
+                      "Couldn't disconnect Oura — it is still connected. Try again.",
+                      disconnectOuraAction,
+                    )
+                  }
+                  style={disconnectButtonStyle(oura.isPending)}
                 >
-                  {ouraPending ? "Disconnecting…" : "Disconnect"}
+                  {oura.isPending ? "Disconnecting…" : "Disconnect"}
                 </button>
               </>
             ) : (
@@ -413,6 +441,7 @@ export function IntegrationsSettings({
           ) : (
             <span style={descStyle}>Workouts, weight, heart rate</span>
           )}
+          <InlineError message={googleHealth.error} />
         </div>
 
         <div style={actionColStyle}>
@@ -422,11 +451,16 @@ export function IntegrationsSettings({
               <SyncNowButton endpoint="/api/sync/google-health" onDone={setGoogleHealthSync} />
               <button
                 type="button"
-                disabled={googleHealthPending}
-                onClick={() => startGoogleHealthTransition(() => disconnectGoogleHealthAction())}
-                style={disconnectButtonStyle(googleHealthPending)}
+                disabled={googleHealth.isPending}
+                onClick={() =>
+                  void googleHealth.save(
+                    "Couldn't disconnect Google Health — it is still connected. Try again.",
+                    disconnectGoogleHealthAction,
+                  )
+                }
+                style={disconnectButtonStyle(googleHealth.isPending)}
               >
-                {googleHealthPending ? "Disconnecting…" : "Disconnect"}
+                {googleHealth.isPending ? "Disconnecting…" : "Disconnect"}
               </button>
             </>
           ) : (
@@ -469,6 +503,7 @@ export function IntegrationsSettings({
             </span>
           )}
         </div>
+        <InlineError message={prefsError} style={{ marginBottom: "var(--space-2)" }} />
         <p style={{ ...descStyle, marginBottom: "var(--space-4)" }}>
           When multiple integrations provide the same data, choose which source the assistant reads.
         </p>

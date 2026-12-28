@@ -266,11 +266,13 @@ export async function eatFromCook(
   if (drawErr) throw new Error(`cook drawdown failed: ${drawErr.message}`);
 
   if (input.mealPlanId) {
-    await db
+    const { error: planErr } = await db
       .from("meal_plans")
       .update({ status: "eaten", updated_at: new Date().toISOString() })
       .eq("id", input.mealPlanId)
       .eq("user_id", userId);
+    // Logged, not thrown: the meal and the portions are saved, and a retry would log them twice.
+    if (planErr) console.error("[cooks] meal plan not marked eaten:", planErr.message);
   }
 
   return { mealLogId: logged.id as string, portionsRemaining: remaining, macros };

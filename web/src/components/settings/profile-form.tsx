@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { useUnsavedChangesWarning } from "@/lib/use-unsaved-changes-warning";
+import { InlineError } from "@/components/ui/inline-error";
+import { useSave } from "@/components/ui/useSave";
 
 interface Field {
   key: string;
@@ -343,8 +345,8 @@ function SuggestedNutritionCallout({
   const [mode, setMode] = useState<GoalMode>("lose");
   const [proteinPerLb, setProteinPerLb] = useState(1.0);
   const [applied, setApplied] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [isDismissPending, startDismissTransition] = useTransition();
+  const { isPending, error, save } = useSave();
+  const { isPending: isDismissPending, error: dismissError, save: saveDismiss } = useSave();
 
   if (!weightGoal || isNaN(weightGoal)) return null;
   if (values["nutrition_suggestion_dismissed"] === "true") return null;
@@ -352,24 +354,25 @@ function SuggestedNutritionCallout({
   const calMultiplier = GOAL_MODES.find((m) => m.key === mode)!.multiplier;
   const suggested = suggestMacros(weightGoal, calMultiplier, proteinPerLb);
 
-  function applyAll() {
-    startTransition(async () => {
-      await Promise.all([
+  async function applyAll() {
+    const ok = await save("Couldn't apply all of those targets — try again.", () =>
+      Promise.all([
         updateAction("calorie_goal", String(suggested.calories)),
         updateAction("protein_goal", String(suggested.protein)),
         updateAction("carbs_goal", String(suggested.carbs)),
         updateAction("fat_goal", String(suggested.fat)),
         updateAction("fiber_goal", String(suggested.fiber)),
-      ]);
-      setApplied(true);
-      setTimeout(() => setApplied(false), 2500);
-    });
+      ]),
+    );
+    if (!ok) return;
+    setApplied(true);
+    setTimeout(() => setApplied(false), 2500);
   }
 
   function dismiss() {
-    startDismissTransition(async () => {
-      await updateAction("nutrition_suggestion_dismissed", "true");
-    });
+    void saveDismiss("Couldn't dismiss this — try again.", () =>
+      updateAction("nutrition_suggestion_dismissed", "true"),
+    );
   }
 
   const activeMode = GOAL_MODES.find((m) => m.key === mode)!;
@@ -510,6 +513,7 @@ function SuggestedNutritionCallout({
           )}
         </button>
       </div>
+      <InlineError message={error ?? dismissError} />
     </div>
   );
 }
@@ -532,7 +536,7 @@ function FieldRow({
   const [value, setValue] = useState(initialValue);
   const [baseline, setBaseline] = useState(initialValue);
   const [saved, setSaved] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const { isPending, error, save } = useSave();
 
   const isDirty = value !== baseline;
 
@@ -542,19 +546,20 @@ function FieldRow({
   }, [isDirty, field.key, onDirtyChange]);
 
   async function handleSave() {
-    startTransition(async () => {
-      const trimmed = value.trim();
+    const trimmed = value.trim();
+    const ok = await save(`Couldn't save ${field.label} — try again.`, async () => {
       if (trimmed === "") {
         await deleteAction(field.key);
         if (field.fallbackKey) await deleteAction(field.fallbackKey);
       } else {
         await updateAction(field.key, trimmed);
       }
-      setValue(trimmed);
-      setBaseline(trimmed);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
     });
+    if (!ok) return;
+    setValue(trimmed);
+    setBaseline(trimmed);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
   }
 
   return (
@@ -652,6 +657,7 @@ function FieldRow({
           )}
         </button>
       </div>
+      <InlineError message={error} style={{ marginTop: "var(--space-1)" }} />
     </div>
   );
 }
@@ -675,7 +681,7 @@ function HeightRow({
   const [baselineFt, setBaselineFt] = useState(initFt);
   const [baselineIn, setBaselineIn] = useState(initIn);
   const [saved, setSaved] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const { isPending, error, save } = useSave();
 
   const isDirty = ft !== baselineFt || inches !== baselineIn;
 
@@ -684,19 +690,16 @@ function HeightRow({
     return () => onDirtyChange?.("height_cm", false);
   }, [isDirty, onDirtyChange]);
 
-  function handleSave() {
-    startTransition(async () => {
-      const cm = ftInToCm(ft, inches);
-      if (cm === "") {
-        await deleteAction("height_cm");
-      } else {
-        await updateAction("height_cm", cm);
-      }
-      setBaselineFt(ft);
-      setBaselineIn(inches);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    });
+  async function handleSave() {
+    const cm = ftInToCm(ft, inches);
+    const ok = await save("Couldn't save Height — try again.", () =>
+      cm === "" ? deleteAction("height_cm") : updateAction("height_cm", cm),
+    );
+    if (!ok) return;
+    setBaselineFt(ft);
+    setBaselineIn(inches);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
   }
 
   const inputBase: React.CSSProperties = {
@@ -811,35 +814,39 @@ function HeightRow({
           )}
         </button>
       </div>
+      <InlineError message={error} style={{ marginTop: "var(--space-1)" }} />
     </div>
   );
 }
 
 function RecalculateLink({ deleteAction }: { deleteAction: (key: string) => Promise<void> }) {
-  const [isPending, startTransition] = useTransition();
+  const { isPending, error, save } = useSave();
   return (
-    <button
-      onClick={() =>
-        startTransition(async () => {
-          await deleteAction("nutrition_suggestion_dismissed");
-        })
-      }
-      disabled={isPending}
-      className="cursor-pointer disabled:opacity-40"
-      style={{
-        fontSize: "var(--t-micro)",
-        color: "var(--color-primary)",
-        background: "transparent",
-        border: "none",
-        padding: 0,
-      }}
-    >
-      {isPending ? (
-        <Loader2 size={11} className="animate-spin inline" />
-      ) : (
-        "Recalculate suggested macros"
-      )}
-    </button>
+    <>
+      <button
+        onClick={() =>
+          void save("Couldn't bring the suggestion back — try again.", () =>
+            deleteAction("nutrition_suggestion_dismissed"),
+          )
+        }
+        disabled={isPending}
+        className="cursor-pointer disabled:opacity-40"
+        style={{
+          fontSize: "var(--t-micro)",
+          color: "var(--color-primary)",
+          background: "transparent",
+          border: "none",
+          padding: 0,
+        }}
+      >
+        {isPending ? (
+          <Loader2 size={11} className="animate-spin inline" />
+        ) : (
+          "Recalculate suggested macros"
+        )}
+      </button>
+      <InlineError message={error} />
+    </>
   );
 }
 

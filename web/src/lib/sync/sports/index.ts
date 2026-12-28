@@ -76,7 +76,11 @@ export async function syncSports(
     .map((r: { id: string }) => r.id);
   let removed = 0;
   if (orphanIds.length > 0) {
-    const { count } = await db.from("sports_cache").delete({ count: "exact" }).in("id", orphanIds);
+    const { count, error } = await db
+      .from("sports_cache")
+      .delete({ count: "exact" })
+      .in("id", orphanIds);
+    if (error) console.error("[sports] orphan cleanup failed:", error.message);
     removed = count ?? 0;
   }
 

@@ -90,6 +90,7 @@ export async function recordPick(query: string, fdcId: number, description: stri
       .eq("query", key)
       .maybeSingle();
 
+    // Its error is ignored on purpose: this is a cache (see the file header).
     await supabase.from("usda_food_picks").upsert(
       {
         query: key,

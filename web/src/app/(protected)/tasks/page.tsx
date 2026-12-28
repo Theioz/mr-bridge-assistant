@@ -114,14 +114,15 @@ async function completeTask(taskId: string): Promise<{ error?: string }> {
   "use server";
   try {
     const supabase = await createClient();
-    const { error } = await supabase.from("tasks").update({ status: "completed" }).eq("id", taskId);
-    if (error) return { error: error.message };
-    // Also complete any active subtasks
-    await supabase
+    // Active subtasks first: if either write fails the parent is still on the list to retry.
+    const { error: subtaskError } = await supabase
       .from("tasks")
       .update({ status: "completed" })
       .eq("parent_id", taskId)
       .eq("status", "active");
+    if (subtaskError) return { error: subtaskError.message };
+    const { error } = await supabase.from("tasks").update({ status: "completed" }).eq("id", taskId);
+    if (error) return { error: error.message };
     revalidatePath("/tasks");
     revalidatePath("/dashboard");
     return {};
@@ -229,7 +230,16 @@ async function completeSubtask(id: string): Promise<{ error?: string }> {
         .eq("parent_id", subtask.parent_id);
       const allDone = (siblings ?? []).every((s) => s.status === "completed");
       if (allDone) {
-        await supabase.from("tasks").update({ status: "completed" }).eq("id", subtask.parent_id);
+        const { error: parentError } = await supabase
+          .from("tasks")
+          .update({ status: "completed" })
+          .eq("id", subtask.parent_id);
+        if (parentError) {
+          revalidatePath("/tasks");
+          return {
+            error: `Subtask done, but its task couldn't be completed: ${parentError.message}`,
+          };
+        }
       }
     }
     revalidatePath("/tasks");

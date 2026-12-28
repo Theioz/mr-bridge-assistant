@@ -7,9 +7,9 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addMonths, validateSeries, type Freq, type SeriesDraft } from "./recurrence";
-import { retentionFloor } from "./retention";
-import { SPAWN_HORIZON_DAYS } from "./series-health";
+import { addMonths, validateSeries, type Freq, type SeriesDraft } from "./recurrence.ts";
+import { retentionFloor } from "./retention.ts";
+import { SPAWN_HORIZON_DAYS } from "./series-health.ts";
 
 const SERIES_COLUMNS =
   "id, list_id, title, priority, freq, interval, byweekday, starts_on, ends_on, last_spawned, expiry_dismissed_at, created_at, updated_at";
@@ -191,7 +191,11 @@ export async function spawnOccurrences({
   }
 
   const highWater = windowEnd > todayStr ? windowEnd : todayStr;
-  await supabase.from("task_series").update({ last_spawned: highWater }).eq("id", seriesId);
+  const { error: markError } = await supabase
+    .from("task_series")
+    .update({ last_spawned: highWater })
+    .eq("id", seriesId);
+  if (markError) console.error("[series] last_spawned not saved:", markError.message);
 
   return inserted?.length ?? 0;
 }
@@ -415,13 +419,19 @@ export async function updateSeries({
   // if it is already done and rebuilds it if it is not — the rule changed, so an untouched future
   // row should follow the new rule.
   const todayStr = toDateString(new Date());
-  await supabase
+  const { error: clearError } = await supabase
     .from("tasks")
     .delete()
     .eq("series_id", seriesId)
     .eq("user_id", userId)
     .eq("status", "active")
     .gte("occurrence_date", todayStr);
+  if (clearError) {
+    return {
+      ok: false,
+      error: `The series was changed, but its upcoming tasks weren't: ${clearError.message}`,
+    };
+  }
 
   const spawned = await spawnOccurrences({ supabase, userId, seriesId });
   return { ok: true, series: data ?? undefined, spawned };
@@ -442,13 +452,15 @@ export async function deleteSeries({
   seriesId: string;
 }): Promise<SeriesResult> {
   const todayStr = toDateString(new Date());
-  await supabase
+  const { error: clearError } = await supabase
     .from("tasks")
     .delete()
     .eq("series_id", seriesId)
     .eq("user_id", userId)
     .eq("status", "active")
     .gte("occurrence_date", todayStr);
+  // Stop here: deleting the series now would strand these as ordinary tasks (FK `on delete set null`).
+  if (clearError) return { ok: false, error: clearError.message };
 
   const { error } = await supabase
     .from("task_series")
