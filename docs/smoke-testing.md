@@ -16,7 +16,7 @@ smoke) and the multi-hour #323 pre-release verification.
   `/notifications`, `/settings`, `/login`).
 - `smoke/specs/touch-targets.spec.ts`: on an emulated phone, every button, tab and picker on 25 views is at
   least 44x44 and no page is wider than the screen.
-- Plus targeted specs: `calendar-smoke`, `deep-links`, `dashboard-hydration`, `export`,
+- Plus targeted specs: `calendar-smoke`, `deep-links`, `undo`, `dashboard-hydration`, `export`,
   `login-smoke`, `security-headers`, `tasks-mutation-errors`,
   `mutation-errors` (meals, library, habits).
 - `smoke/perf/lighthouse.mts` — Lighthouse Core Web Vitals sweep across

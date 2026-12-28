@@ -5,6 +5,7 @@ import type { HabitRegistry, HabitLog } from "@/lib/types";
 import { getHabitIcon } from "@/lib/habit-icons";
 import { InlineError } from "@/components/ui/inline-error";
 import HabitIconPicker from "./habit-icon-picker";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 interface Props {
   habit: HabitRegistry;
@@ -33,7 +34,7 @@ export default function HabitToggle({
 }: Props) {
   const [optimistic, setOptimistic] = useState<boolean | undefined>(log?.completed);
   const [isPending, startTransition] = useTransition();
-  const [archivePending, startArchiveTransition] = useTransition();
+  const { deferDelete, hidden } = useUndoToast();
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(habit.name);
   const [editCategory, setEditCategory] = useState(habit.category ?? "");
@@ -44,7 +45,7 @@ export default function HabitToggle({
   const [error, setError] = useState<string | null>(null);
 
   const completed = optimistic ?? false;
-  const pending = isPending || archivePending || editPending;
+  const pending = isPending || editPending;
 
   function handleToggle() {
     const next = !completed;
@@ -62,15 +63,16 @@ export default function HabitToggle({
 
   function handleArchive() {
     if (!archiveAction) return;
-    setError(null);
-    startArchiveTransition(async () => {
-      try {
-        await archiveAction(habit.id);
-      } catch {
-        setError("Couldn't archive this habit — try again.");
-      }
+    deferDelete({
+      id: habit.id,
+      message: `${habit.name} archived`,
+      failure: "Couldn't archive this habit — try again.",
+      commit: () => archiveAction(habit.id),
+      restorable: true,
     });
   }
+
+  if (hidden.has(habit.id)) return null;
 
   return (
     <div
@@ -176,7 +178,7 @@ export default function HabitToggle({
         <>
           <button
             onClick={handleToggle}
-            disabled={isPending || archivePending}
+            disabled={isPending}
             aria-checked={completed}
             role="checkbox"
             className="hover-bg-subtle"
@@ -263,7 +265,6 @@ export default function HabitToggle({
               {updateAction && (
                 <button
                   onClick={() => setEditing(true)}
-                  disabled={archivePending}
                   className="cursor-pointer hover-text-brighten disabled:opacity-40"
                   style={{
                     fontSize: "var(--t-micro)",
@@ -281,7 +282,6 @@ export default function HabitToggle({
               {archiveAction && (
                 <button
                   onClick={handleArchive}
-                  disabled={archivePending}
                   className="cursor-pointer hover-text-danger disabled:opacity-40"
                   style={{
                     fontSize: "var(--t-micro)",

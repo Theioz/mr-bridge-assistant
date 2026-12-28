@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { ChevronUp, ChevronDown, X } from "lucide-react";
 import type {
   WorkoutPlan,
@@ -15,6 +15,7 @@ import { InlineSetLogger } from "./inline-set-logger";
 import { UnplannedExercises } from "./unplanned-exercises";
 import { EndOfWorkoutRecap } from "./end-of-workout-recap";
 import { CollapsibleNote } from "@/components/ui/collapsible-note";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 interface Props {
   plans: WorkoutPlan[];
@@ -465,32 +466,28 @@ export function WeeklyWorkoutPlan({
   const [open, setOpen] = useState<Record<string, boolean>>(() => ({
     [todayDate]: true,
   }));
-  const [cancellingDates, setCancellingDates] = useState<Set<string>>(new Set());
-  const [, startTransition] = useTransition();
+  const { deferDelete, hidden } = useUndoToast();
 
   function toggle(date: string) {
     setOpen((prev) => ({ ...prev, [date]: !prev[date] }));
   }
 
   function handleCancel(date: string, planName: string | null) {
-    const label = planName ?? "this workout";
-    if (!window.confirm(`Cancel ${label} on ${date}? This will also delete the calendar event.`))
-      return;
-    setCancellingDates((prev) => new Set(prev).add(date));
-    startTransition(async () => {
-      await cancelAction?.(date);
-      setCancellingDates((prev) => {
-        const next = new Set(prev);
-        next.delete(date);
-        return next;
-      });
+    if (!cancelAction) return;
+    deferDelete({
+      id: `workout:${date}`,
+      message: `${planName ?? "Workout"} cancelled, with its calendar event`,
+      failure: "Couldn't cancel that workout",
+      commit: () => cancelAction(date),
+      restorable: true,
     });
   }
 
   if (days.length === 0) return null;
 
   const todayPlan = days.find((d) => d.isToday)?.plan;
-  const activePlan = todayPlan?.status === "cancelled" ? undefined : todayPlan;
+  const activePlan =
+    todayPlan?.status === "cancelled" || hidden.has(`workout:${todayDate}`) ? undefined : todayPlan;
   const planned = activePlan?.workout ?? [];
   const plannedNames = new Set(planned.map((ex) => ex.exercise.toLowerCase()));
   const unplannedExercises = (
@@ -601,8 +598,7 @@ export function WeeklyWorkoutPlan({
             );
           }
 
-          const isCancelled = day.plan.status === "cancelled";
-          const isCancelling = cancellingDates.has(day.date);
+          const isCancelled = day.plan.status === "cancelled" || hidden.has(`workout:${day.date}`);
 
           if (isCancelled) {
             return (
@@ -677,8 +673,6 @@ export function WeeklyWorkoutPlan({
               key={day.date}
               style={{
                 borderTop: isFirst ? undefined : "1px solid var(--rule-soft)",
-                opacity: isCancelling ? 0.5 : 1,
-                transition: "opacity var(--motion-fast) var(--ease-out-quart)",
               }}
             >
               <button
@@ -810,7 +804,6 @@ export function WeeklyWorkoutPlan({
                     <div style={{ marginTop: "var(--space-4)" }}>
                       <button
                         onClick={() => handleCancel(day.date, day.plan!.name)}
-                        disabled={isCancelling}
                         className="flex items-center cursor-pointer disabled:opacity-40"
                         style={{
                           gap: "var(--space-1)",

@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { GripVertical, Trash2 } from "lucide-react";
 import type { BacklogItem } from "@/lib/types";
-import { mutate } from "@/lib/mutate";
-import { InlineError } from "@/components/ui/inline-error";
+import { sendDelete } from "@/lib/mutate";
 import { MEDIA_LABELS, STATUS_COLORS, STATUS_LABELS, getGenres } from "../shared";
+import { useUndoToast } from "@/components/ui/undo-toast";
 
 function StatusBadge({ status }: { status: string }) {
   return (
@@ -87,23 +86,20 @@ export default function ItemRow({
   onDrop: (targetId: string) => void;
   onDelete: (id: string) => void;
 }) {
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { deferDelete } = useUndoToast();
   const genres = getGenres(item);
 
-  const handleDelete = async (e: React.MouseEvent) => {
+  const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm(`Remove "${item.title}" from your library?`)) return;
-    setDeleting(true);
-    setError(null);
-    const res = await mutate(`/api/backlog/${item.id}`, {
-      method: "DELETE",
-      failure: "Couldn't remove that",
+    const failure = `Couldn't remove "${item.title}"`;
+    deferDelete({
+      id: item.id,
+      message: `"${item.title}" removed`,
+      failure,
+      commit: () => sendDelete(`/api/backlog/${item.id}`, failure),
+      onCommitted: () => onDelete(item.id),
     });
-    if (res.ok) return onDelete(item.id);
-    setDeleting(false);
-    setError(res.error);
   };
 
   return (
@@ -239,15 +235,14 @@ export default function ItemRow({
         <StatusBadge status={item.status} />
         <button
           onClick={handleDelete}
-          disabled={deleting}
           title="Remove from library"
           style={{
             background: "none",
             border: "none",
-            cursor: deleting ? "not-allowed" : "pointer",
+            cursor: "pointer",
             color: "var(--color-text-muted)",
             padding: "4px",
-            opacity: deleting ? 0.3 : 0.5,
+            opacity: 0.5,
             display: "flex",
             alignItems: "center",
           }}
@@ -255,7 +250,6 @@ export default function ItemRow({
           <Trash2 size={14} />
         </button>
       </div>
-      <InlineError message={error} style={{ flexBasis: "100%" }} />
     </div>
   );
 }

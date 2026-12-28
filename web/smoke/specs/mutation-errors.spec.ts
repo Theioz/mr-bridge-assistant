@@ -122,10 +122,13 @@ test("library failures keep the draft, the share link and the item", async ({
   await expect(stop).toBeVisible();
 
   await failRequests(page, `**/api/backlog/${id}`, "DELETE");
-  page.on("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(alert(page, "Couldn't delete this item")).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/library/${id}$`));
+  await expect(page).toHaveURL(/\/library$/);
+  const item = page.getByText(`smoke-792-book-${stamp}`, { exact: true });
+  await expect(item).toHaveCount(0);
+  // Sent when the undo window closes; the item comes back with the reason.
+  await expect(alert(page, `Couldn't delete "smoke-792-book-${stamp}"`)).toBeVisible();
+  await expect(item).toBeVisible();
 
   await page.request.delete(`/api/backlog/${id}`);
 });

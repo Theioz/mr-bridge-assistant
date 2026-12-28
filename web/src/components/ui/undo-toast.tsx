@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -10,17 +11,34 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { useRouter } from "next/navigation";
 
-type ToastState = {
-  id: number;
+/** How long a delete can be undone before it is sent. */
+const UNDO_MS = 5000;
+
+export interface DeferredDelete {
+  /** The row's id. It is in `hidden` from the tap until the delete is undone or fails. */
+  id: string;
+  /** Shown beside Undo, e.g. "Meal deleted". */
   message: string;
-  onUndo: () => void;
-  durationMs: number;
-} | null;
+  /** Sends the delete. Resolves with an error, or throws, when the row is still there. */
+  commit: () => Promise<{ error?: string } | void>;
+  /** What to say when `commit` throws, since a server action's own message is redacted. */
+  failure: string;
+  /** For state the server refresh does not replace. */
+  onCommitted?: () => void;
+  /** Set when the same id can come back (an archived habit), so it must not stay hidden. */
+  restorable?: boolean;
+}
 
 type ToastContextValue = {
-  show: (message: string, onUndo: () => void, durationMs?: number) => void;
-  /** Stays until dismissed. Separate from `show`, so it never replaces a live Undo. */
+  /** Hides the row at once and deletes it when the undo window closes. Works across pages. */
+  deferDelete: (item: DeferredDelete) => void;
+  /** Cancels a delete that has not been sent. */
+  undoDelete: (id: string) => void;
+  /** Ids to leave out of every list. */
+  hidden: ReadonlySet<string>;
+  /** Stays until dismissed. */
   showError: (message: string) => void;
 };
 
@@ -87,54 +105,92 @@ export function ErrorToast(props: { message: string; onDismiss: () => void }) {
 }
 
 export function UndoToastProvider({ children }: { children: React.ReactNode }) {
-  const [toast, setToast] = useState<ToastState>(null);
+  const router = useRouter();
+  const [toast, setToast] = useState<{ id: string; message: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const idRef = useRef(0);
-
-  const clear = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setToast(null);
-  }, []);
-
-  const show = useCallback((message: string, onUndo: () => void, durationMs = 5000) => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    const id = ++idRef.current;
-    setToast({ id, message, onUndo, durationMs });
-    timerRef.current = setTimeout(() => {
-      setToast((t) => (t && t.id === id ? null : t));
-      timerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const pending = useRef(
+    new Map<string, { item: DeferredDelete; timer: ReturnType<typeof setTimeout> }>(),
   );
 
-  const value = useMemo(() => ({ show, showError: setError }), [show]);
+  const unhide = useCallback((id: string) => {
+    setHidden((prev) => new Set([...prev].filter((h) => h !== id)));
+  }, []);
+
+  const send = useCallback(
+    async (id: string) => {
+      const entry = pending.current.get(id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      pending.current.delete(id);
+      setToast((t) => (t?.id === id ? null : t));
+      const { item } = entry;
+      const failed = await item.commit().then(
+        (res) => res?.error,
+        () => item.failure,
+      );
+      if (failed) {
+        unhide(id);
+        setError(failed);
+        return;
+      }
+      // One transition, so a restorable row is not drawn again before the refreshed data arrives.
+      startTransition(() => {
+        item.onCommitted?.();
+        router.refresh();
+        if (item.restorable) unhide(id);
+      });
+    },
+    [router, unhide],
+  );
+
+  const deferDelete = useCallback(
+    (item: DeferredDelete) => {
+      if (pending.current.has(item.id)) return;
+      const timer = setTimeout(() => void send(item.id), UNDO_MS);
+      pending.current.set(item.id, { item, timer });
+      setHidden((prev) => new Set(prev).add(item.id));
+      setToast({ id: item.id, message: item.message });
+    },
+    [send],
+  );
+
+  const undoDelete = useCallback(
+    (id: string) => {
+      const entry = pending.current.get(id);
+      if (entry) clearTimeout(entry.timer);
+      pending.current.delete(id);
+      unhide(id);
+      setToast((t) => (t?.id === id ? null : t));
+    },
+    [unhide],
+  );
+
+  // A phone can kill the app in the background, and the timer with it. Send what is waiting as
+  // soon as the app is left, or the row would be back next time.
+  useEffect(() => {
+    const flush = () => {
+      if (document.visibilityState === "hidden") for (const id of pending.current.keys()) send(id);
+    };
+    document.addEventListener("visibilitychange", flush);
+    return () => document.removeEventListener("visibilitychange", flush);
+  }, [send]);
+
+  const value = useMemo(
+    () => ({ deferDelete, undoDelete, hidden, showError: setError }),
+    [deferDelete, undoDelete, hidden],
+  );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
       {(toast || error) && (
-        <div className={STACK_CLASS} style={stackStyle}>
+        <div className={`${STACK_CLASS} print:hidden`} style={stackStyle}>
           {error && <ErrorBox message={error} onDismiss={() => setError(null)} />}
           {toast && (
             <div role="status" aria-live="polite" style={toastStyle}>
               <span>{toast.message}</span>
-              <button
-                onClick={() => {
-                  toast.onUndo();
-                  clear();
-                }}
-                style={buttonStyle}
-              >
+              <button onClick={() => undoDelete(toast.id)} style={buttonStyle}>
                 Undo
               </button>
             </div>

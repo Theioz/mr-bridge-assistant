@@ -10,6 +10,7 @@ import type {
   AllCounts,
 } from "@/lib/types";
 import { mutate } from "@/lib/mutate";
+import { countsWithout } from "./counts";
 import { buildApiUrl, getGenres, type ImportExtras, type SortKey, type Tab } from "./shared";
 
 // Library list state: the active tab, filters and sort, the per-tab item cache with
@@ -465,23 +466,7 @@ export function useLibraryItems({
       [tab]: (tabCacheRef.current[tab] ?? []).filter((i) => i.id !== id),
     };
     const deletedItem = displayedItems.find((i) => i.id === id);
-    if (deletedItem) {
-      const mt = deletedItem.media_type as MediaType;
-      const st = deletedItem.status as BacklogStatus;
-      setCounts((prev) => ({
-        ...prev,
-        all: {
-          ...prev.all,
-          [st]: Math.max(0, (prev.all[st] as number) - 1),
-          total: Math.max(0, prev.all.total - 1),
-        },
-        [mt]: {
-          ...prev[mt],
-          [st]: Math.max(0, (prev[mt][st] as number) - 1),
-          total: Math.max(0, prev[mt].total - 1),
-        },
-      }));
-    }
+    if (deletedItem) setCounts((prev) => countsWithout(prev, [deletedItem]));
   };
 
   // ── Filter helpers ──────────────────────────────────────────────────────────
