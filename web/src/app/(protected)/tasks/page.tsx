@@ -34,6 +34,7 @@ import { COMPLETED_RETENTION_DAYS, retentionCutoff } from "@/lib/tasks/retention
 import SeriesExpiringBanner from "@/components/tasks/series-expiring-banner";
 import { addDays, todayString, USER_TZ } from "@/lib/timezone";
 import type { Task, TaskList, TaskSeries } from "@/lib/types";
+import { logError } from "@/lib/log";
 
 async function addTask(
   title: string,
@@ -557,17 +558,15 @@ export default async function TasksPage({
       .order("title", { ascending: true }),
   ]);
 
-  if (activeResult.error) console.error("[tasks] active query error:", activeResult.error.message);
-  if (completedResult.error)
-    console.error("[tasks] completed query error:", completedResult.error.message);
-  if (subtasksResult.error)
-    console.error("[tasks] subtasks query error:", subtasksResult.error.message);
-  if (listsResult.error) console.error("[tasks] lists query error:", listsResult.error.message);
-  if (seriesResult.error) console.error("[tasks] series query error:", seriesResult.error.message);
+  if (activeResult.error) logError("tasks", "active query error", activeResult.error);
+  if (completedResult.error) logError("tasks", "completed query error", completedResult.error);
+  if (subtasksResult.error) logError("tasks", "subtasks query error", subtasksResult.error);
+  if (listsResult.error) logError("tasks", "lists query error", listsResult.error);
+  if (seriesResult.error) logError("tasks", "series query error", seriesResult.error);
   if (seriesRowsResult.error)
-    console.error("[tasks] series occurrence query error:", seriesRowsResult.error.message);
+    logError("tasks", "series occurrence query error", seriesRowsResult.error);
   if (blockerOptionsResult.error)
-    console.error("[tasks] blocker options query error:", blockerOptionsResult.error.message);
+    logError("tasks", "blocker options query error", blockerOptionsResult.error);
   const blockerOptions = (blockerOptionsResult.data ?? []) as { id: string; title: string }[];
 
   const lists = (listsResult.data ?? []) as TaskList[];

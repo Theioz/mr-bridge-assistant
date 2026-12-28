@@ -2,7 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { eatFromCook, eatFromRecipe } from "@/lib/nutrition/cooks";
-import { parseOrigin } from "@/lib/nutrition/origin";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { logDate, mealType, origin } from "@/lib/api/schemas";
+
+const Body = z
+  .object({
+    cook_id: z.string().nullish(),
+    recipe_id: z.string().nullish(),
+    portions: z.number().optional(),
+    meal_type: mealType.optional(),
+    date: logDate.optional(),
+    meal_plan_id: z.string().nullish(),
+    notes: z.string().optional(),
+    origin,
+  })
+  .refine((b) => b.cook_id || b.recipe_id, "cook_id or recipe_id is required");
 
 /**
  * "I ate this." One tap: the macros are already known, so there is no photo, no local model
@@ -26,28 +41,8 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: {
-    cook_id?: string;
-    recipe_id?: string;
-    portions?: number;
-    meal_type?: string;
-    date?: string;
-    meal_plan_id?: string;
-    notes?: string;
-    origin?: string;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-
-  if (!body.cook_id && !body.recipe_id) {
-    return NextResponse.json({ error: "cook_id or recipe_id is required" }, { status: 400 });
-  }
-
-  const origin = parseOrigin(body.origin);
-  if (!origin.ok) return NextResponse.json({ error: origin.error }, { status: 400 });
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
   try {
     const db = createServiceClient();
@@ -59,7 +54,7 @@ export async function POST(req: NextRequest) {
           date: body.date,
           mealPlanId: body.meal_plan_id ?? null,
           notes: body.notes,
-          origin: origin.origin,
+          origin: body.origin ?? null,
         })
       : await eatFromRecipe(db, user.id, {
           recipeId: body.recipe_id!,
@@ -68,15 +63,11 @@ export async function POST(req: NextRequest) {
           date: body.date,
           mealPlanId: body.meal_plan_id ?? null,
           notes: body.notes,
-          origin: origin.origin,
+          origin: body.origin ?? null,
         });
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to log meal";
-    // "Only 1 portion left" and "resolve macros first" are normal user-facing conditions,
-    // not server faults.
-    const client = /not found|portion|greater than zero|no macros yet/i.test(msg);
-    if (!client) console.error("[POST /api/meals/eat]", err);
-    return NextResponse.json({ error: msg }, { status: client ? 400 : 500 });
+    // "Only 1 portion left" and "resolve macros first" are InputErrors: normal, not faults.
+    return failed("POST /api/meals/eat", err, "Failed to log meal");
   }
 }

@@ -6,6 +6,7 @@ import { InventoryTabs } from "@/components/inventory/InventoryTabs";
 import type { InventoryItem } from "@/components/meals/InventoryPanel";
 import type { FridgeItem } from "@/components/inventory/FridgeView";
 import { listPackagedFoods, type PackagedFoodRow } from "@/lib/nutrition/packaged-foods";
+import { logError } from "@/lib/log";
 
 export const metadata: Metadata = {
   title: "Inventory",
@@ -42,7 +43,7 @@ export default async function InventoryPage() {
     try {
       foods = await listPackagedFoods(supabase, userId);
     } catch (e) {
-      console.error("[inventory page] catalog load failed", e);
+      logError("inventory page", "catalog load failed", e);
       foods = { error: (e as Error).message };
     }
   }

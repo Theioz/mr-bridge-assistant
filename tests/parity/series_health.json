@@ -1,0 +1,109 @@
+{
+  "silent": [
+    {
+      "name": "every date in the window skipped",
+      "window": [
+        "2026-10-06",
+        "2026-10-13"
+      ],
+      "rows": [
+        {
+          "status": "archived",
+          "occurrence_date": "2026-10-06"
+        },
+        {
+          "status": "archived",
+          "occurrence_date": "2026-10-13"
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "no occurrence ever created",
+      "window": [
+        "2026-10-06",
+        "2026-10-13"
+      ],
+      "rows": [],
+      "expect": true
+    },
+    {
+      "name": "an active occurrence",
+      "window": [
+        "2026-10-06",
+        "2026-10-13"
+      ],
+      "rows": [
+        {
+          "status": "archived",
+          "occurrence_date": "2026-10-06"
+        },
+        {
+          "status": "active",
+          "occurrence_date": "2026-10-13"
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "an overdue active occurrence is still on the list",
+      "window": [
+        "2026-10-06",
+        "2026-10-13"
+      ],
+      "rows": [
+        {
+          "status": "active",
+          "occurrence_date": "2026-09-29"
+        },
+        {
+          "status": "archived",
+          "occurrence_date": "2026-10-06"
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "completed early",
+      "window": [
+        "2026-10-06",
+        "2026-10-13"
+      ],
+      "rows": [
+        {
+          "status": "completed",
+          "occurrence_date": "2026-10-06"
+        },
+        {
+          "status": "archived",
+          "occurrence_date": "2026-10-13"
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "a completed date outside the window does not count",
+      "window": [
+        "2026-10-06",
+        "2026-10-13"
+      ],
+      "rows": [
+        {
+          "status": "completed",
+          "occurrence_date": "2026-09-29"
+        },
+        {
+          "status": "archived",
+          "occurrence_date": "2026-10-06"
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "nothing due in the window: a monthly chore",
+      "window": [],
+      "rows": [],
+      "expect": false
+    }
+  ]
+}

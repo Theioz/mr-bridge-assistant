@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { geocode, geocodeFirst } from "@/lib/weather/geocode";
 import { getCurrentStay } from "@/lib/travel/current-stay";
 import { addressCountry, geocodeCandidates } from "@/lib/travel/stay";
+import { logError, logWarn } from "@/lib/log";
 
 export interface WeatherData {
   temp: number | null;
@@ -83,7 +84,7 @@ export async function GET() {
       : null;
     if (stay && !away) {
       // Never silent: travel mode with home weather underneath reads as correct and is not.
-      console.warn(`[weather] could not place stay "${stay.name}" (${stay.location}); using home`);
+      logWarn("weather", `could not place stay "${stay.name}" (${stay.location}); using home`);
     }
 
     if (stay && away) {
@@ -143,7 +144,7 @@ export async function GET() {
 
     return NextResponse.json(weather);
   } catch (err) {
-    console.error("[/api/weather]", err);
+    logError("/api/weather", "failed", err);
     return NextResponse.json({ error: "Weather fetch failed" }, { status: 500 });
   }
 }

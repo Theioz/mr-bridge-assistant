@@ -8,6 +8,14 @@ import { CatalogPanel } from "./CatalogPanel";
 import { ExpiredStrip } from "./ExpiredStrip";
 import type { PackagedFoodRow } from "@/lib/nutrition/packaged-foods";
 import { useUndoToast } from "@/components/ui/undo-toast";
+import { TabList } from "@/components/ui/tab-list";
+
+const TABS = [
+  { key: "kitchen", label: "Kitchen" },
+  { key: "list", label: "List" },
+  { key: "catalog", label: "Catalog" },
+] as const;
+type Tab = (typeof TABS)[number]["key"];
 
 /**
  * Two ways to look at the same kitchen.
@@ -33,43 +41,28 @@ export function InventoryTabs({
   items: (InventoryItem & FridgeItem)[];
   foods: PackagedFoodRow[] | { error: string };
 }) {
-  const [tab, setTab] = useState<"kitchen" | "list" | "catalog">("kitchen");
+  const [tab, setTab] = useState<Tab>("kitchen");
   const { hidden } = useUndoToast();
   const items = allItems.filter((i) => !hidden.has(i.id));
 
   return (
     <div>
-      <div
-        role="tablist"
-        aria-label="Inventory view"
+      <TabList
+        label="Inventory view"
+        tabs={TABS}
+        value={tab}
+        onChange={setTab}
         style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-4)" }}
-      >
-        {(
-          [
-            ["kitchen", "Kitchen"],
-            ["list", "List"],
-            ["catalog", "Catalog"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 999,
-              cursor: "pointer",
-              fontSize: "var(--t-micro)",
-              border: "1px solid var(--rule-soft)",
-              background: tab === id ? "var(--rule-soft)" : "transparent",
-              color: tab === id ? "var(--color-text)" : "var(--color-text-faint)",
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        tabStyle={(active) => ({
+          padding: "6px 12px",
+          borderRadius: 999,
+          cursor: "pointer",
+          fontSize: "var(--t-micro)",
+          border: "1px solid var(--rule-soft)",
+          background: active ? "var(--rule-soft)" : "transparent",
+          color: active ? "var(--color-text)" : "var(--color-text-faint)",
+        })}
+      />
 
       {/* Past-date food is a toss-or-keep decision, not a "cook these first" one (#761). Shown
           above both kitchen views; the Catalog tab is about labels, not food on hand. */}

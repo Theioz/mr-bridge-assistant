@@ -104,6 +104,7 @@ export default function ListTabs({
             <button
               key={key}
               type="button"
+              aria-pressed={active}
               onClick={() => go(key)}
               className="flex items-center flex-shrink-0 transition-opacity hover:opacity-80"
               style={{

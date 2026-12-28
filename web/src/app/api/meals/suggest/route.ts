@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { profileMap } from "@/lib/profile-map";
 import { createServiceClient } from "@/lib/supabase/service";
 import { suggestMeals, type SavedRecipe } from "@/lib/nutrition/suggest";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
 
 /**
  * Meal suggestions. Was a single claude-sonnet call that picked the dishes AND
@@ -14,16 +16,20 @@ import { suggestMeals, type SavedRecipe } from "@/lib/nutrition/suggest";
  * with what you'd get after eating it, which was never guaranteed before.
  */
 
-interface PostBody {
-  ingredients: string;
-  todayMacros: { calories: number; protein_g: number; carbs_g: number; fat_g: number };
-  goals: {
-    calories: number | null;
-    protein_g: number | null;
-    carbs_g: number | null;
-    fat_g: number | null;
-  };
-}
+const goal = z.number().nullable();
+const Body = z.object({
+  ingredients: z
+    .string({ error: "ingredients is required" })
+    .trim()
+    .min(1, "ingredients is required"),
+  todayMacros: z.object({
+    calories: z.number(),
+    protein_g: z.number(),
+    carbs_g: z.number(),
+    fat_g: z.number(),
+  }),
+  goals: z.object({ calories: goal, protein_g: goal, carbs_g: goal, fat_g: goal }),
+});
 
 export async function POST(req: Request) {
   const serverClient = await createClient();
@@ -33,16 +39,8 @@ export async function POST(req: Request) {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const userId = user.id;
 
-  let body: PostBody;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  if (!body.ingredients?.trim()) {
-    return Response.json({ error: "ingredients is required" }, { status: 400 });
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
   const supabase = createServiceClient();
 
@@ -100,10 +98,6 @@ export async function POST(req: Request) {
 
     return Response.json({ suggestions });
   } catch (err) {
-    console.error("[meals/suggest] failed:", err);
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Failed to generate suggestions" },
-      { status: 500 },
-    );
+    return failed("POST /api/meals/suggest", err, "Failed to generate suggestions");
   }
 }

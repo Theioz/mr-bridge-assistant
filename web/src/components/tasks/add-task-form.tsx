@@ -162,6 +162,8 @@ export default function AddTaskForm({ addAction, lists, defaultListId }: Props) 
             <button
               key={key}
               type="button"
+              aria-label={`Priority: ${label}`}
+              aria-pressed={priority === key}
               onClick={() => setPriority(key)}
               className="flex items-center justify-center transition-opacity hover:opacity-80"
               style={{ width: 32, height: 32, borderRadius: "50%" }}

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
+import { readBody } from "@/lib/api/request";
 
 type Params = Promise<{ id: string }>;
 
-// PATCH /api/backlog/[id]/priority  body: { priority: number }
+const Body = z.object({ priority: z.number({ error: "priority must be a number" }).int() });
+
 export async function PATCH(req: NextRequest, { params }: { params: Params }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -12,11 +15,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Params }) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
   const { priority } = body;
-  if (typeof priority !== "number") {
-    return NextResponse.json({ error: "priority must be a number" }, { status: 400 });
-  }
 
   const { data, error } = await supabase
     .from("backlog_items")

@@ -60,6 +60,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **Loading placeholders for Inventory, Jobs and Library, and a page for addresses that do not exist (#814).**
+  A shared link that was turned off now says so.
+
+- **Every API route is tested signed out (#817).** The test finds the route files itself, so a new one cannot
+  be missed.
+
 - **Journal search (#806).** The History tab has a search box that covers every entry, not only the month it
   lists. It finds entries containing all the words, in any order, and shows the matching part.
 
@@ -185,6 +191,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- **The /weekly page and the Sunday push could show different numbers (#817).** The two copies of the
+  scorecard rounded an exact half differently, so 2.25 drinks read 2.3 on the page and 2.2 in the push. The
+  same went for calories. Every rule that exists in Python and TypeScript now has one set of cases in
+  `tests/parity/`, which both test suites run.
+
+- **`web_vitals` and `sync_log` no longer grow without end (#817).** The daily sync deletes rows older than
+  90 days, as it already did for old notifications.
+
+- **The Library's three dialogs work with a keyboard and a screen reader (#814).** Escape closes them, focus
+  stays inside, and it returns to the button that opened them. Nine icon-only buttons have names. Tab bars
+  share one component, with arrow keys.
+
 - **Buttons are big enough to tap on every page (#795).** The 44px minimum on touch screens applied to
   `/tasks` only. It now covers buttons, tabs, dropdowns and date, time and number fields on every page.
   Mouse layouts do not change. Two pages were wider than a phone and now fit: the Library header wraps, and
@@ -275,6 +293,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the "10,000 Steps" habit up to 14 days back. As before, it never un-completes a day.
 
 ### Changed
+
+- **API routes check their input against a schema (#817).** Every route that writes now reads its body through
+  one helper: a wrong or missing field is a 400 that names it. Six library routes answered a malformed body
+  with a 500, and four checked the body before the session. Which failures count as the user's mistake was
+  decided by matching words in the message; library code now says so itself (`InputError`).
+
+- **Server logs are JSON lines (#817)**, with the route, what failed and the stack, through
+  `web/src/lib/log.ts`.
 
 - **Every delete can be undone (#806).** Removing a library item or session, a kitchen or catalog item, a planned
   meal, a logged set, a checklist item, a task list or equipment, archiving a task or habit, and cancelling a

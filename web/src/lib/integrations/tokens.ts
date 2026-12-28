@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@/lib/supabase/types";
+import { logError, logWarn } from "../log.ts";
 
 function requireEncryptionKey(): string {
   const key = process.env.ENCRYPTION_KEY;
@@ -68,7 +69,7 @@ export async function loadIntegration(
   let accessToken: string | null = null;
   if (data.access_token) {
     const res = await db.rpc("decrypt_integration_token", { encrypted: data.access_token, key });
-    if (res.error) console.warn(`[tokens] stored ${provider} access token unreadable, ignored`);
+    if (res.error) logWarn("tokens", `stored ${provider} access token unreadable, ignored`);
     else accessToken = res.data;
   }
 
@@ -100,7 +101,7 @@ export async function integrationSummary(
     const found = await loadIntegration(db, userId, provider);
     return found && { connectedAt: found.connectedAt, scopes: found.scopes };
   } catch (e) {
-    console.error(`[integrations] ${provider} could not be read:`, (e as Error).message);
+    logError("integrations", `${provider} could not be read`, e);
     return "unavailable";
   }
 }
@@ -189,7 +190,7 @@ export async function persistExchange(
     } catch (e) {
       failure = e;
     }
-    console.error(`[tokens] ${provider} token save failed:`, (failure as Error).message);
+    logError("tokens", `${provider} token save failed`, failure);
   }
   throw failure;
 }

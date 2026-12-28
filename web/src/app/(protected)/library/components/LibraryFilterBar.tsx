@@ -106,6 +106,7 @@ export default function LibraryFilterBar({
           />
           {searchQuery && (
             <button
+              aria-label="Clear search"
               onClick={() => setSearchQuery("")}
               style={{
                 background: "none",

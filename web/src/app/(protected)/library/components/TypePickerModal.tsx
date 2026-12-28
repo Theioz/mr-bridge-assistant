@@ -1,7 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
 import type { MediaType } from "@/lib/types";
+import { Modal, ModalClose } from "@/components/ui/modal";
 
 // ── Type picker modal ─────────────────────────────────────────────────────────
 
@@ -20,87 +20,50 @@ export default function TypePickerModal({
   onClose: () => void;
 }) {
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 50,
-        background: "rgba(0,0,0,0.75)",
-        backdropFilter: "blur(6px)",
-        WebkitBackdropFilter: "blur(6px)",
-        display: "flex",
-        alignItems: "flex-start",
-        justifyContent: "center",
-        paddingTop: "calc(60px + env(safe-area-inset-top))",
-        paddingLeft: 16,
-        paddingRight: 16,
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <Modal title="What are you adding?" maxWidth={360} onClose={onClose}>
       <div
         style={{
-          background: "var(--color-bg-1)",
-          border: "1px solid var(--rule-soft)",
-          borderRadius: 12,
-          width: "100%",
-          maxWidth: 360,
-          overflow: "hidden",
-          boxShadow: "var(--shadow-lg)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px 16px 12px",
+          borderBottom: "1px solid var(--rule-soft)",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "16px 16px 12px",
-            borderBottom: "1px solid var(--rule-soft)",
-          }}
-        >
-          <p style={{ margin: 0, fontWeight: 600, fontSize: 15 }}>What are you adding?</p>
-          <button
-            onClick={onClose}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              padding: 4,
-              color: "var(--color-text-muted)",
-            }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, padding: 16 }}>
-          {TYPE_OPTIONS.map(({ id, label, emoji }) => (
-            <button
-              key={id}
-              onClick={() => onSelect(id)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 6,
-                padding: "16px 12px",
-                background: "var(--color-bg-2)",
-                border: "1px solid var(--rule-soft)",
-                borderRadius: 10,
-                cursor: "pointer",
-                fontSize: 14,
-                fontWeight: 600,
-                color: "var(--color-text)",
-                transition: "border-color 0.15s, background 0.15s",
-              }}
-              className="hover-border-strong hover-bg-raised"
-            >
-              <span style={{ fontSize: 24 }}>{emoji}</span>
-              {label}
-            </button>
-          ))}
-        </div>
+        <p aria-hidden style={{ margin: 0, fontWeight: 600, fontSize: 15 }}>
+          What are you adding?
+        </p>
+        <ModalClose />
       </div>
-    </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, padding: 16 }}>
+        {TYPE_OPTIONS.map(({ id, label, emoji }) => (
+          <button
+            key={id}
+            onClick={() => onSelect(id)}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 6,
+              padding: "16px 12px",
+              background: "var(--color-bg-2)",
+              border: "1px solid var(--rule-soft)",
+              borderRadius: 10,
+              cursor: "pointer",
+              fontSize: 14,
+              fontWeight: 600,
+              color: "var(--color-text)",
+              transition: "border-color 0.15s, background 0.15s",
+            }}
+            className="hover-border-strong hover-bg-raised"
+          >
+            <span aria-hidden style={{ fontSize: 24 }}>
+              {emoji}
+            </span>
+            {label}
+          </button>
+        ))}
+      </div>
+    </Modal>
   );
 }

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 
 /**
  * OAuth / email-link landing route. GoTrue sends the browser here with a `code`.
@@ -64,9 +65,9 @@ export async function GET(request: NextRequest) {
 
     // The old route swallowed this. A bare ?error=auth_error tells you nothing about
     // whether the code was stale, the verifier was missing, or Supabase was unreachable.
-    console.error("[auth/callback] exchangeCodeForSession failed:", error.message);
+    logError("auth/callback", "exchangeCodeForSession failed", error);
   } else {
-    console.error("[auth/callback] no `code` in callback URL");
+    logError("auth/callback", "no `code` in callback URL");
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth_error`);

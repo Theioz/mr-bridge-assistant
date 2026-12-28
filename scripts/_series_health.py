@@ -1,7 +1,7 @@
 """Is a live recurring series silent? (#703)
 
-Mirrors web/src/lib/tasks/series-health.ts — change both together; tests/test_series_health.py
-pins the cases.
+Mirrors web/src/lib/tasks/series-health.ts — change both together; both run the
+cases in tests/parity/series_health.json.
 
 A series is SILENT when its rule says the chore should be on the list right now and it is not:
 

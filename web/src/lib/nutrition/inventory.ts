@@ -1,4 +1,5 @@
 import type { SupabaseClient, Update } from "@/lib/supabase/types";
+import { InputError } from "../input-error.ts";
 
 /**
  * Inventory: the raw ingredients on hand — fridge, freezer, pantry.
@@ -55,13 +56,13 @@ function normalizeLocation(loc: unknown): InventoryLocation {
   if (typeof loc === "string" && (INVENTORY_LOCATIONS as readonly string[]).includes(loc)) {
     return loc as InventoryLocation;
   }
-  throw new Error(`location must be one of: ${INVENTORY_LOCATIONS.join(", ")}`);
+  throw new InputError(`location must be one of: ${INVENTORY_LOCATIONS.join(", ")}`);
 }
 
 function normalizeQuantity(q: unknown): number | null {
   if (q == null || q === "") return null;
   const n = Number(q);
-  if (!Number.isFinite(n) || n < 0) throw new Error("quantity must be a number >= 0");
+  if (!Number.isFinite(n) || n < 0) throw new InputError("quantity must be a number >= 0");
   return n;
 }
 
@@ -87,7 +88,7 @@ export async function createItem(
   input: InventoryInput,
 ): Promise<InventoryItemRow> {
   const name = input.name?.trim();
-  if (!name) throw new Error("An inventory item needs a name");
+  if (!name) throw new InputError("An inventory item needs a name");
 
   const row = {
     user_id: userId,
@@ -122,7 +123,7 @@ export async function updateItem(
   const set: Update<"inventory_items"> = { updated_at: new Date().toISOString() };
   if ("name" in patch) {
     const n = patch.name?.trim();
-    if (!n) throw new Error("name cannot be blank");
+    if (!n) throw new InputError("name cannot be blank");
     set.name = n;
   }
   if ("quantity" in patch) set.quantity = normalizeQuantity(patch.quantity);
@@ -141,7 +142,7 @@ export async function updateItem(
     .select(SELECT)
     .maybeSingle();
   if (error) throw new Error(`inventory update failed: ${error.message}`);
-  if (!data) throw new Error("Item not found");
+  if (!data) throw new InputError("Item not found", 404);
   return data as InventoryItemRow;
 }
 

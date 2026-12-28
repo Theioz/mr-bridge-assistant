@@ -4,6 +4,7 @@ import { todayString, daysAgoString } from "@/lib/timezone";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { ouraAccessToken } from "./oura-token";
 import { autoCompleteStepsHabit } from "./steps-habit";
+import { logWarn } from "../log.ts";
 
 const OURA_BASE = "https://api.ouraring.com/v2/usercollection";
 export const OURA_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize";
@@ -69,7 +70,7 @@ async function ouraGet(
     // daily_readiness, daily_sleep, daily_activity) would 401 too and still throw. Warn so a
     // silently-missing metric is visible in the container log instead of just absent.
     if (!required && [400, 401, 403, 404, 422].includes(res.status)) {
-      console.warn(`[oura] ${endpoint} unavailable (${res.status}) — skipped, not fatal`);
+      logWarn("oura", `${endpoint} unavailable (${res.status}) — skipped, not fatal`);
       return null;
     }
     // 401 and 403 mean different repairs — a dead authorisation versus a scope that was never
@@ -312,7 +313,7 @@ export async function syncOura(
   try {
     await autoCompleteStepsHabit(db, userId, rows);
   } catch (e) {
-    console.warn(`[oura] steps habit auto-complete skipped: ${(e as Error).message}`);
+    logWarn("oura", `steps habit auto-complete skipped: ${(e as Error).message}`);
   }
 
   // `partial` deliberately falls outside lastSyncAgeSecs()'s `status = 'ok'` filter, so a

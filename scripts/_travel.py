@@ -7,7 +7,7 @@ into an all-day "Stay at The Westin Melbourne" event with the address in `locati
 calendar is read and NOTHING is written: no profile key is set on the way out, so there is nothing
 to forget to unset on the way back.
 
-Pure and stdlib-only (no I/O) so tests/test_travel.py can pin it without Supabase or network.
+Pure and stdlib-only (no I/O) so both sides can run the cases in tests/parity/travel.json.
 """
 from __future__ import annotations
 

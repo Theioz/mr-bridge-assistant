@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Update } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
+import { readBody } from "@/lib/api/request";
+import { BACKLOG_STATUSES, optionalDay, rating } from "@/lib/api/schemas";
 
 type Params = Promise<{ id: string }>;
 
@@ -31,6 +34,26 @@ export async function GET(_req: NextRequest, { params }: { params: Params }) {
   return NextResponse.json({ ...item, sessions: sessions ?? [] });
 }
 
+// Unknown fields are dropped, so what is listed here is what the page can change.
+const Edit = z
+  .object({
+    title: z.string().trim().min(1, "title cannot be blank"),
+    creator: z.string().nullable(),
+    release_date: optionalDay("release_date"),
+    description: z.string().nullable(),
+    cover_url: z.string().nullable(),
+    status: z.enum(BACKLOG_STATUSES),
+    priority: z.number().int(),
+    rating,
+    review: z.string().nullable(),
+    started_at: z.string().nullable(),
+    finished_at: z.string().nullable(),
+    metadata: z.record(z.string(), z.unknown()).nullable(),
+    // Dismissing a Plex rate prompt (#691). Saving a rating clears it via a DB trigger.
+    rate_prompt_at: z.string().nullable(),
+  })
+  .partial();
+
 export async function PATCH(req: NextRequest, { params }: { params: Params }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -39,26 +62,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Params }) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const allowed = [
-    "title",
-    "creator",
-    "release_date",
-    "description",
-    "cover_url",
-    "status",
-    "priority",
-    "rating",
-    "review",
-    "started_at",
-    "finished_at",
-    "metadata",
-    // Dismissing a Plex rate prompt (#691). Saving a rating clears it via a DB trigger.
-    "rate_prompt_at",
-  ] as const satisfies (keyof Update<"backlog_items">)[];
-  const patch: Update<"backlog_items"> = Object.fromEntries(
-    allowed.filter((key) => key in body).map((key) => [key, body[key]]),
-  );
+  const body = await readBody(req, Edit);
+  if (body instanceof Response) return body;
+  const patch = body as Update<"backlog_items">;
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "No updatable fields provided" }, { status: 400 });

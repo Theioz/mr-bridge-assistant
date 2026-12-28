@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { BacklogStatus, MediaType } from "@/lib/types";
+import { z } from "zod";
+import { readBody } from "@/lib/api/request";
+import { BACKLOG_STATUSES, MEDIA_TYPES, optionalDay, rating } from "@/lib/api/schemas";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -36,6 +39,21 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ items: data ?? [], total: count ?? 0 });
 }
 
+const NewItem = z.object({
+  media_type: z.enum(MEDIA_TYPES, { error: "media_type and title are required" }),
+  title: z.string({ error: "media_type and title are required" }).trim().min(1),
+  creator: z.string().nullish(),
+  release_date: optionalDay("release_date"),
+  description: z.string().nullish(),
+  cover_url: z.string().nullish(),
+  external_id: z.string().nullish(),
+  external_source: z.string().nullish(),
+  metadata: z.record(z.string(), z.unknown()).nullish(),
+  status: z.enum(BACKLOG_STATUSES).default("backlog"),
+  rating,
+  review: z.string().nullish(),
+});
+
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const {
@@ -43,25 +61,9 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const {
-    media_type,
-    title,
-    creator,
-    release_date,
-    description,
-    cover_url,
-    external_id,
-    external_source,
-    metadata,
-    status = "backlog",
-    rating = null,
-    review = null,
-  } = body;
-
-  if (!media_type || !title) {
-    return NextResponse.json({ error: "media_type and title are required" }, { status: 400 });
-  }
+  const body = await readBody(req, NewItem);
+  if (body instanceof Response) return body;
+  const { media_type, external_id, metadata, ...fields } = body;
 
   // Duplicate check: same external_id + media_type for this user
   if (external_id) {
@@ -97,18 +99,10 @@ export async function POST(req: NextRequest) {
     .insert({
       user_id: user.id,
       media_type,
-      title,
-      creator: creator ?? null,
-      release_date: release_date ?? null,
-      description: description ?? null,
-      cover_url: cover_url ?? null,
-      external_id: external_id ?? null,
-      external_source: external_source ?? null,
+      ...fields,
+      external_id,
       metadata: metadata ?? null,
-      status,
       priority,
-      rating: rating ?? null,
-      review: review ?? null,
     })
     .select("*")
     .single();

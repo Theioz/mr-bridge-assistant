@@ -3,57 +3,49 @@ import type { Update } from "@/lib/supabase/types";
 import { todayString } from "@/lib/timezone";
 import { upsertExercisePRs } from "@/lib/fitness/compute-prs";
 import { markPlanCompleted } from "@/lib/fitness/mark-plan-completed";
+import { z } from "zod";
+import { readBody } from "@/lib/api/request";
+import { day, effort } from "@/lib/api/schemas";
+import { logError } from "@/lib/log";
 
-interface LogSetBody {
-  performed_on?: string;
-  workout_plan_id?: string | null;
-  exercise_name: string;
-  exercise_order: number;
-  set_number: number;
-  weight_kg?: number | null;
-  reps?: number | null;
-  rpe?: number | null;
-  notes?: string | null;
-}
+const LoggedSet = z.object({
+  performed_on: day("performed_on").optional(),
+  workout_plan_id: z.string().nullish(),
+  exercise_name: z
+    .string({ error: "exercise_name is required" })
+    .trim()
+    .min(1, "exercise_name is required"),
+  exercise_order: z.number({ error: "exercise_order must be a number" }),
+  set_number: z.number({ error: "set_number must be a number" }),
+  weight_kg: z.number().nullish(),
+  reps: z.number().nullish(),
+  rpe: effort("rpe"),
+  notes: z.string().nullish(),
+});
 
-interface RecapBody {
-  // Either identify the session directly, or let it be found/created for a date. The latter is
-  // what lets the end-of-workout box stand on its own: you can say how a workout felt without
-  // having logged a single set (no set = no session existed = nowhere to write the note before).
-  session_id?: string;
-  performed_on?: string;
-  workout_plan_id?: string | null;
-  perceived_effort?: number | null;
-  notes?: string | null;
-  completed_at?: string;
-}
+// Either identify the session directly, or let it be found/created for a date. The latter is
+// what lets the end-of-workout box stand on its own: you can say how a workout felt without
+// having logged a single set (no set = no session existed = nowhere to write the note before).
+const Recap = z
+  .object({
+    session_id: z.string().optional(),
+    performed_on: day("performed_on").optional(),
+    workout_plan_id: z.string().nullish(),
+    perceived_effort: effort("perceived_effort"),
+    notes: z.string().nullish(),
+    completed_at: z.string().optional(),
+  })
+  .refine((b) => b.session_id || b.performed_on, "session_id or performed_on is required");
 
 export async function POST(req: Request) {
-  let body: LogSetBody;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  if (!body.exercise_name || typeof body.exercise_name !== "string") {
-    return Response.json({ error: "exercise_name is required" }, { status: 400 });
-  }
-  if (!Number.isFinite(body.exercise_order) || !Number.isFinite(body.set_number)) {
-    return Response.json(
-      { error: "exercise_order and set_number must be numbers" },
-      { status: 400 },
-    );
-  }
-  if (body.rpe != null && (body.rpe < 1 || body.rpe > 10)) {
-    return Response.json({ error: "rpe must be between 1 and 10" }, { status: 400 });
-  }
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await readBody(req, LoggedSet);
+  if (body instanceof Response) return body;
 
   const performedOn = body.performed_on ?? todayString();
 
@@ -95,7 +87,7 @@ export async function POST(req: Request) {
     .from("strength_session_sets")
     .insert({
       session_id: sessionId,
-      exercise_name: body.exercise_name.trim(),
+      exercise_name: body.exercise_name,
       exercise_order: Math.round(body.exercise_order),
       set_number: Math.round(body.set_number),
       weight_kg: body.weight_kg ?? null,
@@ -127,25 +119,14 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  let body: RecapBody;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  if (!body.session_id && !body.performed_on) {
-    return Response.json({ error: "session_id or performed_on is required" }, { status: 400 });
-  }
-  if (body.perceived_effort != null && (body.perceived_effort < 1 || body.perceived_effort > 10)) {
-    return Response.json({ error: "perceived_effort must be between 1 and 10" }, { status: 400 });
-  }
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await readBody(req, Recap);
+  if (body instanceof Response) return body;
 
   // Resolve the session. With no session_id, find the one for that date, or create it — so a
   // note can be saved for a workout that was never set-logged. Mirrors the POST create path.
@@ -213,7 +194,7 @@ export async function PATCH(req: Request) {
 
   // Fire-and-forget PR computation on session completion
   upsertExercisePRs(supabase, user.id, sessionId).catch((err) =>
-    console.error("[strength-sessions] PRs not updated:", err),
+    logError("PATCH /api/strength-sessions", "PRs not updated", err),
   );
 
   return Response.json({
@@ -223,15 +204,15 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const url = new URL(req.url);
-  const setId = url.searchParams.get("set_id");
-  if (!setId) return Response.json({ error: "set_id query param is required" }, { status: 400 });
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const url = new URL(req.url);
+  const setId = url.searchParams.get("set_id");
+  if (!setId) return Response.json({ error: "set_id query param is required" }, { status: 400 });
 
   const { error } = await supabase.from("strength_session_sets").delete().eq("id", setId);
 

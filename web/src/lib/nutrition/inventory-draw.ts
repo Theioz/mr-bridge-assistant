@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@/lib/supabase/types";
 import type { RecipeIngredient } from "@/lib/types";
 import type { InventoryLocation } from "./inventory";
+import { InputError } from "../input-error.ts";
 
 /**
  * Cooking moves mass out of `inventory_items` and into `cooks`.
@@ -379,7 +380,7 @@ export async function planDraw(
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(`recipe load failed: ${error.message}`);
-  if (!recipe) throw new Error("Recipe not found");
+  if (!recipe) throw new InputError("Recipe not found", 404);
 
   const { data: stockRows, error: stockErr } = await db
     .from("inventory_items")

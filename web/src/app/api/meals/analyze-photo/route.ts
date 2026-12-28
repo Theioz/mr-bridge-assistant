@@ -3,6 +3,8 @@ import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { estimateFromPhoto } from "@/lib/nutrition/estimate";
 import { llmProvider, readNutritionLabel } from "@/lib/nutrition/parse";
+import { failed } from "@/lib/api/request";
+import { logWarn } from "@/lib/log";
 
 /**
  * Meal photo -> macros, and nutrition label -> macros. Was Anthropic vision (#476), then local
@@ -170,7 +172,7 @@ export async function POST(req: Request) {
     base64 = await shrinkLabelPhoto(raw)
       .then((b) => b.toString("base64"))
       .catch((err) => {
-        console.warn("[analyze-photo] label downscale failed, sending original:", err);
+        logWarn("analyze-photo", "label downscale failed, sending original", err);
         return raw.toString("base64");
       });
   } else if (mode === "label") {
@@ -181,7 +183,7 @@ export async function POST(req: Request) {
     base64 = await shrinkFoodPhoto(raw)
       .then((b) => b.toString("base64"))
       .catch((err) => {
-        console.warn("[analyze-photo] downscale failed, sending original:", err);
+        logWarn("analyze-photo", "downscale failed, sending original", err);
         return raw.toString("base64");
       });
   }
@@ -229,10 +231,6 @@ export async function POST(req: Request) {
 
     return Response.json(out);
   } catch (err) {
-    console.error("[analyze-photo] failed:", err);
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Analysis failed" },
-      { status: 500 },
-    );
+    return failed("POST /api/meals/analyze-photo", err, "Analysis failed");
   }
 }

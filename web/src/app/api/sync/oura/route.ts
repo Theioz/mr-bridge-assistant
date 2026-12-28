@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { syncOura } from "@/lib/sync/oura";
+import { failed } from "@/lib/api/request";
 
 export async function POST() {
   const supabase = await createClient();
@@ -15,10 +16,6 @@ export async function POST() {
     const result = await syncOura(db, user.id);
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
-    console.error("[/api/sync/oura]", err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Sync failed" },
-      { status: 500 },
-    );
+    return failed("POST /api/sync/oura", err, "Sync failed");
   }
 }

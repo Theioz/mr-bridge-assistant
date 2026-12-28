@@ -1,0 +1,315 @@
+{
+  "occurrences": [
+    {
+      "name": "every three days",
+      "freq": "daily",
+      "interval": 3,
+      "byweekday": null,
+      "starts_on": "2026-08-24",
+      "window_start": "2026-08-24",
+      "window_end": "2026-09-02",
+      "expect": [
+        "2026-08-24",
+        "2026-08-27",
+        "2026-08-30",
+        "2026-09-02"
+      ]
+    },
+    {
+      "name": "a window that opens between dates keeps the rhythm",
+      "freq": "daily",
+      "interval": 3,
+      "byweekday": null,
+      "starts_on": "2026-08-24",
+      "window_start": "2026-08-28",
+      "window_end": "2026-09-03",
+      "expect": [
+        "2026-08-30",
+        "2026-09-02"
+      ]
+    },
+    {
+      "name": "daily across the autumn clock change",
+      "freq": "daily",
+      "interval": 2,
+      "byweekday": null,
+      "starts_on": "2026-10-30",
+      "window_start": "2026-10-31",
+      "window_end": "2026-11-04",
+      "expect": [
+        "2026-11-01",
+        "2026-11-03"
+      ]
+    },
+    {
+      "name": "daily across the spring clock change",
+      "freq": "daily",
+      "interval": 2,
+      "byweekday": null,
+      "starts_on": "2026-03-06",
+      "window_start": "2026-03-07",
+      "window_end": "2026-03-12",
+      "expect": [
+        "2026-03-08",
+        "2026-03-10",
+        "2026-03-12"
+      ]
+    },
+    {
+      "name": "every Sunday",
+      "freq": "weekly",
+      "interval": 1,
+      "byweekday": [
+        0
+      ],
+      "starts_on": "2026-08-23",
+      "window_start": "2026-08-23",
+      "window_end": "2026-09-14",
+      "expect": [
+        "2026-08-23",
+        "2026-08-30",
+        "2026-09-06",
+        "2026-09-13"
+      ]
+    },
+    {
+      "name": "the first week has nothing before the start",
+      "freq": "weekly",
+      "interval": 1,
+      "byweekday": [
+        1,
+        4
+      ],
+      "starts_on": "2026-08-26",
+      "window_start": "2026-08-26",
+      "window_end": "2026-09-04",
+      "expect": [
+        "2026-08-27",
+        "2026-08-31",
+        "2026-09-03"
+      ]
+    },
+    {
+      "name": "every other week",
+      "freq": "weekly",
+      "interval": 2,
+      "byweekday": [
+        0
+      ],
+      "starts_on": "2026-08-23",
+      "window_start": "2026-08-23",
+      "window_end": "2026-10-05",
+      "expect": [
+        "2026-08-23",
+        "2026-09-06",
+        "2026-09-20",
+        "2026-10-04"
+      ]
+    },
+    {
+      "name": "every other week, opened midway",
+      "freq": "weekly",
+      "interval": 2,
+      "byweekday": [
+        0
+      ],
+      "starts_on": "2026-08-23",
+      "window_start": "2026-09-10",
+      "window_end": "2026-10-05",
+      "expect": [
+        "2026-09-20",
+        "2026-10-04"
+      ]
+    },
+    {
+      "name": "every other week across a clock change",
+      "freq": "weekly",
+      "interval": 2,
+      "byweekday": [
+        2
+      ],
+      "starts_on": "2026-10-20",
+      "window_start": "2026-11-02",
+      "window_end": "2026-12-01",
+      "expect": [
+        "2026-11-03",
+        "2026-11-17",
+        "2026-12-01"
+      ]
+    },
+    {
+      "name": "no weekday means the weekday it started on",
+      "freq": "weekly",
+      "interval": 1,
+      "byweekday": [],
+      "starts_on": "2026-08-25",
+      "window_start": "2026-08-25",
+      "window_end": "2026-09-09",
+      "expect": [
+        "2026-08-25",
+        "2026-09-01",
+        "2026-09-08"
+      ]
+    },
+    {
+      "name": "month ends clamp, then return to the 31st",
+      "freq": "monthly",
+      "interval": 1,
+      "byweekday": null,
+      "starts_on": "2026-01-31",
+      "window_start": "2026-01-31",
+      "window_end": "2026-05-01",
+      "expect": [
+        "2026-01-31",
+        "2026-02-28",
+        "2026-03-31",
+        "2026-04-30"
+      ]
+    },
+    {
+      "name": "a leap February",
+      "freq": "monthly",
+      "interval": 1,
+      "byweekday": null,
+      "starts_on": "2028-01-31",
+      "window_start": "2028-01-31",
+      "window_end": "2028-03-01",
+      "expect": [
+        "2028-01-31",
+        "2028-02-29"
+      ]
+    },
+    {
+      "name": "every two months across a year",
+      "freq": "monthly",
+      "interval": 2,
+      "byweekday": null,
+      "starts_on": "2026-11-15",
+      "window_start": "2026-11-15",
+      "window_end": "2027-03-20",
+      "expect": [
+        "2026-11-15",
+        "2027-01-15",
+        "2027-03-15"
+      ]
+    },
+    {
+      "name": "a window before the start",
+      "freq": "daily",
+      "interval": 1,
+      "byweekday": null,
+      "starts_on": "2026-09-01",
+      "window_start": "2026-08-01",
+      "window_end": "2026-08-15",
+      "expect": []
+    }
+  ],
+  "labels": [
+    {
+      "freq": "daily",
+      "interval": 1,
+      "byweekday": null,
+      "ends_on": null,
+      "expect": "every day"
+    },
+    {
+      "freq": "daily",
+      "interval": 3,
+      "byweekday": null,
+      "ends_on": null,
+      "expect": "every 3 days"
+    },
+    {
+      "freq": "weekly",
+      "interval": 1,
+      "byweekday": [
+        0
+      ],
+      "ends_on": null,
+      "expect": "every Sunday"
+    },
+    {
+      "freq": "weekly",
+      "interval": 1,
+      "byweekday": [
+        4,
+        1
+      ],
+      "ends_on": null,
+      "expect": "every Mon, Thu"
+    },
+    {
+      "freq": "weekly",
+      "interval": 1,
+      "byweekday": [],
+      "ends_on": null,
+      "expect": "every week"
+    },
+    {
+      "freq": "weekly",
+      "interval": 2,
+      "byweekday": [
+        1
+      ],
+      "ends_on": null,
+      "expect": "every 2 weeks on Mon"
+    },
+    {
+      "freq": "weekly",
+      "interval": 2,
+      "byweekday": null,
+      "ends_on": null,
+      "expect": "every 2 weeks"
+    },
+    {
+      "freq": "monthly",
+      "interval": 1,
+      "byweekday": null,
+      "ends_on": null,
+      "expect": "every month"
+    },
+    {
+      "freq": "monthly",
+      "interval": 2,
+      "byweekday": null,
+      "ends_on": null,
+      "expect": "every 2 months"
+    },
+    {
+      "freq": "weekly",
+      "interval": 1,
+      "byweekday": [
+        0
+      ],
+      "ends_on": "2026-12-31",
+      "expect": "every Sunday until 2026-12-31"
+    }
+  ],
+  "warning_days": [
+    {
+      "freq": "daily",
+      "interval": 1,
+      "expect": 14
+    },
+    {
+      "freq": "daily",
+      "interval": 7,
+      "expect": 21
+    },
+    {
+      "freq": "weekly",
+      "interval": 1,
+      "expect": 21
+    },
+    {
+      "freq": "weekly",
+      "interval": 2,
+      "expect": 42
+    },
+    {
+      "freq": "monthly",
+      "interval": 1,
+      "expect": 90
+    }
+  ]
+}

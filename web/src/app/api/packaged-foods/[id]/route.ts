@@ -7,6 +7,8 @@ import {
   PackagedFoodInputError,
   updatePackagedFood,
 } from "@/lib/nutrition/packaged-foods";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
 
 /**
  * Replace a product's entry. The body is the WHOLE entry, panel included — see
@@ -20,24 +22,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const body = await readBody(req, z.unknown());
+  if (body instanceof Response) return body;
 
   try {
     const db = createServiceClient();
     const food = await updatePackagedFood(db, user.id, id, parsePackagedFoodInput(body));
     return NextResponse.json({ food });
   } catch (err) {
-    if (err instanceof PackagedFoodInputError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
-    }
-    console.error("[PATCH /api/packaged-foods/[id]]", err);
-    const msg = err instanceof Error ? err.message : "Failed to update the product";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("PATCH /api/packaged-foods/[id]", err, "Failed to update the product");
   }
 }
 
@@ -58,8 +51,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     if (err instanceof PackagedFoodInputError) {
       return NextResponse.json({ error: err.message }, { status: 409 });
     }
-    console.error("[DELETE /api/packaged-foods/[id]]", err);
-    const msg = err instanceof Error ? err.message : "Failed to remove the product";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("DELETE /api/packaged-foods/[id]", err, "Failed to remove the product");
   }
 }

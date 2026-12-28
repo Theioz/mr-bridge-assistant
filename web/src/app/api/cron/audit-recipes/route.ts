@@ -11,6 +11,7 @@ import {
 } from "@/lib/nutrition/recipe-audit";
 import { getFood } from "@/lib/nutrition/fdc";
 import { logSync } from "@/lib/sync/log";
+import { logError } from "@/lib/log";
 
 /**
  * Findings that are a KNOWN, ACCEPTED backlog rather than something to act on this week.
@@ -87,7 +88,7 @@ export async function GET(request: NextRequest) {
     pinsResolved = descriptions.size;
     pinFindings = auditPins(rows, (id) => descriptions.get(id));
   } catch (err) {
-    console.error("[cron/audit-recipes] pin check skipped", err);
+    logError("cron/audit-recipes", "pin check skipped", err);
   }
 
   const findings = [...audit(rows), ...pinFindings];
@@ -120,7 +121,7 @@ export async function GET(request: NextRequest) {
       { user_id: ownerUserId, key: FINGERPRINT_KEY, value: fingerprint },
       { onConflict: "user_id,key" },
     );
-  if (fpError) console.error("[audit-recipes] fingerprint not saved:", fpError.message);
+  if (fpError) logError("audit-recipes", "fingerprint not saved", fpError);
 
   if (actionable.length && changed) {
     const summary = Object.entries(byKind)
@@ -137,7 +138,7 @@ export async function GET(request: NextRequest) {
     const { error: notifyError } = await db
       .from("notifications")
       .insert({ user_id: ownerUserId, type: "recipe_audit", title, body });
-    if (notifyError) console.error("[audit-recipes] notification not saved:", notifyError.message);
+    if (notifyError) logError("audit-recipes", "notification not saved", notifyError);
 
     const topic = process.env.NTFY_TOPIC;
     if (topic) {

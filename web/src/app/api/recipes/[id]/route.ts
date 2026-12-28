@@ -3,11 +3,23 @@ import type { Update } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolveRecipeMacros } from "@/lib/nutrition/recipe-macros";
-import {
-  RecipeShapeError,
-  parseIngredientRows,
-  parseStepRows,
-} from "@/lib/nutrition/recipe-structured";
+import { parseIngredientRows, parseStepRows } from "@/lib/nutrition/recipe-structured";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { optionalText, optionalUnknown } from "@/lib/api/schemas";
+
+const PORTIONS = "typical_portions must be a positive integer or null";
+const Body = z.object({
+  name: z.string().trim().min(1, "name cannot be empty").optional(),
+  cuisine: optionalText.optional(),
+  ingredients: optionalText.optional(),
+  instructions: optionalText.optional(),
+  // Checked row by row in lib/nutrition/recipe-structured.ts.
+  ingredients_json: optionalUnknown,
+  steps_json: optionalUnknown,
+  tags: z.array(z.string()).nullish(),
+  typical_portions: z.number({ error: PORTIONS }).int(PORTIONS).min(1, PORTIONS).nullish(),
+});
 
 /**
  * Edit a recipe — the write side of the structured editor.
@@ -28,42 +40,17 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: {
-    name?: string;
-    cuisine?: string | null;
-    ingredients?: string | null;
-    instructions?: string | null;
-    ingredients_json?: unknown;
-    steps_json?: unknown;
-    tags?: string[] | null;
-    typical_portions?: number | null;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
   const patch: Update<"recipes"> = {};
   let touchedIngredients = false;
 
-  if ("name" in body) {
-    const name = body.name?.trim();
-    if (!name) return NextResponse.json({ error: "name cannot be empty" }, { status: 400 });
-    patch.name = name;
-  }
-  if ("cuisine" in body) patch.cuisine = body.cuisine?.trim() || null;
+  if (body.name !== undefined) patch.name = body.name;
+  if ("cuisine" in body) patch.cuisine = body.cuisine;
   if ("tags" in body) patch.tags = body.tags ?? null;
-  if ("instructions" in body) patch.instructions = body.instructions?.trim() || null;
-  if ("typical_portions" in body) {
-    const tp = body.typical_portions;
-    if (tp != null && (!Number.isInteger(tp) || tp < 1))
-      return NextResponse.json(
-        { error: "typical_portions must be a positive integer or null" },
-        { status: 400 },
-      );
-    patch.typical_portions = tp ?? null;
-  }
+  if ("instructions" in body) patch.instructions = body.instructions;
+  if ("typical_portions" in body) patch.typical_portions = body.typical_portions ?? null;
 
   try {
     if ("ingredients_json" in body) {
@@ -72,12 +59,10 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     }
     if ("steps_json" in body) patch.steps_json = parseStepRows(body.steps_json);
   } catch (e) {
-    if (e instanceof RecipeShapeError)
-      return NextResponse.json({ error: e.message }, { status: 400 });
-    throw e;
+    return failed("PATCH /api/recipes/[id]", e, "Failed to update recipe");
   }
   if ("ingredients" in body) {
-    patch.ingredients = body.ingredients?.trim() || null;
+    patch.ingredients = body.ingredients;
     touchedIngredients = true;
   }
 
@@ -118,8 +103,6 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 
     return NextResponse.json({ recipe, macrosResolved, macrosError });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to update recipe";
-    console.error("[PATCH /api/recipes/[id]]", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("PATCH /api/recipes/[id]", err, "Failed to update recipe");
   }
 }

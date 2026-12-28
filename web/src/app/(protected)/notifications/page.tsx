@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import NotificationList from "@/components/notifications/notification-list";
+import { logError } from "@/lib/log";
 
 export const metadata: Metadata = {
   title: "Notifications",
@@ -84,7 +85,7 @@ const loadNotificationsPage = cache(async () => {
       .eq("user_id", user.id)
       .is("read_at", null);
     if (error) {
-      console.error("[notifications] mark-as-read failed:", error.message);
+      logError("notifications", "mark-as-read failed", error);
       markFailed = true;
     }
   }

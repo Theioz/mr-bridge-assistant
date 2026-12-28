@@ -4,6 +4,7 @@ import type { syncGoogleHealth } from "./google-health";
 import type { syncPlex } from "./plex";
 import type { lastSyncAgeSecs } from "./log";
 import type { listConnectedUsers } from "../integrations/tokens";
+import { logError } from "../log.ts";
 
 /**
  * Orchestration behind `GET /api/cron/sync` — the nightly cron and `scripts/run-syncs.py`.
@@ -49,12 +50,7 @@ export async function runCronSync(
   const { ownerUserId, days, force } = opts;
   const results: Record<string, unknown> = {};
 
-  // Purge notifications older than 30 days (TTL cleanup — runs once daily)
-  const { error: purgeError } = await db
-    .from("notifications")
-    .delete()
-    .lt("sent_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
-  if (purgeError) console.error("[cron] notification purge failed:", purgeError.message);
+  await purgeOldRows(db);
 
   // Fitbit and Google Fit were folded into Google Health — see #607.
   results.oura = await syncConnected(db, deps, "oura", force, (uid) =>
@@ -79,6 +75,21 @@ export async function runCronSync(
   }
 
   return results;
+}
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+/**
+ * Tables that only ever grow, and how long their rows are useful. `sync_log` feeds the Status page,
+ * which reads each job's latest run; 90 days outlasts the rarest job by a wide margin.
+ */
+async function purgeOldRows(db: SupabaseClient): Promise<void> {
+  const purges = await Promise.all([
+    db.from("notifications").delete().lt("sent_at", daysAgo(30)),
+    db.from("web_vitals").delete().lt("created_at", daysAgo(90)),
+    db.from("sync_log").delete().lt("synced_at", daysAgo(90)),
+  ]);
+  for (const { error } of purges) if (error) logError("cron", "purge failed", error);
 }
 
 /** The "skipped" result when a source synced within the window, else null. */

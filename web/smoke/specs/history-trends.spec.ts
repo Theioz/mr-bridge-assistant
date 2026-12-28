@@ -4,7 +4,7 @@ import { test, expect } from "../fixtures/auth";
 
 test("meal trends follow the shared window", async ({ signedInPage: page }) => {
   await page.goto("/meals");
-  await page.getByRole("button", { name: "Trends", exact: true }).click();
+  await page.getByRole("tab", { name: "Trends" }).click();
   try {
     await page.getByRole("button", { name: "30D", exact: true }).click();
     const chart = page.getByRole("img", { name: "Calorie intake 30D" });

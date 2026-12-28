@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EXPORT_TABLES, rangeToSinceIso } from "@/lib/export/tables";
 import { toCSV } from "@/lib/export/csv";
 import { todayString } from "@/lib/timezone";
+import { readBody } from "@/lib/api/request";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -17,17 +18,6 @@ const BodySchema = z.object({
 const MANIFEST_SCHEMA_VERSION = 1;
 
 export async function POST(req: Request) {
-  let parsed;
-  try {
-    parsed = BodySchema.safeParse(await req.json());
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-  if (!parsed.success) {
-    return Response.json({ error: "Invalid body: expected { format, range }" }, { status: 400 });
-  }
-  const { format, range } = parsed.data;
-
   const supabase = await createClient();
   // EXPORT_TABLES checks its table and column names against the schema.
   const db: UntypedClient = supabase;
@@ -35,6 +25,10 @@ export async function POST(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await readBody(req, BodySchema);
+  if (body instanceof Response) return body;
+  const { format, range } = body;
 
   const sinceIso = rangeToSinceIso(range);
   const rowCounts: Record<string, number> = {};

@@ -20,6 +20,7 @@ import { RecipesTab } from "./RecipesTab";
 import { IdeasTab } from "./IdeasTab";
 import { TrendsTab } from "./TrendsTab";
 import { PastMeals } from "./PastMeals";
+import { TabList } from "@/components/ui/tab-list";
 
 const FoodPhotoAnalyzer = dynamic(() => import("@/app/(protected)/meals/FoodPhotoAnalyzer"), {
   ssr: false,
@@ -174,7 +175,11 @@ export default function MealsClient({
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-6)" }}>
       {/* Tab bar — pill style */}
-      <div
+      <TabList
+        label="Meals view"
+        tabs={TABS.map(({ id, label }) => ({ key: id, label }))}
+        value={tab}
+        onChange={handleTabClick}
         className="flex items-center"
         style={{
           gap: 2,
@@ -183,32 +188,20 @@ export default function MealsClient({
           border: "1px solid var(--rule)",
           background: "transparent",
         }}
-      >
-        {TABS.map(({ id, label }) => {
-          const active = tab === id;
-          return (
-            <button
-              key={id}
-              onClick={() => handleTabClick(id)}
-              className="flex-1"
-              style={{
-                padding: "var(--space-2) var(--space-3)",
-                borderRadius: "var(--r-1)",
-                fontSize: "var(--t-micro)",
-                fontWeight: 500,
-                background: active ? "var(--accent)" : "transparent",
-                color: active ? "var(--color-text-on-cta)" : "var(--color-text-muted)",
-                border: "none",
-                cursor: "pointer",
-                transition:
-                  "background-color var(--motion-fast) var(--ease-out-quart), color var(--motion-fast) var(--ease-out-quart)",
-              }}
-            >
-              {label}
-            </button>
-          );
+        tabClassName="flex-1"
+        tabStyle={(active) => ({
+          padding: "var(--space-2) var(--space-3)",
+          borderRadius: "var(--r-1)",
+          fontSize: "var(--t-micro)",
+          fontWeight: 500,
+          background: active ? "var(--accent)" : "transparent",
+          color: active ? "var(--color-text-on-cta)" : "var(--color-text-muted)",
+          border: "none",
+          cursor: "pointer",
+          transition:
+            "background-color var(--motion-fast) var(--ease-out-quart), color var(--motion-fast) var(--ease-out-quart)",
         })}
-      </div>
+      />
 
       {/* Navigation guard banner */}
       {pendingTab && unsavedScanCount > 0 && (

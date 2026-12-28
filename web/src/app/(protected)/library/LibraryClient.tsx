@@ -16,6 +16,7 @@ import ShareButton from "./components/ShareButton";
 import LibraryFilterBar from "./components/LibraryFilterBar";
 import { useUndoToast } from "@/components/ui/undo-toast";
 import { countsWithout } from "./counts";
+import { TabList } from "@/components/ui/tab-list";
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -218,36 +219,14 @@ export default function LibraryClient({
       {ratePrompts}
 
       {/* Tabs */}
-      <div
-        style={{
-          display: "flex",
-          gap: 2,
-          marginBottom: 16,
-          borderBottom: "1px solid var(--rule-soft)",
-        }}
-      >
-        {TABS.map((tab) => {
-          const count = counts[tab.id].total;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => handleTabSwitch(tab.id)}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: "8px 14px",
-                fontSize: "var(--t-meta)",
-                fontWeight: isActive ? 600 : 400,
-                color: isActive ? "var(--color-text)" : "var(--color-text-muted)",
-                borderBottom: isActive ? "2px solid var(--accent)" : "2px solid transparent",
-                marginBottom: -1,
-                transition: "color 0.15s, border-color 0.15s",
-              }}
-            >
-              {tab.label}
-              {count > 0 && (
+      <TabList
+        label="Media type"
+        tabs={TABS.map(({ id, label }) => ({
+          key: id,
+          label: (
+            <>
+              {label}
+              {counts[id].total > 0 && (
                 <span
                   className="tnum"
                   style={{
@@ -257,13 +236,33 @@ export default function LibraryClient({
                     fontWeight: 400,
                   }}
                 >
-                  {count}
+                  {counts[id].total}
                 </span>
               )}
-            </button>
-          );
+            </>
+          ),
+        }))}
+        value={activeTab}
+        onChange={handleTabSwitch}
+        style={{
+          display: "flex",
+          gap: 2,
+          marginBottom: 16,
+          borderBottom: "1px solid var(--rule-soft)",
+        }}
+        tabStyle={(active) => ({
+          background: "none",
+          border: "none",
+          cursor: "pointer",
+          padding: "8px 14px",
+          fontSize: "var(--t-meta)",
+          fontWeight: active ? 600 : 400,
+          color: active ? "var(--color-text)" : "var(--color-text-muted)",
+          borderBottom: active ? "2px solid var(--accent)" : "2px solid transparent",
+          marginBottom: -1,
+          transition: "color 0.15s, border-color 0.15s",
         })}
-      </div>
+      />
 
       <LibraryFilterBar
         searchQuery={searchQuery}

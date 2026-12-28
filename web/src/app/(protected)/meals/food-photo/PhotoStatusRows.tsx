@@ -86,6 +86,7 @@ export function FailedPhotoRow({
           Retry
         </button>
         <button
+          aria-label="Dismiss"
           onClick={onDismiss}
           className="transition-opacity active:opacity-70 flex-shrink-0 flex items-center justify-center"
           style={{

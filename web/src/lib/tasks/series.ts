@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@/lib/supabase/types";
 import { addMonths, validateSeries, type Freq, type SeriesDraft } from "./recurrence.ts";
 import { retentionFloor } from "./retention.ts";
 import { SPAWN_HORIZON_DAYS } from "./series-health.ts";
+import { logError } from "../log.ts";
 
 const SERIES_COLUMNS =
   "id, list_id, title, priority, freq, interval, byweekday, starts_on, ends_on, last_spawned, expiry_dismissed_at, created_at, updated_at";
@@ -187,7 +188,7 @@ export async function spawnOccurrences({
   // the outcome we wanted. Anything else is worth surfacing but never worth failing the caller's
   // create/extend over.
   if (error && !/duplicate key|tasks_series_occurrence_uniq/.test(error.message)) {
-    console.error("[series] occurrence insert failed:", error.message);
+    logError("series", "occurrence insert failed", error);
   }
 
   const highWater = windowEnd > todayStr ? windowEnd : todayStr;
@@ -195,7 +196,7 @@ export async function spawnOccurrences({
     .from("task_series")
     .update({ last_spawned: highWater })
     .eq("id", seriesId);
-  if (markError) console.error("[series] last_spawned not saved:", markError.message);
+  if (markError) logError("series", "last_spawned not saved", markError);
 
   return inserted?.length ?? 0;
 }

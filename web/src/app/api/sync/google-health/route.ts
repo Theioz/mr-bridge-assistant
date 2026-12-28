@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { syncGoogleHealth } from "@/lib/sync/google-health";
+import { failed } from "@/lib/api/request";
 
 export async function POST() {
   const supabase = await createClient();
@@ -24,7 +25,6 @@ export async function POST() {
     if (msg.includes("not connected")) {
       return NextResponse.json({ skipped: true, reason: "Google Health not connected" });
     }
-    console.error("[/api/sync/google-health]", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("POST /api/sync/google-health", err, "Sync failed");
   }
 }

@@ -4,6 +4,7 @@ import { startOfTodayRFC3339, endOfTodayRFC3339, USER_TZ } from "@/lib/timezone"
 import { getGoogleAuthClient, GoogleNotConnectedError } from "@/lib/google-auth";
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/log";
 
 export interface CalendarEvent {
   time: string;
@@ -91,7 +92,7 @@ export async function GET() {
     if (err instanceof GoogleNotConnectedError) {
       return NextResponse.json({ events: [], not_connected: true }, { status: 403 });
     }
-    console.error("[calendar] error:", err);
+    logError("calendar", "error", err);
     return NextResponse.json({ events: [], error: "Failed to fetch calendar" });
   }
 }

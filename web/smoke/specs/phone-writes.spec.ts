@@ -10,7 +10,7 @@ test("a recipe can be planned, replaced and removed", async ({ signedInPage: pag
   await phone(page);
   await page.goto("/meals");
   const week = page.locator("#week-plan");
-  await page.getByRole("button", { name: "Recipes", exact: true }).click();
+  await page.getByRole("tab", { name: "Recipes" }).click();
   await page.getByRole("button", { name: /^Lentil soup/ }).click();
 
   await page.getByRole("button", { name: "Plan it" }).click();
@@ -38,7 +38,7 @@ test("a recipe can be planned, replaced and removed", async ({ signedInPage: pag
     });
     expect(clash.status()).toBe(409);
 
-    await page.getByRole("button", { name: "Today", exact: true }).click();
+    await page.getByRole("tab", { name: "Today" }).click();
     await week.getByRole("button", { name: /breakfast/ }).click();
     await week.getByRole("button", { name: "Remove from plan" }).click();
     await expect(week.getByRole("button", { name: /breakfast/ })).toHaveCount(0);
@@ -125,6 +125,8 @@ test("a session can be started on a day without a plan", async ({ signedInPage: 
   test.skip(!/\/\/(127\.0\.0\.1|localhost)[:/]/.test(url), "needs the throwaway stack");
   const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  // A session left by an earlier run is linked to the plan, and a set added to it completes the plan.
+  await db.from("strength_sessions").delete().eq("performed_on", today);
   const { data: plans, error } = await db
     .from("workout_plans")
     .update({ status: "cancelled" })

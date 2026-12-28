@@ -14,6 +14,8 @@ smoke) and the multi-hour #323 pre-release verification.
   touch targets, print styles and nav smoke across 10 routes (`/dashboard`,
   `/journal`, `/tasks`, `/habits`, `/meals`, `/meals/groceries`, `/fitness`, `/weekly`,
   `/notifications`, `/settings`, `/login`).
+- `smoke/specs/dialogs.spec.ts`: the Library dialogs keep focus inside, close on Escape and give focus back;
+  tab bars answer to the arrow keys; unknown addresses say so.
 - `smoke/specs/touch-targets.spec.ts`: on an emulated phone, every button, tab and picker on 25 views is at
   least 44x44 and no page is wider than the screen.
 - Plus targeted specs: `calendar-smoke`, `deep-links`, `undo`, `dashboard-hydration`, `export`,

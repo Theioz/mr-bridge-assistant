@@ -3,6 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createCook, getLeftovers } from "@/lib/nutrition/cooks";
 import { planDraw, applyDraw } from "@/lib/nutrition/inventory-draw";
+import { z } from "zod";
+import { failed, readBody } from "@/lib/api/request";
+import { day } from "@/lib/api/schemas";
+import { logError } from "@/lib/log";
 
 /** What's in the fridge: cooks with portions left, oldest first. */
 export async function GET() {
@@ -16,11 +20,19 @@ export async function GET() {
     const db = createServiceClient();
     return NextResponse.json({ leftovers: await getLeftovers(db, user.id) });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to load leftovers";
-    console.error("[GET /api/cooks]", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return failed("GET /api/cooks", err, "Failed to load leftovers");
   }
 }
+
+const Body = z.object({
+  recipe_id: z.string().nullish(),
+  name: z.string().optional(),
+  ingredients: z.string().optional(),
+  portions: z.number({ error: "portions is required — how many containers did it make?" }),
+  cooked_on: day("cooked_on").optional(),
+  notes: z.string().optional(),
+  draw_inventory: z.boolean().optional(),
+});
 
 /**
  * "I cooked this." Takes a recipe (macros copied from it) or an ingredient list (macros
@@ -41,27 +53,8 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: {
-    recipe_id?: string;
-    name?: string;
-    ingredients?: string;
-    portions?: number;
-    cooked_on?: string;
-    notes?: string;
-    draw_inventory?: boolean;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-
-  if (!body.portions) {
-    return NextResponse.json(
-      { error: "portions is required — how many containers did it make?" },
-      { status: 400 },
-    );
-  }
+  const body = await readBody(req, Body);
+  if (body instanceof Response) return body;
 
   try {
     const db = createServiceClient();
@@ -86,7 +79,7 @@ export async function POST(req: NextRequest) {
     } catch (drawErr) {
       // The cook is already written and is the record that matters. Surface the draw failure
       // instead of rolling back a true statement about what was cooked.
-      console.error("[POST /api/cooks] inventory draw failed", drawErr);
+      logError("POST /api/cooks", "inventory draw failed", drawErr);
       const msg = drawErr instanceof Error ? drawErr.message : "inventory draw failed";
       return NextResponse.json({
         cook,
@@ -94,10 +87,6 @@ export async function POST(req: NextRequest) {
       });
     }
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to record cook";
-    // Bad input (no macros on the recipe, no name, zero portions) is the user's to fix.
-    const client = /no macros|not found|needs a name|portions|no usable food/i.test(msg);
-    if (!client) console.error("[POST /api/cooks]", err);
-    return NextResponse.json({ error: msg }, { status: client ? 400 : 500 });
+    return failed("POST /api/cooks", err, "Failed to record cook");
   }
 }

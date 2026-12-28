@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@/lib/supabase/types";
+import { InputError } from "../input-error.ts";
 
 /**
  * Packaged foods: the nutrition label on the box, as photographed.
@@ -400,7 +401,7 @@ export interface PackagedFoodInput {
 /** The columns written for an input — per 100 g, with the panel divided exactly once. */
 export type PackagedFoodWrite = Omit<PackagedFoodInput, "panel"> & Per100g;
 
-export class PackagedFoodInputError extends Error {}
+export class PackagedFoodInputError extends InputError {}
 
 function bad(field: string, why: string): never {
   throw new PackagedFoodInputError(`${field} ${why}`);

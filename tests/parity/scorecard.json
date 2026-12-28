@@ -1,0 +1,781 @@
+{
+  "today": "2026-10-25",
+  "cases": [
+    {
+      "name": "an empty week falls back to the defaults",
+      "input": {},
+      "expect": {
+        "weight7": null,
+        "delta": null,
+        "landing": null,
+        "sessions": 0,
+        "sessions_target": 3,
+        "steps_goal": 10000,
+        "days_logged": 0,
+        "avg_kcal": null,
+        "dry_days": 7,
+        "max_day": 0,
+        "alcohol_share_pct": null,
+        "breaches": []
+      }
+    },
+    {
+      "name": "weekly means and their difference",
+      "input": {
+        "fitness": [
+          {
+            "date": "2026-10-25",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-24",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-23",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-22",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-21",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-20",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-19",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-18",
+            "weight_lb": 151
+          },
+          {
+            "date": "2026-10-17",
+            "weight_lb": 151
+          },
+          {
+            "date": "2026-10-16",
+            "weight_lb": 151
+          },
+          {
+            "date": "2026-10-15",
+            "weight_lb": 151
+          },
+          {
+            "date": "2026-10-14",
+            "weight_lb": 151
+          },
+          {
+            "date": "2026-10-13",
+            "weight_lb": 151
+          },
+          {
+            "date": "2026-10-12",
+            "weight_lb": 151
+          }
+        ]
+      },
+      "expect": {
+        "weight7": 150,
+        "prev7": 151,
+        "delta": -1
+      }
+    },
+    {
+      "name": "days without a reading are ignored",
+      "input": {
+        "fitness": [
+          {
+            "date": "2026-10-25",
+            "weight_lb": null
+          },
+          {
+            "date": "2026-10-24",
+            "weight_lb": 150
+          }
+        ]
+      },
+      "expect": {
+        "weight7": 150
+      }
+    },
+    {
+      "name": "travel days drop out of the weight",
+      "input": {
+        "fitness": [
+          {
+            "date": "2026-10-25",
+            "weight_lb": 154
+          },
+          {
+            "date": "2026-10-24",
+            "weight_lb": 150
+          }
+        ],
+        "excluded": [
+          "2026-10-25"
+        ]
+      },
+      "expect": {
+        "weight7": 150
+      }
+    },
+    {
+      "name": "the planned weight",
+      "input": {
+        "profile": {
+          "phase_start_date": "2026-10-11",
+          "phase_start_weight": "154",
+          "target_rate_lb_wk": "0.75"
+        }
+      },
+      "expect": {
+        "expected": 152.5
+      }
+    },
+    {
+      "name": "no planned weight without a starting one",
+      "input": {
+        "profile": {
+          "phase_start_date": "2026-10-11"
+        }
+      },
+      "expect": {
+        "expected": null
+      }
+    },
+    {
+      "name": "a goal that is not a number counts as unset",
+      "input": {
+        "profile": {
+          "weight_goal_lbs": "soon",
+          "steps_goal": "many"
+        }
+      },
+      "expect": {
+        "goal": null,
+        "steps_goal": 10000
+      }
+    },
+    {
+      "name": "five readings are too few for a landing date",
+      "input": {
+        "profile": {
+          "weight_goal_lbs": "141"
+        },
+        "fitness": [
+          {
+            "date": "2026-10-25",
+            "weight_lb": 150.0
+          },
+          {
+            "date": "2026-10-24",
+            "weight_lb": 150.1
+          },
+          {
+            "date": "2026-10-23",
+            "weight_lb": 150.2
+          },
+          {
+            "date": "2026-10-22",
+            "weight_lb": 150.3
+          },
+          {
+            "date": "2026-10-21",
+            "weight_lb": 150.4
+          }
+        ]
+      },
+      "expect": {
+        "landing": null
+      }
+    },
+    {
+      "name": "a rising trend has no landing date",
+      "input": {
+        "profile": {
+          "weight_goal_lbs": "141"
+        },
+        "fitness": [
+          {
+            "date": "2026-10-25",
+            "weight_lb": 150.0
+          },
+          {
+            "date": "2026-10-24",
+            "weight_lb": 149.9
+          },
+          {
+            "date": "2026-10-23",
+            "weight_lb": 149.8
+          },
+          {
+            "date": "2026-10-22",
+            "weight_lb": 149.7
+          },
+          {
+            "date": "2026-10-21",
+            "weight_lb": 149.6
+          },
+          {
+            "date": "2026-10-20",
+            "weight_lb": 149.5
+          },
+          {
+            "date": "2026-10-19",
+            "weight_lb": 149.4
+          },
+          {
+            "date": "2026-10-18",
+            "weight_lb": 149.3
+          },
+          {
+            "date": "2026-10-17",
+            "weight_lb": 149.2
+          },
+          {
+            "date": "2026-10-16",
+            "weight_lb": 149.1
+          }
+        ]
+      },
+      "expect": {
+        "landing": null
+      }
+    },
+    {
+      "name": "a falling trend lands",
+      "input": {
+        "profile": {
+          "weight_goal_lbs": "141"
+        },
+        "fitness": [
+          {
+            "date": "2026-10-25",
+            "weight_lb": 150.0
+          },
+          {
+            "date": "2026-10-24",
+            "weight_lb": 150.1
+          },
+          {
+            "date": "2026-10-23",
+            "weight_lb": 150.2
+          },
+          {
+            "date": "2026-10-22",
+            "weight_lb": 150.3
+          },
+          {
+            "date": "2026-10-21",
+            "weight_lb": 150.4
+          },
+          {
+            "date": "2026-10-20",
+            "weight_lb": 150.5
+          },
+          {
+            "date": "2026-10-19",
+            "weight_lb": 150.6
+          },
+          {
+            "date": "2026-10-18",
+            "weight_lb": 150.7
+          },
+          {
+            "date": "2026-10-17",
+            "weight_lb": 150.8
+          },
+          {
+            "date": "2026-10-16",
+            "weight_lb": 150.9
+          },
+          {
+            "date": "2026-10-15",
+            "weight_lb": 151.0
+          },
+          {
+            "date": "2026-10-14",
+            "weight_lb": 151.1
+          },
+          {
+            "date": "2026-10-13",
+            "weight_lb": 151.2
+          },
+          {
+            "date": "2026-10-12",
+            "weight_lb": 151.3
+          },
+          {
+            "date": "2026-10-11",
+            "weight_lb": 151.4
+          },
+          {
+            "date": "2026-10-10",
+            "weight_lb": 151.5
+          },
+          {
+            "date": "2026-10-09",
+            "weight_lb": 151.6
+          },
+          {
+            "date": "2026-10-08",
+            "weight_lb": 151.7
+          },
+          {
+            "date": "2026-10-07",
+            "weight_lb": 151.8
+          },
+          {
+            "date": "2026-10-06",
+            "weight_lb": 151.9
+          },
+          {
+            "date": "2026-10-05",
+            "weight_lb": 152.0
+          },
+          {
+            "date": "2026-10-04",
+            "weight_lb": 152.1
+          },
+          {
+            "date": "2026-10-03",
+            "weight_lb": 152.2
+          },
+          {
+            "date": "2026-10-02",
+            "weight_lb": 152.3
+          },
+          {
+            "date": "2026-10-01",
+            "weight_lb": 152.4
+          },
+          {
+            "date": "2026-09-30",
+            "weight_lb": 152.5
+          },
+          {
+            "date": "2026-09-29",
+            "weight_lb": 152.6
+          },
+          {
+            "date": "2026-09-28",
+            "weight_lb": 152.7
+          }
+        ]
+      },
+      "expect": {
+        "landing": "2027-01-26"
+      }
+    },
+    {
+      "name": "half a day rounds to the even day",
+      "input": {
+        "profile": {
+          "weight_goal_lbs": "147.5"
+        },
+        "fitness": [
+          {
+            "date": "2026-10-25",
+            "weight_lb": 147
+          },
+          {
+            "date": "2026-10-24",
+            "weight_lb": 148
+          },
+          {
+            "date": "2026-10-23",
+            "weight_lb": 149
+          },
+          {
+            "date": "2026-10-22",
+            "weight_lb": 150
+          },
+          {
+            "date": "2026-10-21",
+            "weight_lb": 151
+          },
+          {
+            "date": "2026-10-20",
+            "weight_lb": 152
+          },
+          {
+            "date": "2026-10-19",
+            "weight_lb": 153
+          }
+        ]
+      },
+      "expect": {
+        "landing": "2026-10-27"
+      }
+    },
+    {
+      "name": "unlogged days count as dry",
+      "input": {
+        "meals": [
+          {
+            "date": "2026-10-24",
+            "calories": 600,
+            "protein_g": 0,
+            "standard_drinks": 5.7
+          }
+        ]
+      },
+      "expect": {
+        "drinking_days": 1,
+        "dry_days": 6,
+        "drinks": 5.7,
+        "alcohol_kcal": 600
+      }
+    },
+    {
+      "name": "a day's drinks are added up",
+      "input": {
+        "meals": [
+          {
+            "date": "2026-10-24",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 2
+          },
+          {
+            "date": "2026-10-24",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 2.5
+          }
+        ]
+      },
+      "expect": {
+        "max_day": 4.5
+      }
+    },
+    {
+      "name": "a quarter drink rounds to the even tenth",
+      "input": {
+        "meals": [
+          {
+            "date": "2026-10-24",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 2.25
+          }
+        ]
+      },
+      "expect": {
+        "drinks": 2.2,
+        "max_day": 2.2
+      }
+    },
+    {
+      "name": "half a calorie rounds to the even one",
+      "input": {
+        "meals": [
+          {
+            "date": "2026-10-24",
+            "calories": 812.5,
+            "protein_g": 0,
+            "standard_drinks": null,
+            "origin": "delivery"
+          },
+          {
+            "date": "2026-10-23",
+            "calories": 100.5,
+            "protein_g": 0,
+            "standard_drinks": 1
+          }
+        ]
+      },
+      "expect": {
+        "delivery_kcal": 812,
+        "alcohol_kcal": 100
+      }
+    },
+    {
+      "name": "no limits, nothing over",
+      "input": {
+        "meals": [
+          {
+            "date": "2026-10-25",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-24",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-23",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-22",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-21",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          }
+        ]
+      },
+      "expect": {
+        "breaches": []
+      }
+    },
+    {
+      "name": "only the limits that are broken",
+      "input": {
+        "profile": {
+          "alcohol_weekly_cap": "10",
+          "alcohol_dry_days_min": "4",
+          "alcohol_max_per_occasion": "3"
+        },
+        "meals": [
+          {
+            "date": "2026-10-25",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-24",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-23",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-22",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          },
+          {
+            "date": "2026-10-21",
+            "calories": null,
+            "protein_g": null,
+            "standard_drinks": 3
+          }
+        ]
+      },
+      "expect": {
+        "breaches": [
+          "weekly cap",
+          "dry days"
+        ]
+      }
+    },
+    {
+      "name": "four logged days are too few for the alcohol share",
+      "input": {
+        "profile": {
+          "tdee_estimate": "2350"
+        },
+        "meals": [
+          {
+            "date": "2026-10-25",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-24",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-23",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-22",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-25",
+            "calories": 700,
+            "protein_g": 0,
+            "standard_drinks": 5.7
+          }
+        ]
+      },
+      "expect": {
+        "alcohol_share_pct": null
+      }
+    },
+    {
+      "name": "the alcohol share of the food deficit",
+      "input": {
+        "profile": {
+          "tdee_estimate": "2350"
+        },
+        "meals": [
+          {
+            "date": "2026-10-25",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-24",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-23",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-22",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-21",
+            "calories": 1800,
+            "protein_g": 0,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-25",
+            "calories": 700,
+            "protein_g": 0,
+            "standard_drinks": 5.7
+          }
+        ]
+      },
+      "expect": {
+        "alcohol_share_pct": 9.395973154362416
+      }
+    },
+    {
+      "name": "two step rows for a day: the higher one",
+      "input": {
+        "recovery": [
+          {
+            "date": "2026-10-25",
+            "steps": 12000
+          },
+          {
+            "date": "2026-10-25",
+            "steps": 0
+          },
+          {
+            "date": "2026-10-24",
+            "steps": 9000
+          }
+        ]
+      },
+      "expect": {
+        "steps_days": 1
+      }
+    },
+    {
+      "name": "two sessions in a day are one, and older ones do not count",
+      "input": {
+        "sessions": [
+          {
+            "performed_on": "2026-10-25"
+          },
+          {
+            "performed_on": "2026-10-25"
+          },
+          {
+            "performed_on": "2026-10-16"
+          }
+        ]
+      },
+      "expect": {
+        "sessions": 1
+      }
+    },
+    {
+      "name": "delivery and the cheat meal",
+      "input": {
+        "meals": [
+          {
+            "date": "2026-10-23",
+            "calories": 1100,
+            "protein_g": 0,
+            "standard_drinks": null,
+            "origin": "delivery"
+          }
+        ],
+        "plans": [
+          {
+            "date": "2026-10-22",
+            "is_cheat": true
+          },
+          {
+            "date": "2026-10-05",
+            "is_cheat": true
+          }
+        ]
+      },
+      "expect": {
+        "delivery_n": 1,
+        "delivery_kcal": 1100,
+        "cheat_meals": 1
+      }
+    },
+    {
+      "name": "averages are over logged days",
+      "input": {
+        "meals": [
+          {
+            "date": "2026-10-25",
+            "calories": 1000,
+            "protein_g": 50,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-25",
+            "calories": 1000,
+            "protein_g": 50,
+            "standard_drinks": null
+          },
+          {
+            "date": "2026-10-23",
+            "calories": 1000,
+            "protein_g": 100,
+            "standard_drinks": null
+          }
+        ]
+      },
+      "expect": {
+        "days_logged": 2,
+        "avg_kcal": 1500,
+        "avg_protein": 100
+      }
+    }
+  ]
+}

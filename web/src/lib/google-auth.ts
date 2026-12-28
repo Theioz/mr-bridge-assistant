@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import type { SupabaseClient } from "@/lib/supabase/types";
 import { FETCH_TIMEOUT_MS } from "@/lib/fetch-timeout";
 import { loadIntegration, persistRotatedToken } from "@/lib/integrations/tokens";
+import { logError } from "./log.ts";
 
 // Applies to every calendar call made with a client from this module (#798).
 // Reads retry once rather than the default three times, which would add up to a minute.
@@ -46,7 +47,7 @@ export async function getGoogleAuthClient({ db, userId }: { db: SupabaseClient; 
   auth.on("tokens", async (tokens) => {
     if (tokens.refresh_token) {
       await persistRotatedToken(db, userId, "google", tokens.refresh_token).catch((e) =>
-        console.error("[google-auth] rotated refresh token not saved:", (e as Error).message),
+        logError("google-auth", "rotated refresh token not saved", e),
       );
     }
   });

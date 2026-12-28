@@ -34,9 +34,7 @@ export async function mutate<T = unknown>(
     return { ok: false, error: `${failure} — check your connection and try again.` };
   }
 
-  // The proxy answers a signed-out request with a redirect to /login. fetch follows it, so the
-  // caller would otherwise be handed the login page as if it were the result of the write.
-  if (res.redirected) {
+  if (res.status === 401) {
     return { ok: false, error: `${failure} — your session has expired. Sign in again.` };
   }
 

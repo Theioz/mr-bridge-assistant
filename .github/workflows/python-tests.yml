@@ -40,8 +40,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      # No install step on purpose: these tests import source directly and run on Node's
-      # built-in runner with type-stripping, so they need no dependencies and stay fast.
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # api-routes.test.ts loads the real route handlers, which import Next and zod.
+      - run: npm ci
+        working-directory: web
       - name: Run unit tests
         working-directory: web
         run: node --experimental-strip-types --test src/__tests__/*.test.ts
