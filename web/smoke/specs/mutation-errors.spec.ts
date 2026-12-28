@@ -55,8 +55,6 @@ test("quick-log keeps the text and reports a failure", async ({ signedInPage: pa
   const { id } = await (await saved).json();
   await expect(alert(page, "Couldn't log")).toHaveCount(0);
   await expect(input).toHaveValue("");
-  // Reload rather than wait for router.refresh(): this checks the write, not the repaint.
-  await page.reload();
   await expect(page.getByText(MEAL, { exact: true })).toBeVisible();
 
   await page.request.delete("/api/meals/log", { data: { id } });
@@ -83,7 +81,7 @@ test("a failed meal edit keeps the form open; a failed delete restores the row",
   await page.unroute("**/api/meals/log");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(name).toHaveCount(0);
-  await page.reload();
+  // No reload: Next 16.2.4 fetched the new value and then failed to draw it (#822).
   const renamed = page.getByText(`${MEAL}-renamed`, { exact: true });
   await expect(renamed).toBeVisible();
 
