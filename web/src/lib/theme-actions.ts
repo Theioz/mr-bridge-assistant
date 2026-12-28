@@ -9,17 +9,18 @@ export async function setThemePreference(pref: ThemePreference) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return;
+  if (!user) throw new Error("Unauthorized");
 
-  if (pref === "system") {
-    await supabase.from("profile").delete().eq("user_id", user.id).eq("key", "theme_preference");
-  } else {
-    await supabase
-      .from("profile")
-      .upsert(
-        { user_id: user.id, key: "theme_preference", value: pref },
-        { onConflict: "user_id,key" },
-      );
-  }
+  const { error } =
+    pref === "system"
+      ? await supabase.from("profile").delete().eq("user_id", user.id).eq("key", "theme_preference")
+      : await supabase
+          .from("profile")
+          .upsert(
+            { user_id: user.id, key: "theme_preference", value: pref },
+            { onConflict: "user_id,key" },
+          );
+  // Thrown, not returned: both callers catch it and say the change stayed on this device (#823).
+  if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
 }

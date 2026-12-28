@@ -63,6 +63,29 @@ const buttonStyle: CSSProperties = {
   padding: "2px 6px",
 };
 
+function ErrorBox({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  return (
+    <div role="alert" style={{ ...toastStyle, borderColor: "var(--color-danger)" }}>
+      <span>{message}</span>
+      <button onClick={onDismiss} style={buttonStyle}>
+        Dismiss
+      </button>
+    </div>
+  );
+}
+
+// Above the 56px mobile tab bar: an error stays until dismissed and must not block it.
+const STACK_CLASS = "bottom-[calc(72px+env(safe-area-inset-bottom))] lg:bottom-6";
+
+/** A lone error toast, for a control outside any UndoToastProvider. */
+export function ErrorToast(props: { message: string; onDismiss: () => void }) {
+  return (
+    <div className={STACK_CLASS} style={stackStyle}>
+      <ErrorBox {...props} />
+    </div>
+  );
+}
+
 export function UndoToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState>(null);
   const [error, setError] = useState<string | null>(null);
@@ -100,19 +123,8 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       {(toast || error) && (
-        // Above the 56px mobile tab bar: an error stays until dismissed and must not block it.
-        <div
-          className="bottom-[calc(72px+env(safe-area-inset-bottom))] lg:bottom-6"
-          style={stackStyle}
-        >
-          {error && (
-            <div role="alert" style={{ ...toastStyle, borderColor: "var(--color-danger)" }}>
-              <span>{error}</span>
-              <button onClick={() => setError(null)} style={buttonStyle}>
-                Dismiss
-              </button>
-            </div>
-          )}
+        <div className={STACK_CLASS} style={stackStyle}>
+          {error && <ErrorBox message={error} onDismiss={() => setError(null)} />}
           {toast && (
             <div role="status" aria-live="polite" style={toastStyle}>
               <span>{toast.message}</span>

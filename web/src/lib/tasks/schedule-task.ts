@@ -111,11 +111,13 @@ export async function scheduleTask({
         "calendar insert",
       );
       eventId = res.data.id ?? null;
-      await supabase
+      const { error: linkError } = await supabase
         .from("tasks")
         .update({ calendar_event_id: eventId })
         .eq("id", taskId)
         .eq("user_id", userId);
+      if (linkError)
+        throw new Error(`Event created but not linked to the task: ${linkError.message}`);
     }
     return { ok: true, calendar_synced: true };
   } catch (calErr) {

@@ -95,6 +95,7 @@ export async function POST() {
   let backfilled = 0;
   for (const plan of plans) {
     let changed = false;
+    let filled = 0;
     const updated: Record<Phase, WorkoutExercise[]> = {
       warmup: plan.warmup as WorkoutExercise[],
       workout: plan.workout as WorkoutExercise[],
@@ -107,13 +108,13 @@ export async function POST() {
         const gen = descByExercise.get(ex.exercise.toLowerCase());
         if (!gen) return ex;
         changed = true;
-        backfilled++;
+        filled++;
         return { ...ex, description: gen.description, tips: gen.tips };
       });
     }
 
     if (changed) {
-      await supabase
+      const { error } = await supabase
         .from("workout_plans")
         .update({
           warmup: updated.warmup,
@@ -123,6 +124,8 @@ export async function POST() {
         })
         .eq("id", plan.id)
         .eq("user_id", user.id);
+      if (error) return Response.json({ error: error.message, backfilled }, { status: 500 });
+      backfilled += filled;
     }
   }
 

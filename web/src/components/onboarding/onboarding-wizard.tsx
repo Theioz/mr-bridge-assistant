@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { InlineError } from "@/components/ui/inline-error";
+import { useSave } from "@/components/ui/useSave";
 import { WatchlistSettings } from "@/components/settings/watchlist-settings";
 import { SportsSettings } from "@/components/settings/sports-settings";
 import type { SportsFavorite } from "@/lib/sync/sports";
@@ -315,7 +317,7 @@ export function OnboardingWizard({
   completeAction,
 }: Props) {
   const [step, setStep] = useState(0);
-  const [isPending, startTransition] = useTransition();
+  const { isPending, error: saveError, setError: setSaveError, save } = useSave();
 
   // Step 0: About you
   const [name, setName] = useState(initialName);
@@ -352,7 +354,13 @@ export function OnboardingWizard({
   const [generateError, setGenerateError] = useState<string | null>(null);
 
   function advance() {
+    setSaveError(null);
     setStep((s) => s + 1);
+  }
+
+  /** Move on only once the step is saved, so what was entered is never silently lost. */
+  async function saveThenAdvance(action: () => Promise<void>) {
+    if (await save("Couldn't save this step — try again, or skip it for now.", action)) advance();
   }
 
   function toggleArray(arr: string[], id: string): string[] {
@@ -380,14 +388,13 @@ export function OnboardingWizard({
   }
 
   function handleNameLocationContinue() {
-    startTransition(async () => {
+    void saveThenAdvance(async () => {
       await saveNameAndLocationAction(name.trim(), location.trim());
-      advance();
     });
   }
 
   function handleBodyStatsContinue() {
-    startTransition(async () => {
+    void saveThenAdvance(async () => {
       const heightCmValue = ftInToCm(heightFt, heightIn);
       if (
         birthday.trim() ||
@@ -404,30 +411,26 @@ export function OnboardingWizard({
           targetWeightLb.trim(),
         );
       }
-      advance();
     });
   }
 
   function handleFocusContinue() {
-    startTransition(async () => {
+    void saveThenAdvance(async () => {
       if (focus.length > 0) await saveFocusAction(focus);
-      advance();
     });
   }
 
   function handleFitnessGoalsContinue() {
-    startTransition(async () => {
+    void saveThenAdvance(async () => {
       if (fitnessGoal || fitnessLevel || workoutDaysPerWeek)
         await saveFitnessGoalsAction(fitnessGoal, fitnessLevel, workoutDaysPerWeek);
-      advance();
     });
   }
 
   function handleWorkoutContinue() {
-    startTransition(async () => {
+    void saveThenAdvance(async () => {
       if (workoutPrefs.length > 0 || equipment.length > 0)
         await saveWorkoutPreferencesAction(workoutPrefs, equipment);
-      advance();
     });
   }
 
@@ -464,7 +467,7 @@ export function OnboardingWizard({
   }
 
   function handleNutritionContinue() {
-    startTransition(async () => {
+    void saveThenAdvance(async () => {
       if (calorieTarget.trim() || proteinTarget.trim() || carbTarget.trim() || fatTarget.trim()) {
         await saveNutritionTargetsAction(
           calorieTarget.trim(),
@@ -473,14 +476,11 @@ export function OnboardingWizard({
           fatTarget.trim(),
         );
       }
-      advance();
     });
   }
 
   function handleComplete() {
-    startTransition(async () => {
-      await completeAction();
-    });
+    void save("Couldn't finish setup — try again.", completeAction);
   }
 
   const stepHeadingId = `onboarding-step-${step}`;
@@ -1219,6 +1219,10 @@ export function OnboardingWizard({
           </div>
         </section>
       )}
+      <InlineError
+        message={saveError}
+        style={{ marginTop: "var(--space-3)", textAlign: "right" }}
+      />
     </div>
   );
 }

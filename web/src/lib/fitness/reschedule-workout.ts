@@ -151,11 +151,13 @@ export async function rescheduleWorkout({
     }
 
     // Transfer calendar_event_id to the new plan row
-    await supabase
+    const { error: linkError } = await supabase
       .from("workout_plans")
       .update({ calendar_event_id: calEventId })
       .eq("user_id", userId)
       .eq("date", to_date);
+    if (linkError)
+      throw new Error(`Event moved but not linked to the new plan: ${linkError.message}`);
     newPlan.calendar_event_id = calEventId;
 
     return ok({ from_plan: cancelledSource, to_plan: newPlan, calendar_synced: true });

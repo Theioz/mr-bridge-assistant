@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Plus, X, Loader2 } from "lucide-react";
+import { InlineError } from "@/components/ui/inline-error";
+import { useSave } from "@/components/ui/useSave";
 
 export interface EquipmentItem {
   id: string;
@@ -22,7 +24,7 @@ export interface EquipmentItemInput {
 
 interface Props {
   items: EquipmentItem[];
-  addAction: (item: EquipmentItemInput) => Promise<void>;
+  addAction: (item: EquipmentItemInput) => Promise<EquipmentItem>;
   removeAction: (id: string) => Promise<void>;
 }
 
@@ -56,7 +58,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
   const [resistance, setResistance] = useState("");
   const [count, setCount] = useState("1");
   const [notes, setNotes] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const { isPending, error: saveError, save } = useSave();
   const [error, setError] = useState<string | null>(null);
 
   const effectiveType = type === "_custom" ? customType.trim() : type;
@@ -85,22 +87,38 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
     };
 
     setError(null);
-    startTransition(async () => {
-      await addAction(newItem);
-      // Optimistic update: add a placeholder row (id unknown until revalidation)
-      setList((prev) => [...prev, { ...newItem, id: `pending-${Date.now()}` } as EquipmentItem]);
-      setWeight("");
-      setResistance("");
-      setNotes("");
-      setCount("1");
+    let added: EquipmentItem | undefined;
+    const ok = await save("Couldn't add that equipment — try again.", async () => {
+      added = await addAction(newItem);
     });
+    if (!ok || !added) return;
+    // The saved row, not a placeholder: removing it needs its real id. Adding an item that is
+    // already listed updates that row, so replace rather than repeat it.
+    const row = added;
+    setList((prev) =>
+      prev.some((i) => i.id === row.id)
+        ? prev.map((i) => (i.id === row.id ? row : i))
+        : [...prev, row],
+    );
+    setWeight("");
+    setResistance("");
+    setNotes("");
+    setCount("1");
   }
 
-  function handleRemove(id: string) {
+  async function handleRemove(id: string) {
+    const index = list.findIndex((i) => i.id === id);
+    const item = list[index];
+    if (!item) return;
     setList((prev) => prev.filter((i) => i.id !== id));
-    startTransition(async () => {
-      await removeAction(id);
-    });
+    const ok = await save("Couldn't remove that equipment — try again.", () => removeAction(id));
+    if (!ok) {
+      setList((prev) =>
+        prev.some((i) => i.id === id)
+          ? prev
+          : [...prev.slice(0, index), item, ...prev.slice(index)],
+      );
+    }
   }
 
   return (
@@ -278,6 +296,7 @@ export function EquipmentSettings({ items, addAction, removeAction }: Props) {
             {isPending ? <Loader2 size={12} className="animate-spin" /> : "Add"}
           </button>
         </div>
+        <InlineError message={saveError} style={{ marginTop: "var(--space-2)" }} />
         {error && (
           <p
             style={{

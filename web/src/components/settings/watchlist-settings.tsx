@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Plus, X, Loader2 } from "lucide-react";
+import { InlineError } from "@/components/ui/inline-error";
+import { useOptimisticSave } from "@/components/ui/useSave";
 
 interface Props {
   watchlist: string[];
@@ -10,10 +12,15 @@ interface Props {
 }
 
 export function WatchlistSettings({ watchlist, saveAction, hasApiKey }: Props) {
-  const [tickers, setTickers] = useState<string[]>(watchlist);
+  const {
+    value: tickers,
+    isPending,
+    error: saveError,
+    setError: setSaveError,
+    save,
+  } = useOptimisticSave<string[]>(watchlist);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
   const [validating, setValidating] = useState(false);
 
   async function handleAdd() {
@@ -25,6 +32,7 @@ export function WatchlistSettings({ watchlist, saveAction, hasApiKey }: Props) {
     }
 
     setError(null);
+    setSaveError(null);
     setValidating(true);
 
     let valid = true;
@@ -44,19 +52,15 @@ export function WatchlistSettings({ watchlist, saveAction, hasApiKey }: Props) {
     }
 
     const next = [...tickers, symbol];
-    setTickers(next);
     setInput("");
-    startTransition(async () => {
-      await saveAction(next);
-    });
+    const ok = await save(next, `Couldn't add ${symbol} — try again.`, saveAction);
+    if (!ok) setInput((cur) => cur || symbol);
   }
 
   function handleRemove(ticker: string) {
     const next = tickers.filter((t) => t !== ticker);
-    setTickers(next);
-    startTransition(async () => {
-      await saveAction(next);
-    });
+    setError(null);
+    void save(next, `Couldn't remove ${ticker} — try again.`, saveAction);
   }
 
   const addBusy = validating || isPending;
@@ -148,6 +152,7 @@ export function WatchlistSettings({ watchlist, saveAction, hasApiKey }: Props) {
             {addBusy ? <Loader2 size={14} className="animate-spin" /> : "Add"}
           </button>
         </div>
+        <InlineError message={saveError} style={{ marginTop: "var(--space-2)" }} />
         {error && (
           <p
             style={{

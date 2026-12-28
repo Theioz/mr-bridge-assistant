@@ -17,6 +17,7 @@ import { FitnessSettings } from "@/components/settings/fitness-settings";
 import { IntegrationsSettings } from "@/components/settings/integrations-settings";
 import {
   EquipmentSettings,
+  type EquipmentItem,
   type EquipmentItemInput,
 } from "@/components/settings/equipment-settings";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -36,45 +37,51 @@ import { DataSettings } from "@/components/settings/data-settings";
 import { StatusSettings } from "@/components/settings/status-settings";
 import { loadJobStatuses } from "@/lib/status/jobs";
 
-async function updateProfile(key: string, value: string) {
-  "use server";
+// Every action below throws when its write fails; the client catches it and says so (#823).
+async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase
-    .from("profile")
-    .upsert({ user_id: user.id, key, value }, { onConflict: "user_id,key" });
+  if (!user) throw new Error("Unauthorized");
+  return { supabase, user };
+}
+
+function check({ error }: { error: { message: string } | null }) {
+  if (error) throw new Error(error.message);
+}
+
+async function updateProfile(key: string, value: string) {
+  "use server";
+  const { supabase, user } = await requireUser();
+  check(
+    await supabase
+      .from("profile")
+      .upsert({ user_id: user.id, key, value }, { onConflict: "user_id,key" }),
+  );
   revalidatePath("/settings");
   revalidatePath("/dashboard");
 }
 
 async function deleteProfile(key: string) {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase.from("profile").delete().eq("user_id", user.id).eq("key", key);
+  const { supabase, user } = await requireUser();
+  check(await supabase.from("profile").delete().eq("user_id", user.id).eq("key", key));
   revalidatePath("/settings");
   revalidatePath("/dashboard");
 }
 
 async function saveSportsFavorites(favorites: SportsFavorite[]) {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase
-    .from("profile")
-    .upsert(
-      { user_id: user.id, key: "sports_favorites", value: JSON.stringify(favorites) },
-      { onConflict: "user_id,key" },
-    );
+  const { supabase, user } = await requireUser();
+  check(
+    await supabase
+      .from("profile")
+      .upsert(
+        { user_id: user.id, key: "sports_favorites", value: JSON.stringify(favorites) },
+        { onConflict: "user_id,key" },
+      ),
+  );
   // Drop cached rows for any (team_id, league) pair no longer favorited
   const keep = new Set(favorites.map((f) => `${f.team_id}|${f.league}`));
   const { data: existing } = await supabase
@@ -85,7 +92,9 @@ async function saveSportsFavorites(favorites: SportsFavorite[]) {
     .filter((r) => !keep.has(`${r.team_id}|${r.league}`))
     .map((r) => r.id);
   if (orphanIds.length > 0) {
-    await supabase.from("sports_cache").delete().in("id", orphanIds);
+    // The favorites are already saved, and the nightly sync drops orphans too: log, don't fail.
+    const { error } = await supabase.from("sports_cache").delete().in("id", orphanIds);
+    if (error) console.error("[settings] sports_cache cleanup failed:", error.message);
   }
   revalidatePath("/settings");
   revalidatePath("/dashboard");
@@ -93,78 +102,60 @@ async function saveSportsFavorites(favorites: SportsFavorite[]) {
 
 async function saveWatchlist(tickers: string[]) {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase
-    .from("profile")
-    .upsert(
-      { user_id: user.id, key: "stock_watchlist", value: JSON.stringify(tickers) },
-      { onConflict: "user_id,key" },
-    );
+  const { supabase, user } = await requireUser();
+  check(
+    await supabase
+      .from("profile")
+      .upsert(
+        { user_id: user.id, key: "stock_watchlist", value: JSON.stringify(tickers) },
+        { onConflict: "user_id,key" },
+      ),
+  );
   revalidatePath("/settings");
 }
 
 async function saveWorkoutPrefs(prefs: string[], equip: string[]) {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  await Promise.all([
-    supabase
-      .from("profile")
-      .upsert(
+  const { supabase, user } = await requireUser();
+  // One statement, so the two lists cannot be half-saved.
+  check(
+    await supabase.from("profile").upsert(
+      [
         { user_id: user.id, key: "workout_preferences", value: JSON.stringify(prefs) },
-        { onConflict: "user_id,key" },
-      ),
-    supabase
-      .from("profile")
-      .upsert(
         { user_id: user.id, key: "equipment_preference", value: JSON.stringify(equip) },
-        { onConflict: "user_id,key" },
-      ),
-  ]);
+      ],
+      { onConflict: "user_id,key" },
+    ),
+  );
   revalidatePath("/settings");
 }
 
-async function addEquipment(item: EquipmentItemInput) {
+async function addEquipment(item: EquipmentItemInput): Promise<EquipmentItem> {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
     .from("user_equipment")
     .upsert(
       { user_id: user.id, ...item, updated_at: new Date().toISOString() },
       { onConflict: "user_id,equipment_type,weight_lbs,resistance_level" },
-    );
+    )
+    .select("id,equipment_type,weight_lbs,resistance_level,count,notes")
+    .single();
+  if (error) throw new Error(error.message);
   revalidatePath("/settings");
+  return data;
 }
 
 async function removeEquipment(id: string) {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase.from("user_equipment").delete().eq("id", id).eq("user_id", user.id);
+  const { supabase, user } = await requireUser();
+  check(await supabase.from("user_equipment").delete().eq("id", id).eq("user_id", user.id));
   revalidatePath("/settings");
 }
 
 async function saveMetricPreferences(prefs: Record<string, string>) {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
+  const { user } = await requireUser();
   const db = createServiceClient();
   await Promise.all(
     Object.entries(prefs).map(([metric, source]) =>
@@ -176,11 +167,7 @@ async function saveMetricPreferences(prefs: Record<string, string>) {
 
 async function disconnectGoogle() {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
+  const { user } = await requireUser();
   const db = createServiceClient();
   await deleteIntegration(db, user.id, "google");
   revalidatePath("/settings");
@@ -188,11 +175,7 @@ async function disconnectGoogle() {
 
 async function disconnectOura() {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
+  const { user } = await requireUser();
   const db = createServiceClient();
   await deleteIntegration(db, user.id, "oura");
   revalidatePath("/settings");
@@ -200,11 +183,7 @@ async function disconnectOura() {
 
 async function disconnectGoogleHealth() {
   "use server";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
+  const { user } = await requireUser();
   const db = createServiceClient();
   await deleteIntegration(db, user.id, "google_health");
   revalidatePath("/settings");

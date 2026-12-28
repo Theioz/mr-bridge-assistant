@@ -76,21 +76,26 @@ const loadNotificationsPage = cache(async () => {
   // The visual pin state is captured above from the pre-update snapshot, so
   // the amber dots still render for this session even though the DB is clean.
   const unreadIds = notifications.filter((n) => n.isUnread).map((n) => n.id);
+  let markFailed = false;
   if (unreadIds.length > 0) {
-    await supabase
+    const { error } = await supabase
       .from("notifications")
       .update({ read_at: new Date().toISOString() })
       .eq("user_id", user.id)
       .is("read_at", null);
+    if (error) {
+      console.error("[notifications] mark-as-read failed:", error.message);
+      markFailed = true;
+    }
   }
 
-  return { notifications };
+  return { notifications, markFailed };
 });
 
 export default async function NotificationsPage() {
   const data = await loadNotificationsPage();
   if (!data) return null;
-  const { notifications } = data;
+  const { notifications, markFailed } = data;
 
   return (
     <div className="max-w-2xl">
@@ -114,7 +119,11 @@ export default async function NotificationsPage() {
         </p>
       </header>
 
-      <NotificationList notifications={notifications} markAllAsReadAction={markAllAsReadAction} />
+      <NotificationList
+        notifications={notifications}
+        markFailed={markFailed}
+        markAllAsReadAction={markAllAsReadAction}
+      />
     </div>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import { useSyncExternalStore, useTransition } from "react";
+import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { setThemePreference } from "@/lib/theme-actions";
 import type { ThemePreference } from "@/lib/theme";
+import { InlineError } from "@/components/ui/inline-error";
+import { useSave } from "@/components/ui/useSave";
 
 const OPTIONS: { value: ThemePreference; label: string; desc: string }[] = [
   { value: "system", label: "Auto", desc: "Match your device setting" },
@@ -26,16 +28,17 @@ export function AppearanceSettings() {
     getMountedSnapshot,
     getMountedServerSnapshot,
   );
-  const [, startTransition] = useTransition();
+  const { error, save } = useSave();
 
   const current = (theme as ThemePreference | undefined) ?? "system";
   const active = OPTIONS.find((o) => o.value === current) ?? OPTIONS[0];
 
   function handleChange(value: ThemePreference) {
     setTheme(value);
-    startTransition(() => {
-      setThemePreference(value);
-    });
+    // next-themes keeps the choice in this browser either way, so it is not rolled back.
+    void save("Theme changed on this device, but couldn't be saved to your account.", () =>
+      setThemePreference(value),
+    );
   }
 
   return (
@@ -108,6 +111,7 @@ export function AppearanceSettings() {
           {active.desc}
         </span>
       </div>
+      <InlineError message={error} style={{ marginTop: "var(--space-2)" }} />
     </section>
   );
 }

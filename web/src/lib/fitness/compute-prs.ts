@@ -116,7 +116,10 @@ export async function upsertExercisePRs(
     }
 
     if (changed) {
-      await supabase.from("exercise_prs").upsert(row, { onConflict: "user_id,exercise_name" });
+      const { error } = await supabase
+        .from("exercise_prs")
+        .upsert(row, { onConflict: "user_id,exercise_name" });
+      if (error) throw new Error(`exercise_prs upsert failed: ${error.message}`);
     }
   }
 }

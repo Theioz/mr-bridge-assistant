@@ -68,13 +68,21 @@ function relativeTime(isoString: string): string {
 
 interface Props {
   notifications: Notification[];
+  /** The page marks everything read as it loads; true when that write failed. */
+  markFailed: boolean;
   markAllAsReadAction: () => Promise<{ error?: string }>;
 }
 
-export default function NotificationList({ notifications, markAllAsReadAction }: Props) {
+const MARK_FAILED = "Couldn't mark these as read — try again.";
+
+export default function NotificationList({
+  notifications,
+  markFailed,
+  markAllAsReadAction,
+}: Props) {
   const [filter, setFilter] = useState<FilterKey>("all");
   const [pending, startTransition] = useTransition();
-  const [markError, setMarkError] = useState<string | null>(null);
+  const [markError, setMarkError] = useState<string | null>(markFailed ? MARK_FAILED : null);
 
   const types: readonly string[] = TYPE_FILTERS.find((f) => f.key === filter)?.types ?? [];
   const visible =
@@ -85,8 +93,12 @@ export default function NotificationList({ notifications, markAllAsReadAction }:
   function handleMarkAll() {
     setMarkError(null);
     startTransition(async () => {
-      const res = await markAllAsReadAction();
-      if (res.error) setMarkError(res.error);
+      try {
+        const res = await markAllAsReadAction();
+        if (res.error) setMarkError(MARK_FAILED);
+      } catch {
+        setMarkError(MARK_FAILED);
+      }
     });
   }
 
@@ -226,6 +238,7 @@ export default function NotificationList({ notifications, markAllAsReadAction }:
         >
           <span
             className="tnum"
+            role={markError ? "alert" : undefined}
             style={{
               fontSize: "var(--t-micro)",
               letterSpacing: "0.02em",

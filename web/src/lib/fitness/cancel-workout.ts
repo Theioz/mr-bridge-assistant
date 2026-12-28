@@ -86,11 +86,13 @@ export async function cancelWorkout({
 
     if (calendarSynced) {
       // Clear the event id from the row now that the event is gone
-      await supabase
+      const { error: linkError } = await supabase
         .from("workout_plans")
         .update({ calendar_event_id: null })
         .eq("user_id", userId)
         .eq("date", date);
+      if (linkError)
+        throw new Error(`Event deleted but the plan still points at it: ${linkError.message}`);
       updated.calendar_event_id = null;
     }
 

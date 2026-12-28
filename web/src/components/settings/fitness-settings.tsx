@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { InlineError } from "@/components/ui/inline-error";
+import { useOptimisticSave, useSave } from "@/components/ui/useSave";
 
 const FITNESS_GOALS = [
   { id: "build_muscle", label: "Build muscle" },
@@ -74,114 +76,116 @@ export function FitnessSettings({
   initialPreferredWorkoutTimes,
   saveWorkoutPrefsAction,
 }: Props) {
-  const [, startTimerTransition] = useTransition();
-  const [, startProactivityTransition] = useTransition();
-  const [, startGoalTransition] = useTransition();
-  const [, startSaveTransition] = useTransition();
-
-  const [fitnessGoal, setFitnessGoal] = useState(initialFitnessGoal);
-  const [goalPhase, setGoalPhase] = useState(initialGoalPhase);
-  const [fitnessLevel, setFitnessLevel] = useState(initialFitnessLevel);
-  const [workoutDaysPerWeek, setWorkoutDaysPerWeek] = useState(initialWorkoutDaysPerWeek);
-  const [workoutTimes, setWorkoutTimes] = useState<Record<string, string>>(
-    initialPreferredWorkoutTimes,
-  );
-  const [workoutPrefs, setWorkoutPrefs] = useState<string[]>(initialWorkoutPrefs);
-  const [equipment, setEquipment] = useState<string[]>(initialEquipment);
+  const timer = useSave();
+  const proactivity = useSave();
+  const goal = useOptimisticSave(initialFitnessGoal);
+  const phase = useOptimisticSave(initialGoalPhase);
+  const level = useOptimisticSave(initialFitnessLevel);
+  const days = useOptimisticSave(initialWorkoutDaysPerWeek);
+  const times = useOptimisticSave<Record<string, string>>(initialPreferredWorkoutTimes);
+  // Saved together, so held together. The message is kept per section, because they sit far apart.
+  const lists = useOptimisticSave({ prefs: initialWorkoutPrefs, equip: initialEquipment });
+  const [lastList, setLastList] = useState<"prefs" | "equip">("prefs");
   const [equipmentDraft, setEquipmentDraft] = useState("");
 
+  const fitnessGoal = goal.value;
+  const goalPhase = phase.value;
+  const fitnessLevel = level.value;
+  const workoutDaysPerWeek = days.value;
+  const workoutTimes = times.value;
+  const { prefs: workoutPrefs, equip: equipment } = lists.value;
+
   function handleTimerToggle() {
-    startTimerTransition(() => {
-      updateAction("rest_timer_enabled", restTimerEnabled ? "0" : "1");
-    });
+    void timer.save("Couldn't change the rest timer — try again.", () =>
+      updateAction("rest_timer_enabled", restTimerEnabled ? "0" : "1"),
+    );
   }
 
   function handleProactivityToggle() {
-    startProactivityTransition(() => {
-      updateAction("proactivity_enabled", proactivityEnabled ? "0" : "1");
-    });
+    void proactivity.save("Couldn't change proactive signals — try again.", () =>
+      updateAction("proactivity_enabled", proactivityEnabled ? "0" : "1"),
+    );
   }
 
   function handleFitnessGoalSelect(id: string) {
-    const next = fitnessGoal === id ? "" : id;
-    setFitnessGoal(next);
-    startGoalTransition(() => {
-      updateAction("fitness_goal", next);
-    });
+    void goal.save(fitnessGoal === id ? "" : id, "Couldn't save your goal — try again.", (v) =>
+      updateAction("fitness_goal", v),
+    );
   }
 
   function handleGoalPhaseSelect(id: string) {
-    const next = goalPhase === id ? "" : id;
-    setGoalPhase(next);
-    startGoalTransition(() => {
-      updateAction("goal_phase", next);
-    });
+    void phase.save(goalPhase === id ? "" : id, "Couldn't save your phase — try again.", (v) =>
+      updateAction("goal_phase", v),
+    );
   }
 
   function handleFitnessLevelSelect(id: string) {
-    const next = fitnessLevel === id ? "" : id;
-    setFitnessLevel(next);
-    startGoalTransition(() => {
-      updateAction("fitness_level", next);
-    });
+    void level.save(fitnessLevel === id ? "" : id, "Couldn't save your level — try again.", (v) =>
+      updateAction("fitness_level", v),
+    );
   }
 
   function handleWorkoutDaysSelect(d: string) {
-    const next = workoutDaysPerWeek === d ? "" : d;
-    setWorkoutDaysPerWeek(next);
-    startGoalTransition(() => {
-      updateAction("workout_days_per_week", next);
-    });
+    void days.save(
+      workoutDaysPerWeek === d ? "" : d,
+      "Couldn't save your workout days — try again.",
+      (v) => updateAction("workout_days_per_week", v),
+    );
   }
 
   function handleWorkoutTimeChange(day: string, val: string) {
-    const next = { ...workoutTimes, [day]: val };
-    setWorkoutTimes(next);
-    startGoalTransition(() => {
-      updateAction("preferred_workout_times", JSON.stringify(next));
-    });
+    void times.save(
+      { ...workoutTimes, [day]: val },
+      "Couldn't save that workout time — try again.",
+      (v) => updateAction("preferred_workout_times", JSON.stringify(v)),
+    );
+  }
+
+  function savePrefs(prefs: string[]) {
+    setLastList("prefs");
+    void lists.save(
+      { prefs, equip: equipment },
+      "Couldn't save your workout types — try again.",
+      (v) => saveWorkoutPrefsAction(v.prefs, v.equip),
+    );
+  }
+
+  function saveEquipment(equip: string[]) {
+    setLastList("equip");
+    return lists.save(
+      { prefs: workoutPrefs, equip },
+      "Couldn't save your equipment — try again.",
+      (v) => saveWorkoutPrefsAction(v.prefs, v.equip),
+    );
   }
 
   function toggleWorkoutPref(id: string) {
-    const next = workoutPrefs.includes(id)
-      ? workoutPrefs.filter((p) => p !== id)
-      : [...workoutPrefs, id];
-    setWorkoutPrefs(next);
-    startSaveTransition(() => {
-      saveWorkoutPrefsAction(next, equipment);
-    });
+    savePrefs(
+      workoutPrefs.includes(id) ? workoutPrefs.filter((p) => p !== id) : [...workoutPrefs, id],
+    );
   }
 
   function toggleEquipmentPreset(id: string) {
-    const next = equipment.includes(id) ? equipment.filter((e) => e !== id) : [...equipment, id];
-    setEquipment(next);
-    startSaveTransition(() => {
-      saveWorkoutPrefsAction(workoutPrefs, next);
-    });
+    void saveEquipment(
+      equipment.includes(id) ? equipment.filter((e) => e !== id) : [...equipment, id],
+    );
   }
 
-  function addEquipmentTag(raw: string) {
+  async function addEquipmentTag(raw: string) {
     const tag = raw.trim().toLowerCase();
     if (!tag || equipment.includes(tag)) return;
-    const next = [...equipment, tag];
-    setEquipment(next);
-    startSaveTransition(() => {
-      saveWorkoutPrefsAction(workoutPrefs, next);
-    });
+    const ok = await saveEquipment([...equipment, tag]);
+    if (!ok) setEquipmentDraft((cur) => cur || raw);
   }
 
   function removeEquipmentTag(tag: string) {
-    const next = equipment.filter((t) => t !== tag);
-    setEquipment(next);
-    startSaveTransition(() => {
-      saveWorkoutPrefsAction(workoutPrefs, next);
-    });
+    void saveEquipment(equipment.filter((t) => t !== tag));
   }
 
   function handleEquipmentKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
-      addEquipmentTag(equipmentDraft);
+      void addEquipmentTag(equipmentDraft);
       setEquipmentDraft("");
     } else if (e.key === "Backspace" && !equipmentDraft) {
       const custom = equipment.filter((t) => !PRESET_IDS.has(t));
@@ -273,6 +277,7 @@ export function FitnessSettings({
             {restTimerEnabled ? "Auto-starts after each logged set" : "Rest timer disabled"}
           </span>
         </div>
+        <InlineError message={timer.error} style={{ marginTop: "var(--space-2)" }} />
       </section>
 
       {/* Proactive signals */}
@@ -329,6 +334,7 @@ export function FitnessSettings({
               : "Bridge responds only when asked"}
           </span>
         </div>
+        <InlineError message={proactivity.error} style={{ marginTop: "var(--space-2)" }} />
       </section>
 
       {/* Fitness goals */}
@@ -361,6 +367,7 @@ export function FitnessSettings({
                 </button>
               ))}
             </div>
+            <InlineError message={goal.error} style={{ marginTop: "var(--space-2)" }} />
           </div>
           <div>
             <p style={subLabelStyle}>Goal phase</p>
@@ -387,6 +394,7 @@ export function FitnessSettings({
                 </button>
               ))}
             </div>
+            <InlineError message={phase.error} style={{ marginTop: "var(--space-2)" }} />
           </div>
           <div>
             <p style={subLabelStyle}>Fitness level</p>
@@ -413,6 +421,7 @@ export function FitnessSettings({
                 </button>
               ))}
             </div>
+            <InlineError message={level.error} style={{ marginTop: "var(--space-2)" }} />
           </div>
           <div>
             <p style={subLabelStyle}>Workout days per week</p>
@@ -428,6 +437,7 @@ export function FitnessSettings({
                 </button>
               ))}
             </div>
+            <InlineError message={days.error} style={{ marginTop: "var(--space-2)" }} />
           </div>
           <div>
             <p style={subLabelStyle}>Preferred workout time by day</p>
@@ -492,6 +502,7 @@ export function FitnessSettings({
             >
               Start time per day for Google Calendar workout events. Blank days default to 16:00.
             </p>
+            <InlineError message={times.error} style={{ marginTop: "var(--space-2)" }} />
           </div>
         </div>
       </section>
@@ -514,6 +525,10 @@ export function FitnessSettings({
             </button>
           ))}
         </div>
+        <InlineError
+          message={lastList === "prefs" ? lists.error : null}
+          style={{ marginTop: "var(--space-2)" }}
+        />
       </section>
 
       {/* Equipment */}
@@ -611,6 +626,10 @@ export function FitnessSettings({
             width: "100%",
             transition: "border-color var(--motion-fast) var(--ease-out-quart)",
           }}
+        />
+        <InlineError
+          message={lastList === "equip" ? lists.error : null}
+          style={{ marginTop: "var(--space-2)" }}
         />
       </section>
     </>

@@ -105,11 +105,13 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         macrosError = e instanceof Error ? e.message : "Could not resolve macros";
         // Stale macros are worse than absent ones: absent shows "not resolved yet", stale shows a
         // confident number for food that is no longer the recipe.
-        await db
+        const { error: clearError } = await db
           .from("recipes")
           .update({ macros_confidence: null, macros_computed_at: null })
           .eq("id", id)
           .eq("user_id", user.id);
+        if (clearError)
+          macrosError += ` (and the old macros are still showing: ${clearError.message})`;
       }
     }
 

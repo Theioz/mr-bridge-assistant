@@ -54,10 +54,11 @@ export async function runCronSync(
   const results: Record<string, unknown> = {};
 
   // Purge notifications older than 30 days (TTL cleanup — runs once daily)
-  await db
+  const { error: purgeError } = await db
     .from("notifications")
     .delete()
     .lt("sent_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
+  if (purgeError) console.error("[cron] notification purge failed:", purgeError.message);
 
   // Run both health syncs in parallel, skipping any synced within the last 30 minutes.
   // Fitbit and Google Fit were folded into Google Health — see #607.
