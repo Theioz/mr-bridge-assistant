@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
+- **Seven dependency updates, six of them major.** `ai` 7, `googleapis` 191, `lucide-react` 1, `eslint` 10,
+  `lint-staged` 17, `@types/node` 26, and the weekly development group. `ai` 7 passes tools a second
+  argument, so the MCP server now supplies it. The lint jobs in CI move from Node 20 to 24, which the
+  new packages need and the app image already runs. The newer axe found two contrast failures, now
+  fixed: the light theme's green is darker, and the estimate note in Settings is no longer faded.
+  TypeScript 7 waits: `typescript-eslint` and `eslint-config-next` do not support it yet.
+
 - **The Android project's advisories are cleared.** Capacitor moves from 8.5.3 to 8.7.2, which drops or
   updates the affected build tools (`tar`, `cross-spawn`, `minimatch`, `glob`, `uuid`). They run only
   while building the APK. The next APK build picks up the new Capacitor; the installed app keeps working.

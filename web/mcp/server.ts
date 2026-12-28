@@ -25,6 +25,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { createClient } from "@supabase/supabase-js";
+import type { ToolSet } from "ai";
 
 import { buildChatTools } from "../src/lib/tools/build";
 import type { ToolContext } from "../src/lib/tools/_context";
@@ -58,18 +59,15 @@ const tools = buildChatTools(context);
  * would need conversion, but every tool here is already plain JSON Schema — which
  * is exactly what MCP wants.
  */
-type AiTool = {
-  description?: string;
-  inputSchema?: { jsonSchema?: Record<string, unknown> } | Record<string, unknown>;
-  execute?: (args: Record<string, unknown>) => Promise<unknown>;
-};
-
-function schemaOf(t: AiTool): Record<string, unknown> {
+function schemaOf(t: ToolSet[string]): Record<string, unknown> {
   const raw = (t.inputSchema as { jsonSchema?: Record<string, unknown> })?.jsonSchema;
-  return raw ?? (t.inputSchema as Record<string, unknown>) ?? { type: "object", properties: {} };
+  return (
+    raw ??
+    (t.inputSchema as unknown as Record<string, unknown>) ?? { type: "object", properties: {} }
+  );
 }
 
-const entries = Object.entries(tools as Record<string, AiTool>).filter(([, t]) => t.execute);
+const entries = Object.entries(tools as ToolSet).filter(([, t]) => t.execute);
 
 const server = new Server({ name: "mr-bridge", version: "1.0.0" }, { capabilities: { tools: {} } });
 
@@ -81,7 +79,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   })),
 }));
 
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
+server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
   const { name, arguments: args } = req.params;
   const entry = entries.find(([n]) => n === name);
   if (!entry) {
@@ -92,7 +90,11 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
 
   try {
-    const result = await entry[1].execute!((args ?? {}) as Record<string, unknown>);
+    const result = await entry[1].execute!((args ?? {}) as Record<string, unknown>, {
+      toolCallId: String(extra.requestId),
+      messages: [],
+      context: {},
+    });
 
     // The tools already return a verified {ok,error} contract for mutations
     // (lib/tools/_contract.ts) — surface a failure AS a failure rather than letting

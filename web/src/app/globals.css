@@ -143,7 +143,7 @@
   --warning-subtle: oklch(62% 0.13 65 / 0.08);
   --warning-subtle-strong: oklch(62% 0.13 65 / 0.14);
 
-  --color-positive: oklch(55% 0.11 155);
+  --color-positive: oklch(50% 0.11 155);
   --color-positive-subtle: oklch(55% 0.11 155 / 0.12);
   --color-positive-subtle-strong: oklch(55% 0.11 155 / 0.24);
   --color-positive-light: oklch(65% 0.13 155);

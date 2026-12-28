@@ -66,18 +66,16 @@ export async function GET(req: NextRequest) {
             if (selfAttendee?.responseStatus === "declined") return false;
             return true;
           })
-          .map(
-            (e): CalendarRangeEvent => ({
-              eventId: e.id ?? "",
-              title: e.summary ?? "(No title)",
-              start: e.start?.dateTime ?? e.start?.date ?? "",
-              end: e.end?.dateTime ?? e.end?.date ?? "",
-              allDay: !e.start?.dateTime,
-              calendarName: calName,
-              calendarType: calendarType as CalendarRangeEvent["calendarType"],
-              location: e.location ?? null,
-            }),
-          );
+          .map((e): CalendarRangeEvent => ({
+            eventId: e.id ?? "",
+            title: e.summary ?? "(No title)",
+            start: e.start?.dateTime ?? e.start?.date ?? "",
+            end: e.end?.dateTime ?? e.end?.date ?? "",
+            allDay: !e.start?.dateTime,
+            calendarName: calName,
+            calendarType: calendarType as CalendarRangeEvent["calendarType"],
+            location: e.location ?? null,
+          }));
       }),
     );
 

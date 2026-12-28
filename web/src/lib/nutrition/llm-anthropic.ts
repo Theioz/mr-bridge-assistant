@@ -42,12 +42,10 @@ export async function anthropicChatJSON<T>(
     .map((m) => ({
       role: "user",
       content: [
-        ...(m.images ?? []).map(
-          (data): Anthropic.Beta.BetaImageBlockParam => ({
-            type: "image",
-            source: { type: "base64", media_type: mediaType(data), data },
-          }),
-        ),
+        ...(m.images ?? []).map((data): Anthropic.Beta.BetaImageBlockParam => ({
+          type: "image",
+          source: { type: "base64", media_type: mediaType(data), data },
+        })),
         { type: "text", text: m.content },
       ],
     }));
