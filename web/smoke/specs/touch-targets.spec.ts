@@ -7,7 +7,8 @@ import { test, expect } from "../fixtures/auth";
  * globals.css; this catches a control that escapes it, and a page the floor makes too wide.
  */
 
-const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
+const { userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
+const viewport = { width: 375, height: 812 };
 test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
 /** Pages, and the tabs inside them that have no address of their own. */
@@ -49,7 +50,7 @@ test("controls are big enough to tap", async ({ signedInPage: page }, testInfo) 
       path: testInfo.outputPath(`${view.replace(/[^a-z0-9]+/gi, "-")}.png`),
       fullPage: true,
     });
-    const found = await page.evaluate(() => {
+    const found = await page.evaluate((screenWidth) => {
       const sel =
         "button, select, [role=tab], [role=button], input[type=date], input[type=number], input[type=time]";
       const out = [...document.querySelectorAll<HTMLElement>(`#main-content :is(${sel})`)]
@@ -60,10 +61,11 @@ test("controls are big enough to tap", async ({ signedInPage: page }, testInfo) 
           ({ el, box }) =>
             `${el.tagName.toLowerCase()} "${(el.ariaLabel ?? el.textContent ?? "").trim().slice(0, 40)}" ${Math.round(box.width)}x${Math.round(box.height)}`,
         );
-      const wide = document.documentElement.scrollWidth - window.innerWidth;
+      // Not innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it.
+      const wide = document.documentElement.scrollWidth - screenWidth;
       if (wide > 0) out.push(`the page is ${wide}px too wide`);
       return [...new Set(out)];
-    });
+    }, viewport.width);
     small.push(...found.map((f) => `${view}: ${f}`));
   }
   expect(small).toEqual([]);

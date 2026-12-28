@@ -94,6 +94,8 @@ export default function LibraryClient({
           alignItems: "flex-start",
           justifyContent: "space-between",
           marginBottom: 20,
+          flexWrap: "wrap",
+          gap: 12,
         }}
       >
         <div>

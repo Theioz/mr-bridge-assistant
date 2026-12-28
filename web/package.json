@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "cd .. && husky web/.husky",
-    "smoke": "playwright test touch-targets",
+    "smoke": "playwright test",
     "smoke:a11y": "playwright test smoke/specs/a11y.spec.ts --workers=2",
     "smoke:up": "bash smoke/stack.sh up",
     "smoke:down": "bash smoke/stack.sh down",
