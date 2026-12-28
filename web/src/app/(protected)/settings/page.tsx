@@ -235,9 +235,9 @@ async function SettingsContent({
       lastSyncStatus(db, "oura").catch((): null => null),
       lastSyncStatus(db, "google_health").catch((): null => null),
       user
-        ? loadMetricPreferences(db, user.id).catch(
-            (): MetricPreferences => ({ ...METRIC_DEFAULTS }),
-          )
+        ? loadMetricPreferences(db, user.id).catch((): MetricPreferences => ({
+            ...METRIC_DEFAULTS,
+          }))
         : Promise.resolve<MetricPreferences>({ ...METRIC_DEFAULTS }),
     ]);
 

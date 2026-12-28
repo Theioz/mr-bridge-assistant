@@ -1,12 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type MetricCategory =
-  | "sleep"
-  | "hrv"
-  | "steps"
-  | "active_calories"
-  | "readiness"
-  | "body_composition";
+  "sleep" | "hrv" | "steps" | "active_calories" | "readiness" | "body_composition";
 
 export type MetricPreferences = Record<MetricCategory, string>;
 

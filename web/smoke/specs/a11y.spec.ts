@@ -32,13 +32,11 @@ const ROUTES: Route[] = [
   { path: "/notifications", auth: "signed-in", settled: (p) => p.locator("h1").first() },
   { path: "/settings", auth: "signed-in", settled: (p) => p.locator("h1").first() },
   // /settings opens Profile; each other tab is a page of its own.
-  ...SETTINGS_TABS.filter((t) => t.key !== "profile").map(
-    (t): Route => ({
-      path: `/settings?tab=${t.key}`,
-      auth: "signed-in",
-      settled: (p) => p.locator("h1").first(),
-    }),
-  ),
+  ...SETTINGS_TABS.filter((t) => t.key !== "profile").map((t): Route => ({
+    path: `/settings?tab=${t.key}`,
+    auth: "signed-in",
+    settled: (p) => p.locator("h1").first(),
+  })),
   { path: "/login", auth: "public", settled: (p) => p.getByLabel("Email") },
 ];
 

@@ -474,7 +474,6 @@ function SuggestedNutritionCallout({
             style={{
               fontSize: "var(--t-micro)",
               color: "var(--color-text-faint)",
-              opacity: 0.65,
               marginTop: "var(--space-1)",
             }}
           >

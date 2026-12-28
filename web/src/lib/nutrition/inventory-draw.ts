@@ -244,11 +244,7 @@ export interface PlannedDraw {
 }
 
 export type SkipReason =
-  | "staple"
-  | "no-weight-in-recipe"
-  | "no-match"
-  | "unconvertible-unit"
-  | "out-of-stock";
+  "staple" | "no-weight-in-recipe" | "no-match" | "unconvertible-unit" | "out-of-stock";
 
 export interface SkippedLine {
   ingredient: string;
