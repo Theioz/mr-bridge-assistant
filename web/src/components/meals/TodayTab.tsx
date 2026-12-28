@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, RefreshCw, Loader2 } from "lucide-react";
 import Link from "next/link";
 import type { MacroGoals, MacroTotals } from "@/lib/nutrition/daily-macros";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 import { LabelLog } from "./LabelLog";
 import { MacroBars, SugarTotalRow } from "./MacroBars";
-import { MealRowDisplay, MealRowEdit, type MealRowEditFields } from "./MealRows";
+import { MealRowDisplay, MealRowEdit } from "./MealRows";
+import { useMealEdit } from "./useMealEdit";
 import {
   MEAL_ORDER,
   MEAL_TYPES,
@@ -16,6 +19,14 @@ import {
   type MealRow,
   type MealType,
 } from "./meals-shared";
+
+interface MacroEstimate {
+  calories?: number | null;
+  protein_g?: number | null;
+  carbs_g?: number | null;
+  fat_g?: number | null;
+  meal_type_guess?: string | null;
+}
 
 // ─── Today Tab ────────────────────────────────────────────────────────────────
 
@@ -40,6 +51,8 @@ export function TodayTab({
   const [logFat, setLogFat] = useState("");
   const [logging, setLogging] = useState(false);
   const [reanalyzing, setReanalyzing] = useState(false);
+  const [logError, setLogError] = useState<string | null>(null);
+  const edit = useMealEdit();
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);
   const [logIngredients, setLogIngredients] = useState("");
@@ -68,84 +81,32 @@ export function TodayTab({
   async function handleReanalyze() {
     if (!logIngredients.trim() && !logDesc.trim()) return;
     setReanalyzing(true);
-    try {
-      const current_macros = {
-        calories: logCal ? Number(logCal) : undefined,
-        protein_g: logProtein ? Number(logProtein) : undefined,
-        carbs_g: logCarbs ? Number(logCarbs) : undefined,
-        fat_g: logFat ? Number(logFat) : undefined,
-      };
-      const res = await fetch("/api/meals/estimate-macros", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ingredients: logIngredients.trim(),
-          dish_name: logDesc.trim(),
-          current_macros,
-        }),
-      });
-      if (!res.ok) return;
-      const est = await res.json();
-      if (est.calories != null) setLogCal(String(est.calories));
-      if (est.protein_g != null) setLogProtein(String(est.protein_g));
-      if (est.carbs_g != null) setLogCarbs(String(est.carbs_g));
-      if (est.fat_g != null) setLogFat(String(est.fat_g));
-      if (est.meal_type_guess && (MEAL_TYPES as readonly string[]).includes(est.meal_type_guess)) {
-        setLogMealType(est.meal_type_guess as MealType);
-      }
-      setMacrosOpen(true);
-    } finally {
-      setReanalyzing(false);
+    setLogError(null);
+    const res = await mutate<MacroEstimate>("/api/meals/estimate-macros", {
+      method: "POST",
+      body: {
+        ingredients: logIngredients.trim(),
+        dish_name: logDesc.trim(),
+        current_macros: {
+          calories: logCal ? Number(logCal) : undefined,
+          protein_g: logProtein ? Number(logProtein) : undefined,
+          carbs_g: logCarbs ? Number(logCarbs) : undefined,
+          fat_g: logFat ? Number(logFat) : undefined,
+        },
+      },
+      failure: "Couldn't estimate macros",
+    });
+    setReanalyzing(false);
+    if (!res.ok) return setLogError(res.error);
+    const est = res.data;
+    if (est.calories != null) setLogCal(String(est.calories));
+    if (est.protein_g != null) setLogProtein(String(est.protein_g));
+    if (est.carbs_g != null) setLogCarbs(String(est.carbs_g));
+    if (est.fat_g != null) setLogFat(String(est.fat_g));
+    if (est.meal_type_guess && (MEAL_TYPES as readonly string[]).includes(est.meal_type_guess)) {
+      setLogMealType(est.meal_type_guess as MealType);
     }
-  }
-
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editFields, setEditFields] = useState<MealRowEditFields>({
-    notes: "",
-    meal_type: "breakfast",
-    calories: "",
-    protein_g: "",
-    carbs_g: "",
-    fat_g: "",
-    fiber_g: "",
-    sugar_g: "",
-  });
-  const [editSaving, setEditSaving] = useState(false);
-
-  function startEdit(m: MealRow) {
-    setEditingId(m.id);
-    setEditFields({
-      notes: m.notes ?? "",
-      meal_type: m.meal_type,
-      calories: m.calories != null ? String(m.calories) : "",
-      protein_g: m.protein_g != null ? String(m.protein_g) : "",
-      carbs_g: m.carbs_g != null ? String(m.carbs_g) : "",
-      fat_g: m.fat_g != null ? String(m.fat_g) : "",
-      fiber_g: m.fiber_g != null ? String(m.fiber_g) : "",
-      sugar_g: m.sugar_g != null ? String(m.sugar_g) : "",
-    });
-  }
-
-  async function saveEdit(id: string) {
-    setEditSaving(true);
-    await fetch("/api/meals/log", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id,
-        notes: editFields.notes || null,
-        meal_type: editFields.meal_type,
-        calories: editFields.calories ? Number(editFields.calories) : null,
-        protein_g: editFields.protein_g ? Number(editFields.protein_g) : null,
-        carbs_g: editFields.carbs_g ? Number(editFields.carbs_g) : null,
-        fat_g: editFields.fat_g ? Number(editFields.fat_g) : null,
-        fiber_g: editFields.fiber_g ? Number(editFields.fiber_g) : null,
-        sugar_g: editFields.sugar_g ? Number(editFields.sugar_g) : null,
-      }),
-    });
-    setEditSaving(false);
-    setEditingId(null);
-    router.refresh();
+    setMacrosOpen(true);
   }
 
   const hasAnyGoal =
@@ -159,37 +120,36 @@ export function TodayTab({
   );
 
   async function handleLog() {
-    if (!logDesc.trim()) return;
+    // Enter submits too, and is not covered by the button's `disabled`.
+    if (!logDesc.trim() || logging) return;
+    const body: Record<string, string | number> = {
+      meal_type: logMealType,
+      notes: logDesc.trim(),
+    };
+    if (logCal && !isNaN(parseInt(logCal, 10))) body.calories = parseInt(logCal, 10);
+    if (logProtein && !isNaN(parseFloat(logProtein))) body.protein_g = parseFloat(logProtein);
+    if (logCarbs && !isNaN(parseFloat(logCarbs))) body.carbs_g = parseFloat(logCarbs);
+    if (logFat && !isNaN(parseFloat(logFat))) body.fat_g = parseFloat(logFat);
+
     setLogging(true);
-    try {
-      const body: Record<string, string | number> = {
-        meal_type: logMealType,
-        notes: logDesc.trim(),
-      };
-      if (logCal && !isNaN(parseInt(logCal, 10))) body.calories = parseInt(logCal, 10);
-      if (logProtein && !isNaN(parseFloat(logProtein))) body.protein_g = parseFloat(logProtein);
-      if (logCarbs && !isNaN(parseFloat(logCarbs))) body.carbs_g = parseFloat(logCarbs);
-      if (logFat && !isNaN(parseFloat(logFat))) body.fat_g = parseFloat(logFat);
+    setLogError(null);
+    const res = await mutate("/api/meals/log", {
+      method: "POST",
+      body,
+      failure: "Couldn't log that meal",
+    });
+    setLogging(false);
+    if (!res.ok) return setLogError(res.error);
 
-      const res = await fetch("/api/meals/log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error("Failed to log meal");
-
-      setLogDesc("");
-      setLogCal("");
-      setLogProtein("");
-      setLogCarbs("");
-      setLogFat("");
-      setLogIngredients("");
-      setIngredientsOpen(false);
-      setMacrosOpen(false);
-      router.refresh();
-    } finally {
-      setLogging(false);
-    }
+    setLogDesc("");
+    setLogCal("");
+    setLogProtein("");
+    setLogCarbs("");
+    setLogFat("");
+    setLogIngredients("");
+    setIngredientsOpen(false);
+    setMacrosOpen(false);
+    router.refresh();
   }
 
   return (
@@ -231,18 +191,19 @@ export function TodayTab({
           <div>
             {sortedMeals.map((m, i) => (
               <div key={m.id} style={i > 0 ? { borderTop: "1px solid var(--rule-soft)" } : {}}>
-                {editingId === m.id ? (
+                {edit.editingId === m.id ? (
                   <MealRowEdit
-                    fields={editFields}
-                    saving={editSaving}
-                    onChange={setEditFields}
-                    onSave={() => saveEdit(m.id)}
-                    onCancel={() => setEditingId(null)}
+                    fields={edit.fields}
+                    saving={edit.saving}
+                    error={edit.error}
+                    onChange={edit.setFields}
+                    onSave={edit.save}
+                    onCancel={edit.cancel}
                   />
                 ) : (
                   <MealRowDisplay
                     meal={m}
-                    onClick={() => startEdit(m)}
+                    onClick={() => edit.start(m)}
                     onRelog={() => prefillLog(m)}
                     onDelete={() => onDelete(m.id)}
                   />
@@ -289,6 +250,7 @@ export function TodayTab({
             {logging ? <Loader2 size={14} className="animate-spin" /> : "Log"}
           </button>
         </div>
+        <InlineError message={logError} style={{ marginBottom: "var(--space-2)" }} />
 
         <div className="flex items-center flex-wrap" style={{ gap: "var(--space-4)" }}>
           <button

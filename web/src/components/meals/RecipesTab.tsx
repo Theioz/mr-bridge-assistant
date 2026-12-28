@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 import { IngredientList } from "./IngredientList";
 import { PortionScaler, batchOf } from "./PortionScaler";
 import { MEAL_TYPES, ctaStyle, inputStyle, type MealType, type RecipeRow } from "./meals-shared";
@@ -18,6 +20,7 @@ export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
   const [useRecipeId, setUseRecipeId] = useState<string | null>(null);
   const [useRecipeMealType, setUseRecipeMealType] = useState<MealType>("lunch");
   const [logging, setLogging] = useState(false);
+  const [logError, setLogError] = useState<string | null>(null);
 
   const q = query.toLowerCase();
   const filtered = q
@@ -30,24 +33,22 @@ export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
     : recipes;
 
   async function handleUseRecipe(recipeId: string) {
+    const recipe = recipes.find((r) => r.id === recipeId);
     setLogging(true);
-    try {
-      const recipe = recipes.find((r) => r.id === recipeId);
-      const res = await fetch("/api/meals/log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          meal_type: useRecipeMealType,
-          recipe_id: recipeId,
-          notes: recipe?.name ?? null,
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to log meal");
-      setUseRecipeId(null);
-      router.refresh();
-    } finally {
-      setLogging(false);
-    }
+    setLogError(null);
+    const res = await mutate("/api/meals/log", {
+      method: "POST",
+      body: {
+        meal_type: useRecipeMealType,
+        recipe_id: recipeId,
+        notes: recipe?.name ?? null,
+      },
+      failure: "Couldn't log that recipe",
+    });
+    setLogging(false);
+    if (!res.ok) return setLogError(res.error);
+    setUseRecipeId(null);
+    router.refresh();
   }
 
   return (
@@ -243,7 +244,10 @@ export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
                           {logging ? <Loader2 size={14} className="animate-spin" /> : "Log"}
                         </button>
                         <button
-                          onClick={() => setUseRecipeId(null)}
+                          onClick={() => {
+                            setUseRecipeId(null);
+                            setLogError(null);
+                          }}
                           style={{
                             fontSize: "var(--t-micro)",
                             color: "var(--color-text-muted)",
@@ -255,10 +259,14 @@ export function RecipesTab({ recipes }: { recipes: RecipeRow[] }) {
                         >
                           Cancel
                         </button>
+                        <InlineError message={logError} style={{ flexBasis: "100%" }} />
                       </div>
                     ) : (
                       <button
-                        onClick={() => setUseRecipeId(r.id)}
+                        onClick={() => {
+                          setUseRecipeId(r.id);
+                          setLogError(null);
+                        }}
                         className="transition-opacity active:opacity-70"
                         style={ctaStyle}
                       >

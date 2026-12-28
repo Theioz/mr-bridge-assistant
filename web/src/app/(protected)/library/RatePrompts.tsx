@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { BacklogItem } from "@/lib/types";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 
 // Rate prompts raised by the Plex watch sync (#691): a finished movie, or a show watched
 // to the end of its final season. Saving a rating clears the prompt in the database
@@ -18,14 +20,14 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
   const send = async (fields: Partial<BacklogItem>) => {
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/backlog/${item.id}`, {
+    const res = await mutate(`/api/backlog/${item.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(fields),
+      body: fields,
+      failure: "Couldn't save",
     });
     setSaving(false);
     if (res.ok) onDone(item.id);
-    else setError("Could not save — try again");
+    else setError(res.error);
   };
 
   return (
@@ -135,7 +137,7 @@ function PromptRow({ item, onDone }: { item: BacklogItem; onDone: (id: string) =
           >
             Dismiss
           </button>
-          {error && <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{error}</span>}
+          <InlineError message={error} />
         </div>
       </div>
     </div>

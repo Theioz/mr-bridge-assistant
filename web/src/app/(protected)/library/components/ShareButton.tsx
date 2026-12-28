@@ -3,6 +3,8 @@
 import { useState, useRef } from "react";
 import { Share2, X, Copy, Check, Link as LinkIcon } from "lucide-react";
 import { libraryShareUrl } from "@/lib/share-url";
+import { mutate } from "@/lib/mutate";
+import { InlineError } from "@/components/ui/inline-error";
 
 export default function ShareButton({
   initialShareToken,
@@ -20,25 +22,33 @@ export default function ShareButton({
   const [showSharePanel, setShowSharePanel] = useState(false);
   const [sharePanelPos, setSharePanelPos] = useState<{ top: number; right: number } | null>(null);
   const [shareLoading, setShareLoading] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
   const shareBtnRef = useRef<HTMLButtonElement>(null);
   const shareUrl = shareToken ? libraryShareUrl(shareToken, shareBase) : null;
 
   const generateShareLink = async () => {
     setShareLoading(true);
-    const res = await fetch("/api/library/share", { method: "POST" });
-    if (res.ok) {
-      const data = await res.json();
-      setShareToken(data.share_token as string);
-    }
+    setShareError(null);
+    const res = await mutate<{ share_token: string }>("/api/library/share", {
+      method: "POST",
+      failure: "Couldn't create a link",
+    });
     setShareLoading(false);
+    if (!res.ok) return setShareError(res.error);
+    setShareToken(res.data.share_token);
   };
 
   const revokeShareLink = async () => {
     setShareLoading(true);
-    const res = await fetch("/api/library/share", { method: "DELETE" });
-    if (res.ok) setShareToken(null);
+    setShareError(null);
+    const res = await mutate("/api/library/share", {
+      method: "DELETE",
+      failure: "Couldn't revoke the link, so it still works",
+    });
     setShareLoading(false);
+    if (!res.ok) return setShareError(res.error);
+    setShareToken(null);
   };
 
   const copyShareUrl = async () => {
@@ -237,6 +247,7 @@ export default function ShareButton({
               )}
             </button>
           )}
+          <InlineError message={shareError} style={{ marginTop: 10 }} />
         </div>
       )}
     </div>

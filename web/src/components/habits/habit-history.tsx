@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { InlineError } from "@/components/ui/inline-error";
 import type { HabitRegistry, HabitLog } from "@/lib/types";
 
 interface Props {
@@ -56,6 +57,7 @@ export default function HabitHistory({ habits, logs, dates, range, toggleAction 
   const logMap = new Map(logs.map((l) => [`${l.habit_id}:${l.date}`, l.completed]));
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const today = dates[dates.length - 1];
 
@@ -65,6 +67,7 @@ export default function HabitHistory({ habits, logs, dates, range, toggleAction 
   }
 
   function handleCellClick(habitId: string, date: string) {
+    setError(null);
     const key = `${habitId}:${date}`;
     const current = getCompleted(habitId, date);
     const next = !(current ?? false);
@@ -73,6 +76,8 @@ export default function HabitHistory({ habits, logs, dates, range, toggleAction 
       try {
         await toggleAction(habitId, date, next);
       } catch {
+        const name = habits.find((h) => h.id === habitId)?.name ?? "that habit";
+        setError(`Couldn't save ${name} for ${formatHeader(date)} — try again.`);
         setOverrides((prev) => {
           const updated = { ...prev };
           if (current === undefined) {
@@ -163,6 +168,7 @@ export default function HabitHistory({ habits, logs, dates, range, toggleAction 
 
   return (
     <div className="overflow-x-auto">
+      <InlineError message={error} style={{ marginBottom: "var(--space-2)" }} />
       <table className="w-full" style={{ borderCollapse: "collapse" }}>
         <thead>
           <tr>

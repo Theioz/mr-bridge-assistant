@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckSquare } from "lucide-react";
 import EmptyState from "./empty-state";
+import { InlineError } from "@/components/ui/inline-error";
 import type { HabitLog, HabitRegistry } from "@/lib/types";
 import type { HabitStreaks } from "@/lib/streaks";
 
@@ -18,6 +19,7 @@ export default function HabitsCheckin({ registry, todayLogs, streaks, toggleActi
   const [completedMap, setCompletedMap] = useState<Map<string, boolean>>(
     () => new Map(todayLogs.map((l) => [l.habit_id, l.completed])),
   );
+  const [error, setError] = useState<string | null>(null);
   const [pendingSet, setPendingSet] = useState<Set<string>>(() => new Set());
 
   const completedCount = registry.filter((h) => completedMap.get(h.id)).length;
@@ -28,6 +30,7 @@ export default function HabitsCheckin({ registry, todayLogs, streaks, toggleActi
     const current = completedMap.get(habitId) ?? false;
     const next = !current;
 
+    setError(null);
     setCompletedMap((prev) => new Map(prev).set(habitId, next));
     setPendingSet((prev) => new Set(prev).add(habitId));
 
@@ -35,6 +38,8 @@ export default function HabitsCheckin({ registry, todayLogs, streaks, toggleActi
       await toggleAction(habitId, date, next);
     } catch {
       setCompletedMap((prev) => new Map(prev).set(habitId, current));
+      const name = registry.find((h) => h.id === habitId)?.name ?? "that habit";
+      setError(`Couldn't save ${name} — try again.`);
     } finally {
       setPendingSet((prev) => {
         const s = new Set(prev);
@@ -54,6 +59,8 @@ export default function HabitsCheckin({ registry, todayLogs, streaks, toggleActi
           </span>
         )}
       </h2>
+
+      <InlineError message={error} style={{ marginBottom: "var(--space-2)" }} />
 
       {registry.length > 0 ? (
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>

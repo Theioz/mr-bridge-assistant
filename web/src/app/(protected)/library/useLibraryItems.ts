@@ -9,6 +9,7 @@ import type {
   MetadataSearchResult,
   AllCounts,
 } from "@/lib/types";
+import { mutate } from "@/lib/mutate";
 import { buildApiUrl, getGenres, type ImportExtras, type SortKey, type Tab } from "./shared";
 
 // Library list state: the active tab, filters and sort, the per-tab item cache with
@@ -38,6 +39,7 @@ export function useLibraryItems({
   const [filterGenre, setFilterGenre] = useState<string | null>(null);
   const [filterYear, setFilterYear] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>("rating");
+  const [reorderError, setReorderError] = useState<string | null>(null);
   const dragId = useRef<string | null>(null);
   const dragOverId = useRef<string | null>(null);
 
@@ -285,12 +287,15 @@ export function useLibraryItems({
   };
 
   // ── Import handler ──────────────────────────────────────────────────────────
-  const handleImport = async (result: MetadataSearchResult, extras: ImportExtras) => {
+  // Resolves to an error message for the modal to show, or null once the item page is opening.
+  const handleImport = async (
+    result: MetadataSearchResult,
+    extras: ImportExtras,
+  ): Promise<string | null> => {
     const mediaType = searchMediaType ?? (activeTab === "all" ? "game" : activeTab);
-    const res = await fetch("/api/backlog", {
+    const res = await mutate<BacklogItem>("/api/backlog", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: {
         media_type: mediaType,
         title: result.title,
         creator: result.creator || null,
@@ -307,17 +312,18 @@ export function useLibraryItems({
         status: extras.status,
         rating: extras.rating,
         review: extras.review,
-      }),
+      },
+      failure: "Couldn't add that",
     });
-    if (!res.ok) return;
-    const newItem = (await res.json()) as BacklogItem;
-    if (extras.session) {
-      await fetch(`/api/backlog/${newItem.id}/sessions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(extras.session),
-      });
-    }
+    if (!res.ok) return res.error;
+    const newItem = res.data;
+    const session = extras.session
+      ? await mutate(`/api/backlog/${newItem.id}/sessions`, {
+          method: "POST",
+          body: extras.session,
+          failure: "Added to your library, but the session wasn't saved",
+        })
+      : null;
     // Optimistic update — prepend to displayed list and both caches
     setDisplayedItems((prev) => [newItem, ...prev]);
     const allCached = tabCacheRef.current["all"];
@@ -340,7 +346,10 @@ export function useLibraryItems({
       },
     }));
     router.refresh();
+    // The item exists but its dates do not; stay put so the message can be read.
+    if (session && !session.ok) return session.error;
     router.push(`/library/${newItem.id}`);
+    return null;
   };
 
   // A CSV import can land hundreds of rows across several media types, so patching the
@@ -389,36 +398,61 @@ export function useLibraryItems({
   };
   const handleDrop = async (targetId: string) => {
     const srcId = dragId.current;
+    dragId.current = null;
+    dragOverId.current = null;
     if (!srcId || srcId === targetId) return;
 
     const srcIdx = displayedItems.findIndex((i) => i.id === srcId);
     const tgtIdx = displayedItems.findIndex((i) => i.id === targetId);
     if (srcIdx < 0 || tgtIdx < 0) return;
 
-    const prevItems = [...displayedItems];
+    const prevItems = displayedItems;
     const reordered = [...displayedItems];
     const [moved] = reordered.splice(srcIdx, 1);
     reordered.splice(tgtIdx, 0, moved);
     const updated = reordered.map((item, idx) => ({ ...item, priority: idx }));
 
-    setDisplayedItems(updated);
     const tab = activeTabRef.current;
-    tabCacheRef.current = { ...tabCacheRef.current, [tab]: updated };
+    const show = (items: BacklogItem[]) => {
+      tabCacheRef.current = { ...tabCacheRef.current, [tab]: items };
+      if (activeTabRef.current === tab) setDisplayedItems(items);
+    };
+    setReorderError(null);
+    show(updated);
 
-    await Promise.all(
+    // Compare each item with ITSELF before the move. Comparing with whichever item used to sit
+    // at that index found no difference once priorities were already 0..n-1, so nothing was sent.
+    const before = new Map(prevItems.map((i) => [i.id, i.priority]));
+    const results = await Promise.all(
       updated
-        .filter((item, idx) => item.priority !== prevItems[idx]?.priority)
+        .filter((item) => item.priority !== before.get(item.id))
         .map((item) =>
-          fetch(`/api/backlog/${item.id}/priority`, {
+          mutate(`/api/backlog/${item.id}/priority`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ priority: item.priority }),
+            body: { priority: item.priority },
+            failure: "Couldn't save the new order",
           }),
         ),
     );
+    const failed = results.find((r) => !r.ok);
+    if (!failed || failed.ok) return;
 
-    dragId.current = null;
-    dragOverId.current = null;
+    setReorderError(failed.error);
+    // Some rows may have been written, so the old order is only a guess; ask the server, and
+    // fall back to the old order when it cannot be reached.
+    try {
+      const res = await fetch(buildApiUrl(tab, null, null, null, 0));
+      if (!res.ok) throw new Error();
+      const { items } = (await res.json()) as { items: BacklogItem[] };
+      if (activeTabRef.current === tab) {
+        setDisplayedOffset(items.length);
+        setHasMore(items.length >= 50);
+      }
+      tabHasMoreRef.current = { ...tabHasMoreRef.current, [tab]: items.length >= 50 };
+      show(items);
+    } catch {
+      show(prevItems);
+    }
   };
 
   // ── Delete item ─────────────────────────────────────────────────────────────
@@ -488,6 +522,7 @@ export function useLibraryItems({
     handleDragStart,
     handleDragOver,
     handleDrop,
+    reorderError,
     handleDeleteItem,
     clearFilters,
   };

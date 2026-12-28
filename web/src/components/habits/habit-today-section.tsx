@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import HabitToggle from "./habit-toggle";
 import HabitIconPicker from "./habit-icon-picker";
+import { InlineError } from "@/components/ui/inline-error";
 import type { HabitRegistry, HabitLog } from "@/lib/types";
 
 interface Props {
@@ -38,13 +39,20 @@ export default function HabitTodaySection({
   const [category, setCategory] = useState("");
   const [iconKey, setIconKey] = useState("target");
   const [isPending, startTransition] = useTransition();
+  const [addError, setAddError] = useState<string | null>(null);
 
   function handleAdd() {
     if (!name.trim()) return;
+    setAddError(null);
     startTransition(async () => {
-      // `emoji` arg preserved for server-action compatibility; always empty
-      // now that the picker is retired in favor of the lucide-only icon set.
-      await addAction(name, "", category, iconKey);
+      try {
+        // `emoji` arg preserved for server-action compatibility; always empty
+        // now that the picker is retired in favor of the lucide-only icon set.
+        await addAction(name, "", category, iconKey);
+      } catch {
+        setAddError("Couldn't add that habit — try again.");
+        return;
+      }
       setName("");
       setCategory("");
       setIconKey("target");
@@ -53,6 +61,7 @@ export default function HabitTodaySection({
   }
 
   function handleCancel() {
+    setAddError(null);
     setName("");
     setCategory("");
     setIconKey("target");
@@ -218,6 +227,7 @@ export default function HabitTodaySection({
           >
             Cancel
           </button>
+          <InlineError message={addError} style={{ flexBasis: "100%" }} />
         </div>
       )}
     </section>

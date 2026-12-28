@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { RefreshCw, Loader2, Trash2, Camera, AlertCircle } from "lucide-react";
 import { compressImage } from "@/lib/meal-photo";
+import { InlineError } from "@/components/ui/inline-error";
 import { MEAL_TYPES, ctaStyle, inputStyle, type MealRow } from "./meals-shared";
 
 // ─── Meal row (flat, hairline, tabular macros column) ────────────────────────
@@ -265,12 +266,14 @@ function MealPhotoRescan({ onResult }: { onResult: (r: PhotoRescanResult) => voi
 export function MealRowEdit({
   fields,
   saving,
+  error,
   onChange,
   onSave,
   onCancel,
 }: {
   fields: MealRowEditFields;
   saving: boolean;
+  error: string | null;
   onChange: (next: MealRowEditFields) => void;
   onSave: () => void;
   onCancel: () => void;
@@ -351,6 +354,7 @@ export function MealRowEdit({
           </button>
           <button
             onClick={onCancel}
+            disabled={saving}
             style={{
               fontSize: "var(--t-micro)",
               padding: "var(--space-1) var(--space-3)",
@@ -377,6 +381,7 @@ export function MealRowEdit({
           }
         />
       </div>
+      <InlineError message={error} />
     </div>
   );
 }
