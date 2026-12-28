@@ -305,7 +305,9 @@ OAuth refresh tokens are long-lived credentials. They are stored encrypted at re
 
 **SQL-layer helpers:** Two `SECURITY DEFINER` functions, `encrypt_integration_token(token, key)` and `decrypt_integration_token(encrypted, key)`, wrap the pgcrypto calls (`20260420000001_add_user_integrations.sql`). The key is **not** stored in the database: the server reads `ENCRYPTION_KEY` from its env and passes it as an RPC argument on each call (`web/src/lib/integrations/tokens.ts`). `anon` cannot execute either function (`20260928180000_lock_down_anon_access.sql`); `authenticated` and the service role can.
 
-**Access tokens** (short-lived) are not stored. The `access_token` / `access_token_expires_at` columns exist and are selected, but nothing writes them: `storeIntegration` writes only the encrypted refresh token, and each request exchanges it for an access token held in memory.
+**Access tokens** (short-lived) are stored for Oura only, encrypted with the same helpers, in `access_token` with `access_token_expires_at`. Oura's refresh token works once, so `web/src/lib/sync/oura-token.ts` reuses the access token until it is close to expiring and lets one exchange run at a time. For Google, each request exchanges the refresh token and holds the access token in memory.
+
+**The browser never receives a token.** Settings gets `integrationSummary()`: the connection date and scopes.
 
 **RLS** ensures each `user_integrations` row is owned by exactly one user. OAuth callbacks write the row with the service client.
 

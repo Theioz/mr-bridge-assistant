@@ -143,6 +143,19 @@ describe("runCronSync", () => {
     assert.deepEqual(results.googleHealth, { usersSynced: 1, usersFailed: 0, errors: [] });
   });
 
+  it("reports a source that fails before its first user, and still runs the rest", async () => {
+    const { deps: d } = deps({
+      listConnectedUsers: (_db: unknown, provider: unknown) => {
+        if (provider === "oura") throw new Error("Failed to list connected users");
+        return [OWNER];
+      },
+    });
+    const results = await run(new FakeSupabase(), d);
+    assert.deepEqual(results.oura, { error: "Failed to list connected users" });
+    assert.deepEqual(results.googleHealth, { usersSynced: 1, usersFailed: 0, errors: [] });
+    assert.deepEqual(results.plex, { ok: "plex" });
+  });
+
   it("isolates a failing user within a provider", async () => {
     const { deps: d } = deps({
       listConnectedUsers: () => ["a", "b"],

@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "../fetch-timeout.ts";
 import type { MetadataSearchResult } from "@/lib/types";
 
 const OL_BASE = "https://openlibrary.org";
@@ -27,7 +28,7 @@ const OL_COVERS = "https://covers.openlibrary.org/b/id";
 
 export async function searchOpenLibrary(query: string): Promise<MetadataSearchResult[]> {
   const url = `${OL_BASE}/search.json?q=${encodeURIComponent(query)}&limit=8&fields=key,title,author_name,first_publish_year,number_of_pages_median,isbn,cover_i,subject,publisher`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetchWithTimeout(url, { next: { revalidate: 0 } });
   if (!res.ok) throw new Error(`OpenLibrary ${res.status}: ${await res.text()}`);
   const data = await res.json();
 
@@ -72,7 +73,7 @@ async function searchGoogleBooks(query: string): Promise<MetadataSearchResult[]>
   const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
   const keyParam = apiKey ? `&key=${apiKey}` : "";
   const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=8${keyParam}`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetchWithTimeout(url, { next: { revalidate: 0 } });
   if (!res.ok) return [];
   const data = await res.json();
 

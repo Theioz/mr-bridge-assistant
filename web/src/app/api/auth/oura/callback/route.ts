@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +58,7 @@ export async function GET(req: NextRequest) {
 
   let tokens: OuraTokenResponse;
   try {
-    const res = await fetch(OURA_TOKEN_URL, {
+    const res = await fetchWithTimeout(OURA_TOKEN_URL, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
