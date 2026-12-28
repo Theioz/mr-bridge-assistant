@@ -78,6 +78,9 @@ def _summarize(results: dict) -> None:
             mins = f"{round(age / 60)}m" if isinstance(age, (int, float)) else "recently"
             print(f"[run-syncs] {source}: skipped (synced {mins} ago)")
             continue
+        if detail.get("error"):
+            print(f"[run-syncs] {source}: FAILED: {detail['error']}")
+            continue
         failed = detail.get("usersFailed") or 0
         if failed:
             print(f"[run-syncs] {source}: FAILED for {failed} user(s)")

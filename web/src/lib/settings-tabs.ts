@@ -6,7 +6,6 @@ export const SETTINGS_TABS = [
   { key: "profile", label: "Profile" },
   { key: "fitness", label: "Fitness" },
   { key: "integrations", label: "Integrations" },
-  { key: "watchlists", label: "Watchlists" },
   { key: "appearance", label: "Appearance" },
   { key: "data", label: "Data" },
   { key: "status", label: "Status" },

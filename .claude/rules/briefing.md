@@ -8,7 +8,7 @@ Execute in this exact order:
    python3 scripts/run-syncs.py
    ```
    Since #658 this is a thin client of the app's `/api/cron/sync` — the same endpoint the daily
-   cron (14:00 UTC) uses — so it refreshes Oura, Google Health, Plex, stocks and sports in one call and
+   cron (14:00 UTC) uses — so it refreshes Oura, Google Health and Plex in one call and
    skips any health/Plex source synced within the last 30 minutes, then runs the task-due alert script.
    It therefore **requires the mr-bridge container to be up**. `--force` bypasses the skip
    window; `--days N` (1-90) backfills; `--no-alerts` skips it.

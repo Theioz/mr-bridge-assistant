@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "../fetch-timeout.ts";
 import type { MetadataSearchResult } from "@/lib/types";
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
@@ -14,7 +15,7 @@ async function getAccessToken(): Promise<string> {
   const clientSecret = process.env.IGDB_CLIENT_SECRET;
   if (!clientId || !clientSecret) throw new Error("IGDB_CLIENT_ID / IGDB_CLIENT_SECRET not set");
 
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     `${TOKEN_URL}?client_id=${clientId}&client_secret=${clientSecret}&grant_type=client_credentials`,
     { method: "POST" },
   );
@@ -34,7 +35,7 @@ export async function searchIgdb(query: string): Promise<MetadataSearchResult[]>
   const token = await getAccessToken();
   const body = `search "${query.replace(/"/g, "")}"; fields id,name,summary,cover.image_id,first_release_date,involved_companies.company.name,involved_companies.developer,platforms.name,genres.name; limit 8;`;
 
-  const res = await fetch(`${API_URL}/games`, {
+  const res = await fetchWithTimeout(`${API_URL}/games`, {
     method: "POST",
     headers: {
       "Client-ID": clientId,

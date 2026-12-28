@@ -78,8 +78,6 @@ export async function POST(req: Request) {
       "chat_messages",
       "user_equipment",
       "notifications",
-      "stocks_cache",
-      "sports_cache",
       "user_integrations",
       "sync_log",
     ],

@@ -85,7 +85,7 @@ Inside the database, `anon` holds no privileges in `public`, every public table 
 | `GOOGLE_CLIENT_SECRET` | OAuth client impersonation. Covers both the `google` and `google_health` consents — same client. |
 | `OURA_CLIENT_SECRET` | Oura OAuth client impersonation; the Oura sync cannot refresh its token without it. |
 | `NTFY_TOPIC`, `NTFY_TOKEN` | On public ntfy.sh the topic is the only secret: anyone who knows it can read and send notifications. On a self-hosted server with access control, `NTFY_TOKEN` is the credential and the topic is not secret. |
-| `FDC_API_KEY`, `POLYGON_API_KEY`, `TMDB_API_KEY`, `IGDB_CLIENT_SECRET`, `GOOGLE_BOOKS_API_KEY`, `PLEX_TOKEN` | Low to moderate: third-party data keys. `PLEX_TOKEN` grants access to the Plex server, so treat it as the most sensitive of these. |
+| `FDC_API_KEY`, `TMDB_API_KEY`, `IGDB_CLIENT_SECRET`, `GOOGLE_BOOKS_API_KEY`, `PLEX_TOKEN` | Low to moderate: third-party data keys. `PLEX_TOKEN` grants access to the Plex server, so treat it as the most sensitive of these. |
 | `SMTP_PASS` (Supabase stack) | Sends mail as the configured mailbox; used for password-reset mail. |
 | Android release keystore | Signs the APK. If lost, an update cannot be installed over the existing app without wiping its data; if leaked, someone else can sign an update. |
 | `ANTHROPIC_API_KEY` | Optional. Spends the Anthropic account's API credit; used only by the nutrition model client (food photos, labels, text parsing, USDA picks). Set a monthly spend limit on the key's workspace. |
