@@ -1,3 +1,5 @@
+import { mealTypeAt } from "@/lib/meals/meal-type";
+import { hourNow } from "@/lib/timezone";
 import sharp from "sharp";
 
 import { createClient } from "@/lib/supabase/server";
@@ -54,19 +56,6 @@ export type NutritionLabel = {
   readable: boolean;
   notes: string;
 };
-
-function mealTypeByHour(): FoodAnalysis["meal_type_guess"] {
-  const tz = process.env.USER_TIMEZONE || "America/Los_Angeles";
-  const hour = Number(
-    new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: tz }).format(
-      new Date(),
-    ),
-  );
-  if (hour < 11) return "breakfast";
-  if (hour < 15) return "lunch";
-  if (hour < 21) return "dinner";
-  return "snack";
-}
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const SUPPORTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -214,7 +203,8 @@ export async function POST(req: Request) {
       food_name: est.food_name,
       // Human-readable breakdown of what we actually matched and weighed.
       ingredients: est.items.map((i) => `${i.matched} ~${i.grams}g`).join(", "),
-      meal_type_guess: mealTypeByHour(),
+      // The clock, not the model.
+      meal_type_guess: mealTypeAt(hourNow()),
       calories: est.totals.calories,
       protein_g: est.totals.protein_g,
       carbs_g: est.totals.carbs_g,

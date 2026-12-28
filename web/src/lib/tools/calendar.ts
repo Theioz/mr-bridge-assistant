@@ -2,7 +2,7 @@ import { tool, jsonSchema } from "ai";
 import { google } from "googleapis";
 import { getGoogleAuthClient } from "@/lib/google-auth";
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
-import { todayString, addDays, startOfDayRFC3339, endOfDayRFC3339, USER_TZ } from "@/lib/timezone";
+import { todayString, addDays, startOfDayRFC3339, endOfDayRFC3339, userTz } from "@/lib/timezone";
 import { ok, err } from "./_contract";
 import type { ToolContext } from "./_context";
 
@@ -46,7 +46,7 @@ export function buildCalendarTools({ supabase, userId }: ToolContext) {
                 // each CALENDAR's own default zone — Jason's "Formula 1" and "Family" calendars are
                 // UTC, so their events come back as bare-Z instants and `start.slice(0, 10)` buckets
                 // an evening Pacific event onto the next day.
-                timeZone: USER_TZ,
+                timeZone: userTz(),
                 singleEvents: true,
                 orderBy: "startTime",
                 maxResults: 25,
@@ -148,7 +148,7 @@ export function buildCalendarTools({ supabase, userId }: ToolContext) {
 
           const auth = await getGoogleAuthClient({ db: supabase, userId });
           const calendar = google.calendar({ version: "v3", auth });
-          const tz = process.env.USER_TIMEZONE ?? "America/Los_Angeles";
+          const tz = userTz();
 
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           let eventBody: Record<string, any>;
@@ -290,7 +290,7 @@ export function buildCalendarTools({ supabase, userId }: ToolContext) {
         try {
           const auth = await getGoogleAuthClient({ db: supabase, userId });
           const calendar = google.calendar({ version: "v3", auth });
-          const tz = process.env.USER_TIMEZONE ?? "America/Los_Angeles";
+          const tz = userTz();
 
           // Build patch body — only include fields that were provided
           // eslint-disable-next-line @typescript-eslint/no-explicit-any

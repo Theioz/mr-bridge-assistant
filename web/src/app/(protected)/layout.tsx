@@ -2,7 +2,9 @@ import Nav from "@/components/nav";
 import { UndoToastProvider } from "@/components/ui/undo-toast";
 import RefreshOnResume from "@/components/refresh-on-resume";
 import WebVitalsReporter from "@/components/web-vitals-reporter";
-import { USER_TZ } from "@/lib/timezone";
+import TimezoneNotice from "@/components/timezone-notice";
+import { saveTimezone } from "@/lib/settings/actions";
+import { userTz } from "@/lib/timezone";
 
 // Auth enforcement is handled by proxy.ts (Next.js 16 middleware), which
 // refreshes the session and redirects unauthenticated requests before this
@@ -26,7 +28,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
         Skip to main content
       </a>
       <WebVitalsReporter />
-      <RefreshOnResume timeZone={USER_TZ} />
+      <RefreshOnResume timeZone={userTz()} />
       <Nav />
       {/* ml-0 on mobile (nav is bottom bar), ml-60 on desktop (240px sidebar) */}
       {/* pb-16 on mobile to clear the 56px bottom tab bar */}
@@ -38,6 +40,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
         className="flex-1 ml-0 lg:ml-60 px-5 lg:px-8 pt-[calc(2rem+env(safe-area-inset-top))] lg:pt-8 pb-[calc(56px+env(safe-area-inset-bottom)+16px)] lg:pb-8 min-w-0"
       >
         <div className="max-w-6xl mx-auto">
+          <TimezoneNotice saveAction={saveTimezone} />
           <UndoToastProvider>{children}</UndoToastProvider>
         </div>
       </main>

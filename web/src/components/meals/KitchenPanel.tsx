@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PlannedMealDetail } from "./PlannedMealDetail";
 import CookItDialog from "./CookItDialog";
 import type { RecipeIngredient, RecipeStep } from "@/lib/types";
+import { todayDate } from "@/lib/timezone";
 import { postEat } from "@/lib/nutrition/eat-client";
 import { eatTargetFor, MEAL_ORDER, type EatTarget } from "@/lib/nutrition/next-meal";
 
@@ -85,9 +86,7 @@ function perPortion(total: number | null, portions: number): number | null {
 
 function daysAgo(dateStr: string): number {
   const then = new Date(`${dateStr}T00:00:00`);
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return Math.round((now.getTime() - then.getTime()) / 86_400_000);
+  return Math.round((todayDate().getTime() - then.getTime()) / 86_400_000);
 }
 
 // Leftovers have a shelf life, and a plan that tells you to eat five-day-old chicken has

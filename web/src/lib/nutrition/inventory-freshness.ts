@@ -13,6 +13,8 @@
 // "nothing to do" from "act now". A triage list that is 87% tombstones is worse than no
 // triage list, because the two real rows are invisible in it.
 
+import { todayDate } from "../timezone.ts";
+
 // An item this close to (or past) its date is what the next cook should spend first.
 export const USE_SOON_DAYS = 3;
 
@@ -30,7 +32,7 @@ export interface FreshnessInput {
 }
 
 /** Whole days from today to `dateStr`; negative once the date has passed. */
-export function daysUntil(dateStr: string, today: Date = new Date()): number {
+export function daysUntil(dateStr: string, today: Date = todayDate()): number {
   const then = new Date(`${dateStr}T00:00:00`);
   const now = new Date(today);
   now.setHours(0, 0, 0, 0);
@@ -55,7 +57,7 @@ export function isSpent(item: FreshnessInput): boolean {
 // and that is a different strip with different buttons.
 export function freshnessOf(
   item: FreshnessInput,
-  today: Date = new Date(),
+  today: Date = todayDate(),
 ): { kind: Freshness; days: number | null } {
   if (isSpent(item)) return { kind: "spent", days: null };
   if (item.location === "freezer") return { kind: "frozen", days: null };
@@ -70,7 +72,7 @@ export function freshnessOf(
  * Rows for the "Use soon" strip, soonest first. Spent rows can never appear here, and neither
  * can expired ones — those belong to `expiredItems`.
  */
-export function useSoonItems<T extends FreshnessInput>(items: T[], today: Date = new Date()): T[] {
+export function useSoonItems<T extends FreshnessInput>(items: T[], today: Date = todayDate()): T[] {
   return items
     .filter((i) => freshnessOf(i, today).kind === "urgent")
     .sort(
@@ -79,7 +81,7 @@ export function useSoonItems<T extends FreshnessInput>(items: T[], today: Date =
 }
 
 /** Rows past their date that still hold food: the "toss or keep?" strip, oldest first. */
-export function expiredItems<T extends FreshnessInput>(items: T[], today: Date = new Date()): T[] {
+export function expiredItems<T extends FreshnessInput>(items: T[], today: Date = todayDate()): T[] {
   return items
     .filter((i) => freshnessOf(i, today).kind === "expired")
     .sort(
@@ -88,17 +90,17 @@ export function expiredItems<T extends FreshnessInput>(items: T[], today: Date =
 }
 
 /** Whether a row belongs in the "Cook these first" / location views (not spent, not expired). */
-export function isCookable(item: FreshnessInput, today: Date = new Date()): boolean {
+export function isCookable(item: FreshnessInput, today: Date = todayDate()): boolean {
   const kind = freshnessOf(item, today).kind;
   return kind !== "spent" && kind !== "expired";
 }
 
 /**
- * The new `expires_on` for "Still good": today + `days`, as YYYY-MM-DD from LOCAL calendar fields
- * (the same clock `daysUntil` reads). Counted from today, not from the old date: an item two
+ * The new `expires_on` for "Still good": today + `days`, as YYYY-MM-DD (the same day `daysUntil`
+ * counts from). Counted from today, not from the old date: an item two
  * weeks past its date pushed forward three days from that date would still be expired.
  */
-export function stillGoodUntil(today: Date = new Date(), days: number = STILL_GOOD_DAYS): string {
+export function stillGoodUntil(today: Date = todayDate(), days: number = STILL_GOOD_DAYS): string {
   const d = new Date(today);
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + days);

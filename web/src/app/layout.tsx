@@ -5,6 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AmbientBackground } from "@/components/ui/ambient-background";
 import { getServerThemePreference } from "@/lib/theme";
+import { userTz } from "@/lib/timezone";
 
 const monaSans = Mona_Sans({
   subsets: ["latin"],
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang="en"
       suppressHydrationWarning
       className={`${monaSans.variable} ${hubotSans.variable}`}
+      data-tz={userTz()}
       {...htmlThemeAttr}
     >
       <body style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>

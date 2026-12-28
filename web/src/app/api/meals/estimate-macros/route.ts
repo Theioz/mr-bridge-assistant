@@ -1,3 +1,5 @@
+import { mealTypeAt } from "@/lib/meals/meal-type";
+import { hourNow } from "@/lib/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { estimateFromText } from "@/lib/nutrition/estimate";
 import { z } from "zod";
@@ -26,20 +28,6 @@ export type MacroEstimate = {
   confidence: "high" | "medium" | "low";
   notes: string;
 };
-
-/** Local-clock meal guess. The old prompt asked the model to infer this; a clock is better. */
-function mealTypeByHour(): MacroEstimate["meal_type_guess"] {
-  const tz = process.env.USER_TIMEZONE || "America/Los_Angeles";
-  const hour = Number(
-    new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: tz }).format(
-      new Date(),
-    ),
-  );
-  if (hour < 11) return "breakfast";
-  if (hour < 15) return "lunch";
-  if (hour < 21) return "dinner";
-  return "snack";
-}
 
 const Body = z
   .object({
@@ -113,7 +101,8 @@ export async function POST(req: Request) {
 
     const out: MacroEstimate & { items: typeof estimate.items } = {
       food_name: estimate.food_name,
-      meal_type_guess: mealTypeByHour(),
+      // The clock, not the model.
+      meal_type_guess: mealTypeAt(hourNow()),
       calories,
       protein_g,
       carbs_g,

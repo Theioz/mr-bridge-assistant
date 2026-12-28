@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 import { Suspense, type ComponentProps, type ReactNode } from "react";
 import { cookies } from "next/headers";
-import { todayString, daysAgoString, USER_TZ } from "@/lib/timezone";
+import { todayString, daysAgoString, hourNow, userTz } from "@/lib/timezone";
 import { HABIT_STREAK_SELECT, habitStreaks, type HabitStreakRow } from "@/lib/streaks";
 import { getWindow } from "@/lib/window";
 import DashboardMasthead from "@/components/dashboard/dashboard-masthead";
@@ -217,9 +217,7 @@ export default async function DashboardPage() {
   const showReentry =
     handLogging.reentry && cookieStore.get(REENTRY_DISMISS_COOKIE)?.value !== today;
 
-  const hour = parseInt(
-    new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: USER_TZ }),
-  );
+  const hour = hourNow();
   const timeOfDay = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
   const greeting = userName ? `${timeOfDay}, ${userName}` : `Good ${timeOfDay}`;
 
@@ -227,7 +225,7 @@ export default async function DashboardPage() {
     weekday: "long",
     month: "long",
     day: "numeric",
-    timeZone: USER_TZ,
+    timeZone: userTz(),
   });
 
   const rowStyle: React.CSSProperties = {

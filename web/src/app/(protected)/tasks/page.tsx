@@ -21,7 +21,7 @@ import { BLOCKER_EMBED, nestBlocked, partitionBlocked } from "@/lib/tasks/blocke
 import BlockedTasks from "@/components/tasks/blocked-tasks";
 import { COMPLETED_RETENTION_DAYS, retentionCutoff } from "@/lib/tasks/retention";
 import SeriesExpiringBanner from "@/components/tasks/series-expiring-banner";
-import { addDays, todayString, USER_TZ } from "@/lib/timezone";
+import { addDays, todayString, userTz } from "@/lib/timezone";
 import type { Task, TaskList, TaskSeries } from "@/lib/types";
 import { logError } from "@/lib/log";
 import {
@@ -379,7 +379,7 @@ export default async function TasksPage({
             tasks={completedTasks}
             restoreAction={restoreTask}
             retentionDays={COMPLETED_RETENTION_DAYS}
-            timeZone={USER_TZ}
+            timeZone={userTz()}
             today={todayStr}
           />
         </div>

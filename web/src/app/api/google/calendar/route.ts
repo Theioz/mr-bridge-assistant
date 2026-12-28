@@ -1,6 +1,6 @@
 import { google } from "googleapis";
 import { NextResponse } from "next/server";
-import { startOfTodayRFC3339, endOfTodayRFC3339, USER_TZ } from "@/lib/timezone";
+import { startOfTodayRFC3339, endOfTodayRFC3339, userTz } from "@/lib/timezone";
 import { getGoogleAuthClient, GoogleNotConnectedError } from "@/lib/google-auth";
 import { getExcludedCalendarIds } from "@/lib/calendar/excluded";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +26,7 @@ function formatTime(
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-    timeZone: USER_TZ,
+    timeZone: userTz(),
   });
 }
 

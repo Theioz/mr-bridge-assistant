@@ -2,7 +2,7 @@ import { tool, jsonSchema } from "ai";
 import type { Update } from "@/lib/supabase/types";
 import { google } from "googleapis";
 import { getGoogleAuthClient } from "@/lib/google-auth";
-import { todayString, daysAgoString, addDays } from "@/lib/timezone";
+import { todayString, daysAgoString, addDays, userTz } from "@/lib/timezone";
 import { ok, err } from "./_contract";
 import type { ToolContext } from "./_context";
 import { cancelWorkout } from "@/lib/fitness/cancel-workout";
@@ -276,7 +276,7 @@ export function buildWorkoutTools({ supabase, userId }: ToolContext) {
           const calendar = google.calendar({ version: "v3", auth });
           const description = buildCalendarDescription(warmup, workout, cooldown);
           const title = `Workout — ${new Date(date + "T00:00:00").toLocaleDateString("en-US", { weekday: "long" })}`;
-          const tz = process.env.USER_TIMEZONE ?? "America/Los_Angeles";
+          const tz = userTz();
 
           let startObj: object;
           let endObj: object;

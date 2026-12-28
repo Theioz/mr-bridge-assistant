@@ -52,6 +52,8 @@ export default defineConfig({
   outputDir: "smoke/test-results",
   use: {
     baseURL: "http://localhost:3000",
+    // The app's home zone, or every page offers to change it.
+    timezoneId: "America/Los_Angeles",
     actionTimeout: 10_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

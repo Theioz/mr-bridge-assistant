@@ -60,6 +60,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- **"Today" follows you when you travel (#805).** When a device's clock differs from the app's, the app offers
+  to switch time zone; **Settings → Profile** changes it by hand. Meals, workouts, habits, meal-type guesses,
+  calendar events and the scripts then use that zone. It is a `profile` row (`timezone`) that overrides
+  `USER_TIMEZONE`. Reminders can be scheduled by local hour with the new `scripts/at_local.py`, which also
+  ends their one-hour shift at daylight saving. The database rule against meals eaten on a future date uses
+  the same zone (`20261228220000`). Food ages no longer come from the device's midnight.
+
 - **Loading placeholders for Inventory, Jobs and Library, and a page for addresses that do not exist (#814).**
   A shared link that was turned off now says so.
 

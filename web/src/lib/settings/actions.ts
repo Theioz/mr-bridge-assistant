@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { deleteIntegration } from "@/lib/integrations/tokens";
 import { saveMetricPreference, type MetricCategory } from "@/lib/metric-preferences";
+import { isTimeZone, setUserTz, TIMEZONE_KEY } from "@/lib/timezone";
 import type { EquipmentItem, EquipmentItemInput } from "@/components/settings/equipment-settings";
 
 // Every action below throws when its write fails; the client catches it and says so (#823).
@@ -37,6 +38,22 @@ export async function deleteProfile(key: string) {
   check(await supabase.from("profile").delete().eq("user_id", user.id).eq("key", key));
   revalidatePath("/settings");
   revalidatePath("/dashboard");
+}
+
+/** Where the owner is now, so "today" is their today (#805). Empty goes back to home. */
+export async function saveTimezone(tz: string) {
+  const { supabase, user } = await requireUser();
+  if (tz && !isTimeZone(tz)) throw new Error(`Unknown time zone: ${tz}`);
+  check(
+    tz
+      ? await supabase
+          .from("profile")
+          .upsert({ user_id: user.id, key: TIMEZONE_KEY, value: tz }, { onConflict: "user_id,key" })
+      : await supabase.from("profile").delete().eq("user_id", user.id).eq("key", TIMEZONE_KEY),
+  );
+  // One zone per server, and it is the owner's.
+  if (user.id === process.env.OWNER_USER_ID) setUserTz(tz);
+  revalidatePath("/", "layout");
 }
 
 export async function saveWorkoutPrefs(prefs: string[], equip: string[]) {
